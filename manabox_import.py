@@ -213,7 +213,8 @@ def import_rows(rows, owner=None, on_progress=None, confirm_removals=False, remo
         card, row = g["card"], g["row"]
         set_code = card.get("set") or row.get("Set code")
         uuid = mtgjson_crosswalk.get_uuid(g["scryfall_id"], set_code)
-        ck_prices = cardkingdom.get_prices(uuid, foil=(g["finish"] != "nonfoil")) if uuid else None
+        ck_prices = (cardkingdom.get_prices(uuid, foil=(g["finish"] != "nonfoil"), etched=g["finish"] == "etched")
+                     if uuid else None)
         avg_purchase_price = g["_cost_total"] / g["_cost_qty"] if g["_cost_qty"] else None
         name, set_name = _name_and_set(g)
         tcg_market_price = tcgmarketplace.get_price_for_card(*_tcg_lookup(g))

@@ -968,7 +968,7 @@ class RefreshJobTests(unittest.TestCase):
              patch.object(refresh_job.tcgmarketplace, "prefetch_ids"), \
              patch.object(refresh_job.tcgmarketplace, "prefetch_prices"), \
              patch.object(refresh_job.tcgmarketplace, "get_price_for_card", return_value=None), \
-             patch.object(refresh_job.cardkingdom, "get_prices", side_effect=lambda uid, foil: prices_by_uuid[uid]), \
+             patch.object(refresh_job.cardkingdom, "get_prices", side_effect=lambda uid, foil, etched=False: prices_by_uuid[uid]), \
              patch.object(refresh_job.db, "record_price"), \
              patch.object(refresh_job.db, "update_cardkingdom_price"):
             alerts = refresh_job.refresh_watchlist_prices()
@@ -1050,7 +1050,7 @@ class RefreshJobTests(unittest.TestCase):
             refresh_job.refresh_watchlist_prices()
 
         mock_update_id.assert_called_once_with("v1", "uuid-b")
-        mock_get_prices.assert_called_once_with("uuid-b", foil=False)
+        mock_get_prices.assert_called_once_with("uuid-b", foil=False, etched=False)
 
     def test_refresh_leaves_single_candidate_mtgjson_id_untouched(self):
         import refresh_job
@@ -1079,7 +1079,7 @@ class RefreshJobTests(unittest.TestCase):
             refresh_job.refresh_watchlist_prices()
 
         mock_update_id.assert_not_called()
-        mock_get_prices.assert_called_once_with("uuid-only", foil=False)
+        mock_get_prices.assert_called_once_with("uuid-only", foil=False, etched=False)
 
 
 class MtgjsonCrosswalkTests(unittest.TestCase):
@@ -1475,6 +1475,55 @@ class MarketDealsTests(unittest.TestCase):
         # Searched by front face, Near Mint, own language, right finish.
         self.assertIn(("Fire", "Modern Horizons 2", "mh2", "290", "nonfoil"), [c.args for c in mock_find.call_args_list])
         self.assertIn(("pid-deal", True, "en", "Near Mint"), listing_calls)
+
+
+class EtchedPriceTests(unittest.TestCase):
+    """Card Kingdom prices etched foil separately from foil."""
+
+    def _feed(self):
+        import gzip
+        import json
+
+        card = lambda ck: {"paper": {"cardkingdom": ck}}
+        day = lambda price: {"2026-11-27": price}
+        return gzip.compress(json.dumps({"data": {
+            "etched-only": card({"retail": {"etched": day(27.99)}, "buylist": {"etched": day(14.0)}}),
+            "both": card({"retail": {"foil": day(5.0), "etched": day(9.0)}, "buylist": {"foil": day(2.0)}}),
+            "foil-only": card({"retail": {"foil": day(3.0)}, "buylist": {"foil": day(1.0)}}),
+        }}).encode())
+
+    def test_etched_cards_get_their_own_price(self):
+        import io
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        import cardkingdom as ck
+
+        with tempfile.TemporaryDirectory() as tmp, \
+             patch.object(ck, "CACHE_FILE", Path(tmp) / "ck.json"), \
+             patch.object(ck, "_memory_cache", {"data": None, "loaded_at": 0}), \
+             patch.object(ck.urllib.request, "urlopen", return_value=io.BytesIO(self._feed())):
+            self.assertEqual(ck.get_prices("etched-only", foil=True, etched=True), {"market": 27.99, "buylist": 14.0})
+            self.assertTrue(ck.has_prices("etched-only"))
+            # Never the foil buylist for an etched copy that has its own prices.
+            self.assertEqual(ck.get_prices("both", foil=True, etched=True), {"market": 9.0, "buylist": None})
+            self.assertEqual(ck.get_prices("both", foil=True), {"market": 5.0, "buylist": 2.0})
+            self.assertEqual(ck.get_prices("foil-only", foil=True, etched=True), {"market": 3.0, "buylist": 1.0})
+
+    def test_market_deals_check_etched_buylists(self):
+        import market_deals as md
+
+        out = md._candidates({"e": {"buylist_etched": 14.0, "retail_etched": 27.99}})
+        self.assertEqual(out, [("e", "etched", 14.0)])
+        self.assertEqual(md._finish("etched", ["etched"]), "etched")
+
+    def test_auctions_use_the_etched_buylist(self):
+        import auction_deals as ad
+
+        prices = {"e": {"buylist_etched": 14.0, "buylist_foil": None}}
+        self.assertEqual(ad._buylist(prices, ["e"], "etched"), 14.0)
+        self.assertIsNone(ad._buylist(prices, ["e"], "foil"))
 
 
 class AuctionDealsTests(unittest.TestCase):

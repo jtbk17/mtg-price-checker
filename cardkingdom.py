@@ -36,13 +36,17 @@ def _download_and_distill():
         buylist = ck.get("buylist", {})
         retail_normal = list(retail.get("normal", {}).values())
         retail_foil = list(retail.get("foil", {}).values())
+        retail_etched = list(retail.get("etched", {}).values())
         buylist_normal = list(buylist.get("normal", {}).values())
         buylist_foil = list(buylist.get("foil", {}).values())
+        buylist_etched = list(buylist.get("etched", {}).values())
         distilled[uuid] = {
             "retail_normal": retail_normal[-1] if retail_normal else None,
             "retail_foil": retail_foil[-1] if retail_foil else None,
             "buylist_normal": buylist_normal[-1] if buylist_normal else None,
             "buylist_foil": buylist_foil[-1] if buylist_foil else None,
+            "retail_etched": retail_etched[-1] if retail_etched else None,
+            "buylist_etched": buylist_etched[-1] if buylist_etched else None,
         }
 
     CACHE_FILE.write_text(json.dumps(distilled))
@@ -83,11 +87,21 @@ def has_prices(mtgjson_id):
     entry = _load().get(mtgjson_id)
     return bool(entry) and any(
         entry.get(field) is not None
-        for field in ("retail_normal", "retail_foil", "buylist_normal", "buylist_foil")
+        for field in ("retail_normal", "retail_foil", "retail_etched", "buylist_normal", "buylist_foil", "buylist_etched")
     )
 
 
-def get_prices(mtgjson_id, foil=False):
+def finish_price(entry, kind, finish):
+    """`entry`'s "retail" or "buylist" price for a finish ("nonfoil",
+    "foil" or "etched"). Etched foil is priced separately; an entry with no
+    etched prices at all falls back to its foil one."""
+    column = finish if finish in ("foil", "etched") else "normal"
+    if column == "etched" and entry.get("retail_etched") is None and entry.get("buylist_etched") is None:
+        column = "foil"
+    return entry.get(f"{kind}_{column}")
+
+
+def get_prices(mtgjson_id, foil=False, etched=False):
     """Return {"market": ..., "buylist": ...} Card Kingdom prices for a
     Magic card, or None if the card isn't in the feed (e.g. non-Magic
     cards, or cards Card Kingdom doesn't stock)."""
@@ -96,6 +110,5 @@ def get_prices(mtgjson_id, foil=False):
     entry = _load().get(mtgjson_id)
     if not entry:
         return None
-    if foil:
-        return {"market": entry["retail_foil"], "buylist": entry["buylist_foil"]}
-    return {"market": entry["retail_normal"], "buylist": entry["buylist_normal"]}
+    finish = "etched" if etched else "foil" if foil else "nonfoil"
+    return {"market": finish_price(entry, "retail", finish), "buylist": finish_price(entry, "buylist", finish)}

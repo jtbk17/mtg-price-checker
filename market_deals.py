@@ -41,10 +41,12 @@ DEALS_FILE = Path(__file__).parent / "docs" / "deals.json"
 
 def _candidates(prices):
     """[(uuid, foil, buylist)] for every card/finish whose GOG Cash payout
-    clears MIN_GOG_CASH."""
+    clears MIN_GOG_CASH. `foil` is False, True, or "etched" for the feed's
+    separate etched-foil price."""
     out = []
     for uuid, entry in prices.items():
-        for foil, field, retail_field in ((False, "buylist_normal", "retail_normal"), (True, "buylist_foil", "retail_foil")):
+        for foil, column in ((False, "normal"), ("etched", "etched"), (True, "foil")):
+            field, retail_field = f"buylist_{column}", f"retail_{column}"
             buylist = entry.get(field)
             if buylist is None or buylist * GOG_CASH_MULTIPLIER < MIN_GOG_CASH:
                 continue
@@ -85,10 +87,11 @@ def _labels(conn, uuids):
 
 
 def _finish(foil, finishes):
+    if foil == "etched":
+        return "etched"
     if not foil:
         return "nonfoil"
-    # Card Kingdom's feed has no separate etched price: an etched-only
-    # card's "foil" price is its etched one.
+    # An etched-only card the feed still prices under "foil".
     return "etched" if "etched" in finishes and "foil" not in finishes else "foil"
 
 

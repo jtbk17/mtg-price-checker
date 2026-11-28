@@ -128,7 +128,8 @@ def refresh_watchlist_prices():
                     db.update_mtgjson_id(item["variant_id"], preferred)
                     mtgjson_id = preferred
 
-        ck_prices = cardkingdom.get_prices(mtgjson_id, foil=_is_foil(item.get("printing")))
+        printing = item.get("printing")
+        ck_prices = cardkingdom.get_prices(mtgjson_id, foil=_is_foil(printing), etched=printing == "Etched Foil")
         if not ck_prices:
             continue
 

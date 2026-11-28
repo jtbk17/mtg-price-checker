@@ -48,7 +48,7 @@ def _serialize_card(card):
     variants = []
     for finish in finishes:
         label = labels[finish]
-        ck_prices = cardkingdom.get_prices(uuid, foil=_is_foil(label)) if uuid else None
+        ck_prices = cardkingdom.get_prices(uuid, foil=_is_foil(label), etched=finish == "etched") if uuid else None
         variants.append(
             {
                 "variantId": f"{scryfall_id}:{finish}",

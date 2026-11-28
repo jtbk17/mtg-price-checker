@@ -98,8 +98,8 @@ def _printing_index(db_path):
 
 
 def _buylist(prices, uuids, finish):
-    field = "buylist_normal" if finish == "nonfoil" else "buylist_foil"
-    return next((prices[u][field] for u in uuids if prices.get(u, {}).get(field) is not None), None)
+    found = (cardkingdom.finish_price(prices.get(u, {}), "buylist", finish) for u in uuids)
+    return next((price for price in found if price is not None), None)
 
 
 def find_auction_deals(db_path):
