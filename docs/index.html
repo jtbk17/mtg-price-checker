@@ -207,6 +207,9 @@
     .pick-list { list-style: none; padding: 0; margin: 0; }
     .pick-owner + .pick-owner { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
     .pick-owner h4 { margin: 0 0 4px; font-size: 0.95em; }
+    .copy-name { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: inherit; text-align: left; cursor: pointer; }
+    .copy-name span { color: var(--muted); font-size: 0.85em; }
+    .copy-name:hover { text-decoration: underline; }
     .keep-route { color: #c792ea; }
     .keep-note { color: #c792ea; font-size: 0.85em; margin-top: 4px; }
     .finish-tag { font-size: 0.85em; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
@@ -932,6 +935,34 @@
       return { route: "list", price, gog, cheapest, wtb };
     }
 
+    // Copies a card's name for pasting into TCGMP's search: the front face's
+    // only on a two-sided card ("A // B"), and nothing else.
+    async function copyName(button, name) {
+      const text = String(name || "").split(" // ")[0].trim();
+      let copied = true;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (err) {
+        // No clipboard permission (older or embedded browsers): select and copy.
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        copied = document.execCommand("copy");
+        area.remove();
+      }
+      const label = button.innerHTML;
+      if (button.dataset.busy) return;
+      button.dataset.busy = "1";
+      button.textContent = copied ? "Copied ✓" : "Couldn't copy";
+      setTimeout(() => {
+        button.innerHTML = label;
+        delete button.dataset.busy;
+      }, 1200);
+    }
+
     function sellPlanCard({ item, rec, keep }) {
       const el = document.createElement("div");
       el.className = "card";
@@ -951,12 +982,16 @@
           : `<div class="price">${rec.route === "list" ? "List at " : ""}${formatPrice(rec.price)}${qty > 1 ? ` <span class="meta">×${qty} = ${formatPrice(rec.price * qty)}</span>` : ""}</div>`;
       el.innerHTML = `
         ${cardImageHtml(item)}
-        <div class="name">${escapeHtml(item.name)}${owned > 1 ? ` <span class="meta">×${owned}</span>` : ""}</div>
+        <div class="name">${rec.route === "list" || rec.route === "listed"
+          ? `<button type="button" class="copy-name" title="Copy name">${escapeHtml(item.name)} <span aria-hidden="true">⧉</span></button>`
+          : escapeHtml(item.name)}${owned > 1 ? ` <span class="meta">×${owned}</span>` : ""}</div>
         ${cardMetaHtml(item)}
         <div class="${route.className}"><strong>${route.label}</strong></div>
         ${action}
         ${priceLinesHtml(item, { ckPrice: true })}
       `;
+      const copy = el.querySelector(".copy-name");
+      if (copy) copy.addEventListener("click", () => copyName(copy, item.name));
       if (keep) addPlayCopyNote(el, item, keep);
       const kinds = rec.route !== "keep" && saleOrders && item.card_id ? saleKindsFor(item, rec) : [];
       if (kinds.length) addSaleControls(el, item, rec, kinds, (keep && keep.kept) || 0);

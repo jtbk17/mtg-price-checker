@@ -150,7 +150,7 @@ with sync_playwright() as p:
     check("WTB button only on cards with an offer",
           frog().locator("text=Sold to WTB buyer").count() == 1 and sell("Psychic Frog").locator("text=Sold to WTB buyer").count() == 1
           and sell("No Offer").locator("text=Sold to WTB buyer").count() == 0
-          and [b.strip() for b in sell("No Offer").locator("button").all_inner_texts()] == ["Sold to GOG"])
+          and [b.strip() for b in sell("No Offer").locator("button:not(.copy-name)").all_inner_texts()] == ["Sold to GOG"])
     check("listed card gets Sold on TCGMP instead",
           sell("Sol Ring").locator("text=Sold on TCGMP").count() == 1 and sell("Sol Ring").locator("text=Sold to WTB buyer").count() == 0)
 
@@ -754,6 +754,27 @@ with sync_playwright() as p:
         picks: [{ row: 4, qty: 1 }] }) } }).s""", other["order"]["id"]))
     check("pulling the other printing is fine", paid_try["ok"], paid_try)
     gas.evaluate("""id => doPost({ postData: { contents: JSON.stringify({ action: 'cancel', passcode: 'pw', owner: 'Joel', id }) } })""", other["order"]["id"])
+
+    # ---- tap a name to copy it (cards to list, and listed) ----
+    ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=BASE)
+    watchlist["items"].extend([
+        item(name="Jwari Disruption // Jwari Ruins", card_id="jwari", quantity=2),
+        item(name="Copy Me", card_id="copyme", tcgmarketplace_listing_key="7|0|en|NM"),
+    ])
+    my_listings["listings"]["7|0|en|NM"] = {"quantity": 1, "price": 9.4}
+    pg.reload(); pg.wait_for_timeout(1500)
+    clip = lambda: pg.evaluate("() => navigator.clipboard.readText()")
+    two = sell("Jwari Disruption")
+    check("a card to list has a tappable name", "List on TCGMP" in two.inner_text() and two.locator(".copy-name").count() == 1, two.inner_text())
+    two.locator(".copy-name").click(); pg.wait_for_timeout(300)
+    check("copies only the front name", clip() == "Jwari Disruption", clip())
+    check("...and says so", pg.locator("#sell-plan .copy-name", has_text="Copied ✓").count() == 1)
+    pg.wait_for_timeout(1300)
+    check("...then shows the name again", "Jwari Disruption // Jwari Ruins" in two.locator(".name").inner_text())
+    listed = sell("Copy Me")
+    listed.locator(".copy-name").click(); pg.wait_for_timeout(300)
+    check("listed cards too, just the name", "Listed ×1" in listed.inner_text() and clip() == "Copy Me", clip())
+    check("not on WTB, GOG or kept cards", frog().locator(".copy-name").count() == 0 and sell("Snap").locator(".copy-name").count() == 0)
 
     # ---- safety ----
     frog().locator("text=Sold to WTB buyer").click(); frog().locator("text=Record 1 at $9.00").click(); pg.wait_for_timeout(500)
