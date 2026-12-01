@@ -1,32 +1,4 @@
 {
-  "generated_at": "2026-12-01T04:23:42.677311+00:00",
-  "alerts": [
-    {
-      "name": "Rite of the Dragoncaller",
-      "set_name": "Foundations",
-      "printing": "Foil",
-      "owner": "Joel",
-      "price_before": 4.99,
-      "price_now": 6.99,
-      "pct_change": 40.1
-    },
-    {
-      "name": "Gamble",
-      "set_name": "Avatar: The Last Airbender Eternal",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    },
-    {
-      "name": "Meticulous Archive",
-      "set_name": "Murders at Karlov Manor",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    }
-  ]
+  "generated_at": "2026-12-01T14:17:32.135943+00:00",
+  "alerts": []
 }
