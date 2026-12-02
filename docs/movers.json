@@ -1,187 +1,15 @@
 {
-  "generated_at": "2026-12-01T14:17:34.980467+00:00",
+  "generated_at": "2026-12-02T12:28:07.764510+00:00",
   "daily_gainers": [
-    {
-      "name": "Island",
-      "set": "WC02",
-      "set_full_name": "World Championship Decks 2002",
-      "scryfall_id": "4b10739a-0ebd-432a-b346-385726b453a7",
-      "image_url": "https://api.scryfall.com/cards/4b10739a-0ebd-432a-b346-385726b453a7?format=image&version=normal",
-      "price_now": 6.99,
-      "price_before": 1.79,
-      "pct_change": 290.5
-    },
-    {
-      "name": "Psychic Frog",
-      "set": "MH3",
-      "set_full_name": "Modern Horizons 3",
-      "scryfall_id": "d6d2cae8-9eb3-4bb2-878b-1a9032445e4f",
-      "image_url": "https://api.scryfall.com/cards/d6d2cae8-9eb3-4bb2-878b-1a9032445e4f?format=image&version=normal",
-      "price_now": 18.99,
-      "price_before": 7.99,
-      "pct_change": 137.7
-    },
     {
       "name": "Plains",
       "set": "PTC",
       "set_full_name": "Pro Tour Collector Set",
-      "scryfall_id": "f2bb7059-588b-4ba6-9ad0-78169e4e4483",
-      "image_url": "https://api.scryfall.com/cards/f2bb7059-588b-4ba6-9ad0-78169e4e4483?format=image&version=normal",
-      "price_now": 2.49,
-      "price_before": 1.79,
-      "pct_change": 39.1
-    },
-    {
-      "name": "Alchemist's Refuge",
-      "set": "SOC",
-      "set_full_name": "Secrets of Strixhaven Commander",
-      "scryfall_id": "36a11c11-1ea9-48e2-b1bc-49cba1390620",
-      "image_url": "https://api.scryfall.com/cards/36a11c11-1ea9-48e2-b1bc-49cba1390620?format=image&version=normal",
-      "price_now": 1.29,
+      "scryfall_id": "cc623027-2b5c-489a-9bfc-763d678832d6",
+      "image_url": "https://api.scryfall.com/cards/cc623027-2b5c-489a-9bfc-763d678832d6?format=image&version=normal",
+      "price_now": 3.49,
       "price_before": 0.99,
-      "pct_change": 30.3
-    },
-    {
-      "name": "Reconnaissance Mission",
-      "set": "IKO",
-      "set_full_name": "Ikoria: Lair of Behemoths",
-      "scryfall_id": "ae9f7efa-d125-4f83-825e-172ea099a62a",
-      "image_url": "https://api.scryfall.com/cards/ae9f7efa-d125-4f83-825e-172ea099a62a?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.99,
-      "pct_change": 30.3
-    },
-    {
-      "name": "Banishing Knack",
-      "set": "EVE",
-      "set_full_name": "Eventide",
-      "scryfall_id": "371a769a-ddae-47f6-b2c2-957de5c18417",
-      "image_url": "https://api.scryfall.com/cards/371a769a-ddae-47f6-b2c2-957de5c18417?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.99,
-      "pct_change": 30.3
-    },
-    {
-      "name": "Vernal Fen",
-      "set": "EOC",
-      "set_full_name": "Edge of Eternities Commander",
-      "scryfall_id": "bac98f27-ef3e-45e0-87cb-0fb4325ae734",
-      "image_url": "https://api.scryfall.com/cards/bac98f27-ef3e-45e0-87cb-0fb4325ae734?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.99,
-      "pct_change": 30.3
-    },
-    {
-      "name": "Winter Moon",
-      "set": "MH3",
-      "set_full_name": "Modern Horizons 3",
-      "scryfall_id": "f76bc2da-8f4b-4153-8a7b-c601b19affaf",
-      "image_url": "https://api.scryfall.com/cards/f76bc2da-8f4b-4153-8a7b-c601b19affaf?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.99,
-      "pct_change": 30.3
-    },
-    {
-      "name": "Tarmogoyf",
-      "set": "FRA",
-      "set_full_name": "Reality Fracture",
-      "scryfall_id": "8be5ee47-8f8a-4e3c-b1a1-9ca0e1fdec7f",
-      "image_url": "https://api.scryfall.com/cards/8be5ee47-8f8a-4e3c-b1a1-9ca0e1fdec7f?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.99,
-      "pct_change": 30.3
-    },
-    {
-      "name": "Elspeth, Sun's Champion",
-      "set": "FRC",
-      "set_full_name": "Reality Fracture Commander",
-      "scryfall_id": "a91d9163-c1f2-4eae-acab-5dabbc71d7d4",
-      "image_url": "https://api.scryfall.com/cards/a91d9163-c1f2-4eae-acab-5dabbc71d7d4?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.99,
-      "pct_change": 30.3
-    },
-    {
-      "name": "Leyline Tyrant",
-      "set": "FDC",
-      "set_full_name": "Foundations Commander",
-      "scryfall_id": "79fb848f-e21a-45f7-93d0-f9abdecf2498",
-      "image_url": "https://api.scryfall.com/cards/79fb848f-e21a-45f7-93d0-f9abdecf2498?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.99,
-      "pct_change": 30.3
-    },
-    {
-      "name": "Dragonmaster Outcast",
-      "set": "FDC",
-      "set_full_name": "Foundations Commander",
-      "scryfall_id": "ee9e2f35-6e1d-4ccc-9cb9-20955d5178c5",
-      "image_url": "https://api.scryfall.com/cards/ee9e2f35-6e1d-4ccc-9cb9-20955d5178c5?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.99,
-      "pct_change": 30.3
-    },
-    {
-      "name": "Thought Monitor",
-      "set": "FDC",
-      "set_full_name": "Foundations Commander",
-      "scryfall_id": "03fd75f3-e545-4a07-ab1d-9b51612a1463",
-      "image_url": "https://api.scryfall.com/cards/03fd75f3-e545-4a07-ab1d-9b51612a1463?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.99,
-      "pct_change": 30.3
-    },
-    {
-      "name": "Farseek",
-      "set": "TRC",
-      "set_full_name": "Star Trek Commander",
-      "scryfall_id": "dde15e36-ad2d-4438-9b51-78a04bc80779",
-      "image_url": "https://api.scryfall.com/cards/dde15e36-ad2d-4438-9b51-78a04bc80779?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.99,
-      "pct_change": 30.3
-    },
-    {
-      "name": "Force of Will",
-      "set": "WC97",
-      "set_full_name": "World Championship Decks 1997",
-      "scryfall_id": "e21a6aab-9e6d-4e29-bfe7-b92084a320b5",
-      "image_url": "https://api.scryfall.com/cards/e21a6aab-9e6d-4e29-bfe7-b92084a320b5?format=image&version=normal",
-      "price_now": 37.99,
-      "price_before": 29.99,
-      "pct_change": 26.7
-    }
-  ],
-  "daily_losers": [
-    {
-      "name": "Zack Fair",
-      "set": "FIN",
-      "set_full_name": "Final Fantasy",
-      "scryfall_id": "f21f9161-5945-40da-8da0-446f6a4a1c23",
-      "image_url": "https://api.scryfall.com/cards/f21f9161-5945-40da-8da0-446f6a4a1c23?format=image&version=normal",
-      "price_now": 0.35,
-      "price_before": 1.29,
-      "pct_change": -72.9
-    },
-    {
-      "name": "Circle of Protection: White",
-      "set": "CED",
-      "set_full_name": "Collectors' Edition",
-      "scryfall_id": "d388e4fb-c5a4-4e72-8266-5bbdd5186ef9",
-      "image_url": "https://api.scryfall.com/cards/d388e4fb-c5a4-4e72-8266-5bbdd5186ef9?format=image&version=normal",
-      "price_now": 1.49,
-      "price_before": 4.99,
-      "pct_change": -70.1
-    },
-    {
-      "name": "Anhelo, the Painter",
-      "set": "NCC",
-      "set_full_name": "New Capenna Commander",
-      "scryfall_id": "462e887d-6b91-4b31-9487-2780ffe8943f",
-      "image_url": "https://api.scryfall.com/cards/462e887d-6b91-4b31-9487-2780ffe8943f?format=image&version=normal",
-      "price_now": 0.99,
-      "price_before": 2.79,
-      "pct_change": -64.5
+      "pct_change": 252.5
     },
     {
       "name": "Forest",
@@ -189,9 +17,19 @@
       "set_full_name": "World Championship Decks 1999",
       "scryfall_id": "a06a2952-8a9a-4f9c-a113-c24144619781",
       "image_url": "https://api.scryfall.com/cards/a06a2952-8a9a-4f9c-a113-c24144619781?format=image&version=normal",
-      "price_now": 0.49,
-      "price_before": 0.99,
-      "pct_change": -50.5
+      "price_now": 0.99,
+      "price_before": 0.49,
+      "pct_change": 102.0
+    },
+    {
+      "name": "Agent Bishop, Man in Black",
+      "set": "TMT",
+      "set_full_name": "Teenage Mutant Ninja Turtles",
+      "scryfall_id": "9c769202-178c-442a-a9e2-aa08b5ae5c9a",
+      "image_url": "https://api.scryfall.com/cards/9c769202-178c-442a-a9e2-aa08b5ae5c9a?format=image&version=normal",
+      "price_now": 0.79,
+      "price_before": 0.49,
+      "pct_change": 61.2
     },
     {
       "name": "Plains",
@@ -199,112 +37,284 @@
       "set_full_name": "Pro Tour Collector Set",
       "scryfall_id": "539f0b05-61a2-48da-913a-886bf9d97594",
       "image_url": "https://api.scryfall.com/cards/539f0b05-61a2-48da-913a-886bf9d97594?format=image&version=normal",
-      "price_now": 1.49,
-      "price_before": 2.29,
-      "pct_change": -34.9
-    },
-    {
-      "name": "Thoughtcast",
-      "set": "FDC",
-      "set_full_name": "Foundations Commander",
-      "scryfall_id": "0baa33b1-c37c-4d62-a7c9-c08e5ac9724a",
-      "image_url": "https://api.scryfall.com/cards/0baa33b1-c37c-4d62-a7c9-c08e5ac9724a?format=image&version=normal",
-      "price_now": 0.99,
+      "price_now": 2.29,
       "price_before": 1.49,
-      "pct_change": -33.6
+      "pct_change": 53.7
     },
     {
-      "name": "Decimate",
-      "set": "DMR",
-      "set_full_name": "Dominaria Remastered",
-      "scryfall_id": "ad3fc84d-dbae-40a2-bb95-abedbc83c0cd",
-      "image_url": "https://api.scryfall.com/cards/ad3fc84d-dbae-40a2-bb95-abedbc83c0cd?format=image&version=normal",
+      "name": "Talisman of Progress",
+      "set": "MKC",
+      "set_full_name": "Murders at Karlov Manor Commander",
+      "scryfall_id": "e3238608-a302-4a42-bd8a-5412e4126b14",
+      "image_url": "https://api.scryfall.com/cards/e3238608-a302-4a42-bd8a-5412e4126b14?format=image&version=normal",
+      "price_now": 0.79,
+      "price_before": 0.59,
+      "pct_change": 33.9
+    },
+    {
+      "name": "Debtors' Knell",
+      "set": "GK2",
+      "set_full_name": "RNA Guild Kit",
+      "scryfall_id": "abfd4afb-d5d0-42d2-8500-4c02d6639cbf",
+      "image_url": "https://api.scryfall.com/cards/abfd4afb-d5d0-42d2-8500-4c02d6639cbf?format=image&version=normal",
+      "price_now": 1.29,
+      "price_before": 0.99,
+      "pct_change": 30.3
+    },
+    {
+      "name": "Containment Priest",
+      "set": "M21",
+      "set_full_name": "Core Set 2021",
+      "scryfall_id": "d51bacdd-040e-45f7-9256-85f93801a10e",
+      "image_url": "https://api.scryfall.com/cards/d51bacdd-040e-45f7-9256-85f93801a10e?format=image&version=normal",
+      "price_now": 1.29,
+      "price_before": 0.99,
+      "pct_change": 30.3
+    },
+    {
+      "name": "Maelstrom Wanderer",
+      "set": "PCA",
+      "set_full_name": "Planechase Anthology",
+      "scryfall_id": "98aeab2a-69b5-4b4f-9de4-5401d01c26e2",
+      "image_url": "https://api.scryfall.com/cards/98aeab2a-69b5-4b4f-9de4-5401d01c26e2?format=image&version=normal",
+      "price_now": 1.29,
+      "price_before": 0.99,
+      "pct_change": 30.3
+    },
+    {
+      "name": "Infernal Sovereign",
+      "set": "MOC",
+      "set_full_name": "March of the Machine Commander",
+      "scryfall_id": "2bd80e18-3d2e-443f-8476-de6f7fd8136e",
+      "image_url": "https://api.scryfall.com/cards/2bd80e18-3d2e-443f-8476-de6f7fd8136e?format=image&version=normal",
+      "price_now": 1.29,
+      "price_before": 0.99,
+      "pct_change": 30.3
+    },
+    {
+      "name": "Besmirch",
+      "set": "PLST",
+      "set_full_name": "The List",
+      "scryfall_id": "cda07d5a-787f-413c-80b7-b3cf836ff6e4",
+      "image_url": "https://api.scryfall.com/cards/cda07d5a-787f-413c-80b7-b3cf836ff6e4?format=image&version=normal",
+      "price_now": 1.29,
+      "price_before": 0.99,
+      "pct_change": 30.3
+    },
+    {
+      "name": "Franklin Richards, Ascendant",
+      "set": "MSC",
+      "set_full_name": "Marvel Super Heroes Commander",
+      "scryfall_id": "a60634dc-3237-4638-aeb1-44f53149e984",
+      "image_url": "https://api.scryfall.com/cards/a60634dc-3237-4638-aeb1-44f53149e984?format=image&version=normal",
+      "price_now": 1.29,
+      "price_before": 0.99,
+      "pct_change": 30.3
+    },
+    {
+      "name": "The Swarmweaver",
+      "set": "PDSK",
+      "set_full_name": "Duskmourn: House of Horror Promos",
+      "scryfall_id": "2c073327-c028-49af-9122-7ebfcf13fa57",
+      "image_url": "https://api.scryfall.com/cards/2c073327-c028-49af-9122-7ebfcf13fa57?format=image&version=normal",
+      "price_now": 1.29,
+      "price_before": 0.99,
+      "pct_change": 30.3
+    },
+    {
+      "name": "Rites of Flourishing",
+      "set": "C16",
+      "set_full_name": "Commander 2016",
+      "scryfall_id": "3babf16d-b8ae-4679-88e2-f88077f1cb6a",
+      "image_url": "https://api.scryfall.com/cards/3babf16d-b8ae-4679-88e2-f88077f1cb6a?format=image&version=normal",
+      "price_now": 1.29,
+      "price_before": 0.99,
+      "pct_change": 30.3
+    },
+    {
+      "name": "Avacyn's Pilgrim",
+      "set": "SCD",
+      "set_full_name": "Starter Commander Decks",
+      "scryfall_id": "418bf817-433a-4d9a-bea7-827014184269",
+      "image_url": "https://api.scryfall.com/cards/418bf817-433a-4d9a-bea7-827014184269?format=image&version=normal",
+      "price_now": 1.29,
+      "price_before": 0.99,
+      "pct_change": 30.3
+    },
+    {
+      "name": "Phyrexian Scriptures",
+      "set": "DOM",
+      "set_full_name": "Dominaria",
+      "scryfall_id": "7f3423d7-cb81-47bf-b9a6-a279ba6cedf4",
+      "image_url": "https://api.scryfall.com/cards/7f3423d7-cb81-47bf-b9a6-a279ba6cedf4?format=image&version=normal",
+      "price_now": 1.29,
+      "price_before": 0.99,
+      "pct_change": 30.3
+    }
+  ],
+  "daily_losers": [
+    {
+      "name": "Island",
+      "set": "WC02",
+      "set_full_name": "World Championship Decks 2002",
+      "scryfall_id": "4b10739a-0ebd-432a-b346-385726b453a7",
+      "image_url": "https://api.scryfall.com/cards/4b10739a-0ebd-432a-b346-385726b453a7?format=image&version=normal",
+      "price_now": 1.79,
+      "price_before": 6.99,
+      "pct_change": -74.4
+    },
+    {
+      "name": "Island",
+      "set": "WC02",
+      "set_full_name": "World Championship Decks 2002",
+      "scryfall_id": "2d1f5b46-7217-4d43-aaa7-29ff2f7777fb",
+      "image_url": "https://api.scryfall.com/cards/2d1f5b46-7217-4d43-aaa7-29ff2f7777fb?format=image&version=normal",
+      "price_now": 2.29,
+      "price_before": 3.49,
+      "pct_change": -34.4
+    },
+    {
+      "name": "Mongrel Pack",
+      "set": "TMP",
+      "set_full_name": "Tempest",
+      "scryfall_id": "56b84315-5287-4401-a4c8-34c192423270",
+      "image_url": "https://api.scryfall.com/cards/56b84315-5287-4401-a4c8-34c192423270?format=image&version=normal",
+      "price_now": 0.69,
+      "price_before": 0.99,
+      "pct_change": -30.3
+    },
+    {
+      "name": "Plains",
+      "set": "PTC",
+      "set_full_name": "Pro Tour Collector Set",
+      "scryfall_id": "f2bb7059-588b-4ba6-9ad0-78169e4e4483",
+      "image_url": "https://api.scryfall.com/cards/f2bb7059-588b-4ba6-9ad0-78169e4e4483?format=image&version=normal",
+      "price_now": 1.79,
+      "price_before": 2.49,
+      "pct_change": -28.1
+    },
+    {
+      "name": "Imperial Hullbreachers",
+      "set": "TRC",
+      "set_full_name": "Star Trek Commander",
+      "scryfall_id": "67d6472b-383e-4ad4-aeb6-7dd6fb9bbd23",
+      "image_url": "https://api.scryfall.com/cards/67d6472b-383e-4ad4-aeb6-7dd6fb9bbd23?format=image&version=normal",
+      "price_now": 1.49,
+      "price_before": 1.99,
+      "pct_change": -25.1
+    },
+    {
+      "name": "Iizuka the Ruthless",
+      "set": "SOK",
+      "set_full_name": "Saviors of Kamigawa",
+      "scryfall_id": "9ce461f7-385d-4379-83de-49571247c30d",
+      "image_url": "https://api.scryfall.com/cards/9ce461f7-385d-4379-83de-49571247c30d?format=image&version=normal",
       "price_now": 0.99,
       "price_before": 1.29,
       "pct_change": -23.3
     },
     {
-      "name": "Earthquake",
+      "name": "Grothama, All-Devouring",
+      "set": "BBD",
+      "set_full_name": "Battlebond",
+      "scryfall_id": "ab8935b1-ec87-4330-9952-9ef8cd344531",
+      "image_url": "https://api.scryfall.com/cards/ab8935b1-ec87-4330-9952-9ef8cd344531?format=image&version=normal",
+      "price_now": 0.99,
+      "price_before": 1.29,
+      "pct_change": -23.3
+    },
+    {
+      "name": "Izzet Signet",
       "set": "CMD",
       "set_full_name": "Commander 2011",
-      "scryfall_id": "34dd0c90-202d-4b51-b59c-ec35caa17303",
-      "image_url": "https://api.scryfall.com/cards/34dd0c90-202d-4b51-b59c-ec35caa17303?format=image&version=normal",
+      "scryfall_id": "ff0a314e-4705-4777-a44c-fdf7ec5171fd",
+      "image_url": "https://api.scryfall.com/cards/ff0a314e-4705-4777-a44c-fdf7ec5171fd?format=image&version=normal",
       "price_now": 0.99,
       "price_before": 1.29,
       "pct_change": -23.3
     },
     {
-      "name": "Phyrexian Vatmother",
-      "set": "MBS",
-      "set_full_name": "Mirrodin Besieged",
-      "scryfall_id": "f0024556-0317-4c28-83c3-0a6020d72a2b",
-      "image_url": "https://api.scryfall.com/cards/f0024556-0317-4c28-83c3-0a6020d72a2b?format=image&version=normal",
+      "name": "Skirk Fire Marshal",
+      "set": "ONS",
+      "set_full_name": "Onslaught",
+      "scryfall_id": "b71117d0-5cf7-4041-b568-00bd8a975dd8",
+      "image_url": "https://api.scryfall.com/cards/b71117d0-5cf7-4041-b568-00bd8a975dd8?format=image&version=normal",
       "price_now": 0.99,
       "price_before": 1.29,
       "pct_change": -23.3
     },
     {
-      "name": "Tinder Wall",
-      "set": "ICE",
-      "set_full_name": "Ice Age",
-      "scryfall_id": "2a7c6489-21e9-4b86-a54a-b1e2f1fce318",
-      "image_url": "https://api.scryfall.com/cards/2a7c6489-21e9-4b86-a54a-b1e2f1fce318?format=image&version=normal",
+      "name": "Goblin Guide",
+      "set": "2XM",
+      "set_full_name": "Double Masters",
+      "scryfall_id": "3c0f5411-1940-410f-96ce-6f92513f753a",
+      "image_url": "https://api.scryfall.com/cards/3c0f5411-1940-410f-96ce-6f92513f753a?format=image&version=normal",
       "price_now": 0.99,
       "price_before": 1.29,
       "pct_change": -23.3
     },
     {
-      "name": "Ow",
-      "set": "UGL",
-      "set_full_name": "Unglued",
-      "scryfall_id": "dd26c2a6-7b08-4de6-afbf-e34d321995ab",
-      "image_url": "https://api.scryfall.com/cards/dd26c2a6-7b08-4de6-afbf-e34d321995ab?format=image&version=normal",
+      "name": "Ornithopter",
+      "set": "10E",
+      "set_full_name": "Tenth Edition",
+      "scryfall_id": "8d784214-dc69-42d4-b897-995ca5751e13",
+      "image_url": "https://api.scryfall.com/cards/8d784214-dc69-42d4-b897-995ca5751e13?format=image&version=normal",
       "price_now": 0.99,
       "price_before": 1.29,
       "pct_change": -23.3
     },
     {
-      "name": "Shamanic Revelation",
-      "set": "NCC",
-      "set_full_name": "New Capenna Commander",
-      "scryfall_id": "b3784eff-ab7b-4fd4-9a07-fbc852d116bf",
-      "image_url": "https://api.scryfall.com/cards/b3784eff-ab7b-4fd4-9a07-fbc852d116bf?format=image&version=normal",
+      "name": "Conqueror's Flail",
+      "set": "FIC",
+      "set_full_name": "Final Fantasy Commander",
+      "scryfall_id": "8e47061a-5505-4fe3-8caa-b0279b26e9b2",
+      "image_url": "https://api.scryfall.com/cards/8e47061a-5505-4fe3-8caa-b0279b26e9b2?format=image&version=normal",
       "price_now": 0.99,
       "price_before": 1.29,
       "pct_change": -23.3
     },
     {
-      "name": "Deceiver of Form",
-      "set": "OGW",
-      "set_full_name": "Oath of the Gatewatch",
-      "scryfall_id": "a416d54b-ac84-48ac-92f8-eeb348f26016",
-      "image_url": "https://api.scryfall.com/cards/a416d54b-ac84-48ac-92f8-eeb348f26016?format=image&version=normal",
+      "name": "Halimar Depths",
+      "set": "DDM",
+      "set_full_name": "Duel Decks: Jace vs. Vraska",
+      "scryfall_id": "d017b08e-4f52-4599-9037-73113b36fec8",
+      "image_url": "https://api.scryfall.com/cards/d017b08e-4f52-4599-9037-73113b36fec8?format=image&version=normal",
       "price_now": 0.99,
       "price_before": 1.29,
       "pct_change": -23.3
     },
     {
-      "name": "Phyrexian Vatmother",
-      "set": "PLST",
-      "set_full_name": "The List",
-      "scryfall_id": "2c484427-d997-4172-9ccc-ba6eafc3f0f5",
-      "image_url": "https://api.scryfall.com/cards/2c484427-d997-4172-9ccc-ba6eafc3f0f5?format=image&version=normal",
+      "name": "Avenger of Zendikar",
+      "set": "ECC",
+      "set_full_name": "Lorwyn Eclipsed Commander",
+      "scryfall_id": "c6f1e60f-a195-4590-80b0-86767de6c423",
+      "image_url": "https://api.scryfall.com/cards/c6f1e60f-a195-4590-80b0-86767de6c423?format=image&version=normal",
       "price_now": 0.99,
       "price_before": 1.29,
       "pct_change": -23.3
     },
     {
-      "name": "Stroke of Genius",
-      "set": "PLST",
-      "set_full_name": "The List",
-      "scryfall_id": "e6847a5f-1b13-4b23-abbd-ca51dcdc5f53",
-      "image_url": "https://api.scryfall.com/cards/e6847a5f-1b13-4b23-abbd-ca51dcdc5f53?format=image&version=normal",
+      "name": "Odric, Lunarch Marshal",
+      "set": "INR",
+      "set_full_name": "Innistrad Remastered",
+      "scryfall_id": "1db600b2-9b8b-4c21-8d8b-8033ec680a35",
+      "image_url": "https://api.scryfall.com/cards/1db600b2-9b8b-4c21-8d8b-8033ec680a35?format=image&version=normal",
       "price_now": 0.99,
       "price_before": 1.29,
       "pct_change": -23.3
     }
   ],
   "weekly_gainers": [
+    {
+      "name": "Plains",
+      "set": "PTC",
+      "set_full_name": "Pro Tour Collector Set",
+      "scryfall_id": "cc623027-2b5c-489a-9bfc-763d678832d6",
+      "image_url": "https://api.scryfall.com/cards/cc623027-2b5c-489a-9bfc-763d678832d6?format=image&version=normal",
+      "price_now": 3.49,
+      "price_before": 1.29,
+      "pct_change": 170.5
+    },
     {
       "name": "The Eleventh Doctor",
       "set": "WHO",
@@ -316,14 +326,14 @@
       "pct_change": 151.9
     },
     {
-      "name": "Psychic Frog",
-      "set": "MH3",
-      "set_full_name": "Modern Horizons 3",
-      "scryfall_id": "d6d2cae8-9eb3-4bb2-878b-1a9032445e4f",
-      "image_url": "https://api.scryfall.com/cards/d6d2cae8-9eb3-4bb2-878b-1a9032445e4f?format=image&version=normal",
-      "price_now": 18.99,
+      "name": "Death Is Irrelevant",
+      "set": "TRK",
+      "set_full_name": "Star Trek",
+      "scryfall_id": "408cb5dd-1a79-47a9-98ea-41f3f4502c5e",
+      "image_url": "https://api.scryfall.com/cards/408cb5dd-1a79-47a9-98ea-41f3f4502c5e?format=image&version=normal",
+      "price_now": 19.99,
       "price_before": 7.99,
-      "pct_change": 137.7
+      "pct_change": 150.2
     },
     {
       "name": "Inexorable Tide",
@@ -334,26 +344,6 @@
       "price_now": 5.99,
       "price_before": 2.99,
       "pct_change": 100.3
-    },
-    {
-      "name": "Island",
-      "set": "WC02",
-      "set_full_name": "World Championship Decks 2002",
-      "scryfall_id": "2d1f5b46-7217-4d43-aaa7-29ff2f7777fb",
-      "image_url": "https://api.scryfall.com/cards/2d1f5b46-7217-4d43-aaa7-29ff2f7777fb?format=image&version=normal",
-      "price_now": 3.49,
-      "price_before": 1.99,
-      "pct_change": 75.4
-    },
-    {
-      "name": "Salvage",
-      "set": "P02",
-      "set_full_name": "Portal Second Age",
-      "scryfall_id": "f3012e10-566b-447c-bb0a-dfc38c8e0fdf",
-      "image_url": "https://api.scryfall.com/cards/f3012e10-566b-447c-bb0a-dfc38c8e0fdf?format=image&version=normal",
-      "price_now": 0.59,
-      "price_before": 0.35,
-      "pct_change": 68.6
     },
     {
       "name": "Solemn Simulacrum",
@@ -406,44 +396,34 @@
       "pct_change": 63.3
     },
     {
-      "name": "Shuttlecraft Galileo",
-      "set": "TRC",
-      "set_full_name": "Star Trek Commander",
-      "scryfall_id": "a4242f45-75c1-4b23-9174-bd0fe70fa039",
-      "image_url": "https://api.scryfall.com/cards/a4242f45-75c1-4b23-9174-bd0fe70fa039?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.79,
-      "pct_change": 63.3
+      "name": "Agent Bishop, Man in Black",
+      "set": "TMT",
+      "set_full_name": "Teenage Mutant Ninja Turtles",
+      "scryfall_id": "9c769202-178c-442a-a9e2-aa08b5ae5c9a",
+      "image_url": "https://api.scryfall.com/cards/9c769202-178c-442a-a9e2-aa08b5ae5c9a?format=image&version=normal",
+      "price_now": 0.79,
+      "price_before": 0.49,
+      "pct_change": 61.2
     },
     {
       "name": "Borg Scout Sphere",
       "set": "TRC",
       "set_full_name": "Star Trek Commander",
-      "scryfall_id": "0813b13e-06a3-403b-ac00-6d6edd74935d",
-      "image_url": "https://api.scryfall.com/cards/0813b13e-06a3-403b-ac00-6d6edd74935d?format=image&version=normal",
-      "price_now": 1.29,
-      "price_before": 0.79,
-      "pct_change": 63.3
+      "scryfall_id": "18149042-18ef-4655-ac71-1e2b602f46a0",
+      "image_url": "https://api.scryfall.com/cards/18149042-18ef-4655-ac71-1e2b602f46a0?format=image&version=normal",
+      "price_now": 4.49,
+      "price_before": 2.79,
+      "pct_change": 60.9
     },
     {
-      "name": "U.S.S. Voyager, Lone Wanderer",
-      "set": "TRK",
-      "set_full_name": "Star Trek",
-      "scryfall_id": "aaf8a0b2-c6cb-41cb-913d-7ae1d75e555d",
-      "image_url": "https://api.scryfall.com/cards/aaf8a0b2-c6cb-41cb-913d-7ae1d75e555d?format=image&version=normal",
+      "name": "Grim Guardian",
+      "set": "JOU",
+      "set_full_name": "Journey into Nyx",
+      "scryfall_id": "732b5444-0410-430b-87ca-cf2d9f165bd7",
+      "image_url": "https://api.scryfall.com/cards/732b5444-0410-430b-87ca-cf2d9f165bd7?format=image&version=normal",
       "price_now": 0.59,
       "price_before": 0.39,
       "pct_change": 51.3
-    },
-    {
-      "name": "Mizzium Mortars",
-      "set": "C15",
-      "set_full_name": "Commander 2015",
-      "scryfall_id": "85e72d7b-8d0f-4953-b8b1-7ddfaaa9fc06",
-      "image_url": "https://api.scryfall.com/cards/85e72d7b-8d0f-4953-b8b1-7ddfaaa9fc06?format=image&version=normal",
-      "price_now": 1.49,
-      "price_before": 0.99,
-      "pct_change": 50.5
     },
     {
       "name": "Snow-Covered Wastes",
@@ -454,18 +434,48 @@
       "price_now": 1.49,
       "price_before": 0.99,
       "pct_change": 50.5
+    },
+    {
+      "name": "Concerted Effort",
+      "set": "TRC",
+      "set_full_name": "Star Trek Commander",
+      "scryfall_id": "f210e4b2-a263-4696-a1ae-3f68bcd55872",
+      "image_url": "https://api.scryfall.com/cards/f210e4b2-a263-4696-a1ae-3f68bcd55872?format=image&version=normal",
+      "price_now": 1.49,
+      "price_before": 0.99,
+      "pct_change": 50.5
+    },
+    {
+      "name": "Mogis, God of Slaughter",
+      "set": "SDS",
+      "set_full_name": "Stardates",
+      "scryfall_id": "642ac210-8933-40bc-b8e0-c7461fdbe05b",
+      "image_url": "https://api.scryfall.com/cards/642ac210-8933-40bc-b8e0-c7461fdbe05b?format=image&version=normal",
+      "price_now": 1.49,
+      "price_before": 0.99,
+      "pct_change": 50.5
     }
   ],
   "weekly_losers": [
     {
-      "name": "Chief Montgomery Scott",
-      "set": "TRC",
-      "set_full_name": "Star Trek Commander",
-      "scryfall_id": "825fe7dd-2767-407d-b74e-20425d8b23f3",
-      "image_url": "https://api.scryfall.com/cards/825fe7dd-2767-407d-b74e-20425d8b23f3?format=image&version=normal",
-      "price_now": 1.49,
-      "price_before": 2.79,
-      "pct_change": -46.6
+      "name": "Zack Fair",
+      "set": "FIN",
+      "set_full_name": "Final Fantasy",
+      "scryfall_id": "f21f9161-5945-40da-8da0-446f6a4a1c23",
+      "image_url": "https://api.scryfall.com/cards/f21f9161-5945-40da-8da0-446f6a4a1c23?format=image&version=normal",
+      "price_now": 0.35,
+      "price_before": 1.29,
+      "pct_change": -72.9
+    },
+    {
+      "name": "The Holodeck",
+      "set": "TRK",
+      "set_full_name": "Star Trek",
+      "scryfall_id": "57e830f5-564d-4899-87c0-74192c561fc8",
+      "image_url": "https://api.scryfall.com/cards/57e830f5-564d-4899-87c0-74192c561fc8?format=image&version=normal",
+      "price_now": 0.79,
+      "price_before": 1.49,
+      "pct_change": -47.0
     },
     {
       "name": "Thoughtcast",
@@ -478,6 +488,36 @@
       "pct_change": -44.7
     },
     {
+      "name": "Chief Montgomery Scott",
+      "set": "TRC",
+      "set_full_name": "Star Trek Commander",
+      "scryfall_id": "825fe7dd-2767-407d-b74e-20425d8b23f3",
+      "image_url": "https://api.scryfall.com/cards/825fe7dd-2767-407d-b74e-20425d8b23f3?format=image&version=normal",
+      "price_now": 1.49,
+      "price_before": 2.49,
+      "pct_change": -40.2
+    },
+    {
+      "name": "Jefferies Tube",
+      "set": "TRC",
+      "set_full_name": "Star Trek Commander",
+      "scryfall_id": "6b81db51-ae7e-4f4b-9071-afabc72f61c0",
+      "image_url": "https://api.scryfall.com/cards/6b81db51-ae7e-4f4b-9071-afabc72f61c0?format=image&version=normal",
+      "price_now": 1.49,
+      "price_before": 2.49,
+      "pct_change": -40.2
+    },
+    {
+      "name": "Frostboil Snarl",
+      "set": "TRC",
+      "set_full_name": "Star Trek Commander",
+      "scryfall_id": "6771b26f-3b2c-4007-b2a9-e111278e538f",
+      "image_url": "https://api.scryfall.com/cards/6771b26f-3b2c-4007-b2a9-e111278e538f?format=image&version=normal",
+      "price_now": 0.79,
+      "price_before": 1.29,
+      "pct_change": -38.8
+    },
+    {
       "name": "U.S.S. Enterprise-C, Time-Tossed",
       "set": "TRC",
       "set_full_name": "Star Trek Commander",
@@ -488,34 +528,14 @@
       "pct_change": -38.8
     },
     {
-      "name": "Arcane Signet",
+      "name": "Blood-Sport Champion",
       "set": "TRC",
       "set_full_name": "Star Trek Commander",
-      "scryfall_id": "795df2ee-fbfc-4961-852c-e3ec50cc52da",
-      "image_url": "https://api.scryfall.com/cards/795df2ee-fbfc-4961-852c-e3ec50cc52da?format=image&version=normal",
+      "scryfall_id": "bdc7b747-2a03-4ab7-bd09-d798af528ac1",
+      "image_url": "https://api.scryfall.com/cards/bdc7b747-2a03-4ab7-bd09-d798af528ac1?format=image&version=normal",
       "price_now": 0.79,
       "price_before": 1.29,
       "pct_change": -38.8
-    },
-    {
-      "name": "Collective Override",
-      "set": "TRC",
-      "set_full_name": "Star Trek Commander",
-      "scryfall_id": "a16b9be3-5c17-4f63-9355-8fec2ce803e1",
-      "image_url": "https://api.scryfall.com/cards/a16b9be3-5c17-4f63-9355-8fec2ce803e1?format=image&version=normal",
-      "price_now": 0.79,
-      "price_before": 1.29,
-      "pct_change": -38.8
-    },
-    {
-      "name": "Agent Bishop, Man in Black",
-      "set": "TMT",
-      "set_full_name": "Teenage Mutant Ninja Turtles",
-      "scryfall_id": "9c769202-178c-442a-a9e2-aa08b5ae5c9a",
-      "image_url": "https://api.scryfall.com/cards/9c769202-178c-442a-a9e2-aa08b5ae5c9a?format=image&version=normal",
-      "price_now": 0.49,
-      "price_before": 0.79,
-      "pct_change": -38.0
     },
     {
       "name": "Duelist's Heritage",
@@ -526,6 +546,16 @@
       "price_now": 1.79,
       "price_before": 2.79,
       "pct_change": -35.8
+    },
+    {
+      "name": "Island",
+      "set": "WC02",
+      "set_full_name": "World Championship Decks 2002",
+      "scryfall_id": "2d1f5b46-7217-4d43-aaa7-29ff2f7777fb",
+      "image_url": "https://api.scryfall.com/cards/2d1f5b46-7217-4d43-aaa7-29ff2f7777fb?format=image&version=normal",
+      "price_now": 2.29,
+      "price_before": 3.49,
+      "pct_change": -34.4
     },
     {
       "name": "Noxious Ghoul",
@@ -548,21 +578,11 @@
       "pct_change": -33.6
     },
     {
-      "name": "The Holodeck",
-      "set": "TRK",
-      "set_full_name": "Star Trek",
-      "scryfall_id": "57e830f5-564d-4899-87c0-74192c561fc8",
-      "image_url": "https://api.scryfall.com/cards/57e830f5-564d-4899-87c0-74192c561fc8?format=image&version=normal",
-      "price_now": 0.99,
-      "price_before": 1.49,
-      "pct_change": -33.6
-    },
-    {
-      "name": "Cryptic Command",
+      "name": "T'Pring, Never Parted",
       "set": "TRC",
       "set_full_name": "Star Trek Commander",
-      "scryfall_id": "92879924-7e74-4811-9c1b-e9e176ecf9bc",
-      "image_url": "https://api.scryfall.com/cards/92879924-7e74-4811-9c1b-e9e176ecf9bc?format=image&version=normal",
+      "scryfall_id": "3179b18f-fe7a-4c9e-beae-8191b61f04b3",
+      "image_url": "https://api.scryfall.com/cards/3179b18f-fe7a-4c9e-beae-8191b61f04b3?format=image&version=normal",
       "price_now": 0.99,
       "price_before": 1.49,
       "pct_change": -33.6
@@ -583,26 +603,6 @@
       "set_full_name": "Star Trek Commander",
       "scryfall_id": "b70a4e73-fab1-4ad5-89e9-738f6aaf6a24",
       "image_url": "https://api.scryfall.com/cards/b70a4e73-fab1-4ad5-89e9-738f6aaf6a24?format=image&version=normal",
-      "price_now": 0.99,
-      "price_before": 1.49,
-      "pct_change": -33.6
-    },
-    {
-      "name": "Deanna Troi, Psychic Counsel",
-      "set": "TRK",
-      "set_full_name": "Star Trek",
-      "scryfall_id": "1a027761-84e7-4cbf-a629-ae9bd3d8467b",
-      "image_url": "https://api.scryfall.com/cards/1a027761-84e7-4cbf-a629-ae9bd3d8467b?format=image&version=normal",
-      "price_now": 0.99,
-      "price_before": 1.49,
-      "pct_change": -33.6
-    },
-    {
-      "name": "The Guardian of Forever",
-      "set": "TRC",
-      "set_full_name": "Star Trek Commander",
-      "scryfall_id": "b682a918-4f3a-41ce-90d9-f7acca9acfde",
-      "image_url": "https://api.scryfall.com/cards/b682a918-4f3a-41ce-90d9-f7acca9acfde?format=image&version=normal",
       "price_now": 0.99,
       "price_before": 1.49,
       "pct_change": -33.6
