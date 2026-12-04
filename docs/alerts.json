@@ -1,59 +1,14 @@
 {
-  "generated_at": "2026-12-03T14:05:44.978363+00:00",
+  "generated_at": "2026-12-04T14:05:49.012171+00:00",
   "alerts": [
     {
-      "name": "Jeska's Will",
-      "set_name": "Secret Lair Drop",
+      "name": "Ultron, Artificial Malevolence",
+      "set_name": "Marvel Super Heroes",
       "printing": "Normal",
       "owner": "Joel",
-      "price_before": 49.99,
-      "price_now": 54.99,
-      "pct_change": 10.0
-    },
-    {
-      "name": "Isochron Scepter",
-      "set_name": "Mystery Booster 2",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 9.99,
-      "price_now": 11.99,
-      "pct_change": 20.0
-    },
-    {
-      "name": "Diabolic Intent",
-      "set_name": "Secret Lair Drop",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    },
-    {
-      "name": "Thorin, Company's Leader",
-      "set_name": "The Hobbit Eternal",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    },
-    {
-      "name": "Ruby Medallion",
-      "set_name": "Modern Horizons 3",
-      "printing": "Normal",
-      "owner": "Shared",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    },
-    {
-      "name": "Karlach, Fury of Avernus",
-      "set_name": "Commander Legends: Battle for Baldur's Gate",
-      "printing": "Etched Foil",
-      "owner": "Shared",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
+      "price_before": 13.99,
+      "price_now": 15.99,
+      "pct_change": 14.3
     }
   ]
 }
