@@ -37,8 +37,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release download data --pattern "tcg_prices.db" --clobber
-          gh release download data --pattern "all_cards_*.db" --clobber
+          bash .github/download-data.sh --pattern "tcg_prices.db"
+          bash .github/download-data.sh --pattern "all_cards_*.db"
           gh release download data --pattern "tcgmarketplace_id_cache.json" --clobber || true
 
       - name: Refresh marketplace prices and deals, then push docs (retries on conflict)

@@ -25,7 +25,7 @@ jobs:
           gh release view backups >/dev/null 2>&1 || gh release create backups \
             --title "Database backups" \
             --notes "Weekly copies of the data release's databases (newest four weeks kept). Not source code."
-          gh release download data --pattern "tcg_prices.db" --pattern "all_cards_*.db"
+          bash .github/download-data.sh --pattern "tcg_prices.db" --pattern "all_cards_*.db"
           stamp=$(date -u +%Y-%m-%d)
           for f in tcg_prices.db all_cards_*.db; do mv "$f" "${stamp}_${f}"; done
           gh release upload backups "${stamp}"_*.db --clobber

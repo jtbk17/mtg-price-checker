@@ -31,12 +31,17 @@ nightly-refresh.yml's own comments.
 import json
 import logging
 import subprocess
+import time
 
 logger = logging.getLogger("tcg-price-checker")
 
 RELEASE_TAG = "data"
 MAX_RETRIES = 3
 _TIMEOUT = 60
+# Replacing an asset deletes it before uploading the new one, so a download
+# can briefly find nothing while another job is saving.
+DOWNLOAD_ATTEMPTS = 4
+DOWNLOAD_RETRY_SECONDS = 15
 
 
 def _asset_digest(asset_name):
@@ -58,11 +63,17 @@ def _asset_digest(asset_name):
 def _download(asset_name):
     # Returns whether it worked. A failure leaves whatever local file (or
     # lack of one) is already there, which sync() must then never upload.
-    result = subprocess.run(
-        ["gh", "release", "download", RELEASE_TAG, "--pattern", asset_name, "--clobber"],
-        capture_output=True, timeout=_TIMEOUT,
-    )
-    return result.returncode == 0
+    for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
+        result = subprocess.run(
+            ["gh", "release", "download", RELEASE_TAG, "--pattern", asset_name, "--clobber"],
+            capture_output=True, timeout=_TIMEOUT,
+        )
+        if result.returncode == 0:
+            return True
+        if attempt < DOWNLOAD_ATTEMPTS:
+            logger.info("Download of %s failed (attempt %d/%d) — retrying", asset_name, attempt, DOWNLOAD_ATTEMPTS)
+            time.sleep(DOWNLOAD_RETRY_SECONDS)
+    return False
 
 
 def _upload(asset_name):

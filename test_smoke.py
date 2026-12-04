@@ -1526,6 +1526,25 @@ class EtchedPriceTests(unittest.TestCase):
         self.assertIsNone(ad._buylist(prices, ["e"], "foil"))
 
 
+class DownloadRetryTests(unittest.TestCase):
+    """An asset being replaced is briefly missing; downloads wait for it."""
+
+    def _run(self, codes):
+        from unittest.mock import MagicMock, patch
+
+        import release_sync as rs
+
+        results = [MagicMock(returncode=code) for code in codes]
+        with patch.object(rs.subprocess, "run", side_effect=results) as run, patch.object(rs.time, "sleep"):
+            return rs._download("tcg_prices.db"), run.call_count
+
+    def test_retries_until_the_asset_is_back(self):
+        self.assertEqual(self._run([1, 1, 0]), (True, 3))
+
+    def test_gives_up_after_the_last_attempt(self):
+        self.assertEqual(self._run([1, 1, 1, 1]), (False, 4))
+
+
 class AuctionDealsTests(unittest.TestCase):
     def setUp(self):
         import auction_deals

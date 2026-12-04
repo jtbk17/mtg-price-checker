@@ -43,7 +43,7 @@ jobs:
       - name: Download the all-cards database
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release download data --pattern "all_cards_*.db" --clobber
+        run: bash .github/download-data.sh --pattern "all_cards_*.db"
 
       - name: Check auctions and push docs/auctions.json (retries on conflict)
         env:
