@@ -1,14 +1,32 @@
 {
-  "generated_at": "2026-12-04T14:05:49.012171+00:00",
+  "generated_at": "2026-12-05T14:05:50.187782+00:00",
   "alerts": [
     {
-      "name": "Ultron, Artificial Malevolence",
-      "set_name": "Marvel Super Heroes",
+      "name": "Generous Plunderer",
+      "set_name": "The Big Score",
       "printing": "Normal",
       "owner": "Joel",
-      "price_before": 13.99,
-      "price_now": 15.99,
-      "pct_change": 14.3
+      "price_before": 24.99,
+      "price_now": 27.99,
+      "pct_change": 12.0
+    },
+    {
+      "name": "Dragon's Smile",
+      "set_name": "Mystery Booster Commander Edition",
+      "printing": "Normal",
+      "owner": "Joel",
+      "price_before": 11.99,
+      "price_now": 13.99,
+      "pct_change": 16.7
+    },
+    {
+      "name": "Bristly Bill, Spine Sower",
+      "set_name": "Secret Lair Drop",
+      "printing": "Normal",
+      "owner": "Joel",
+      "price_before": 29.99,
+      "price_now": 32.99,
+      "pct_change": 10.0
     }
   ]
 }
