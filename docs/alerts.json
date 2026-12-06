@@ -1,31 +1,40 @@
 {
-  "generated_at": "2026-12-05T14:05:50.187782+00:00",
+  "generated_at": "2026-12-06T14:06:36.751208+00:00",
   "alerts": [
     {
-      "name": "Generous Plunderer",
-      "set_name": "The Big Score",
-      "printing": "Normal",
+      "name": "Redirect Lightning",
+      "set_name": "Avatar: The Last Airbender",
+      "printing": "Foil",
       "owner": "Joel",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
+      "price_before": 17.99,
+      "price_now": 19.99,
+      "pct_change": 11.1
     },
     {
-      "name": "Dragon's Smile",
-      "set_name": "Mystery Booster Commander Edition",
+      "name": "Ultron the Annihilator",
+      "set_name": "Marvel Super Heroes Commander",
       "printing": "Normal",
       "owner": "Joel",
-      "price_before": 11.99,
-      "price_now": 13.99,
-      "pct_change": 16.7
+      "price_before": 34.99,
+      "price_now": 39.99,
+      "pct_change": 14.3
     },
     {
-      "name": "Bristly Bill, Spine Sower",
-      "set_name": "Secret Lair Drop",
-      "printing": "Normal",
+      "name": "Urborg, Tomb of Yawgmoth",
+      "set_name": "Tales of Middle-earth Commander",
+      "printing": "Foil",
       "owner": "Joel",
-      "price_before": 29.99,
-      "price_now": 32.99,
+      "price_before": 159.99,
+      "price_now": 179.99,
+      "pct_change": 12.5
+    },
+    {
+      "name": "Toph, Earthbending Master",
+      "set_name": "Avatar: The Last Airbender Eternal",
+      "printing": "Normal",
+      "owner": "Shared",
+      "price_before": 49.99,
+      "price_now": 54.99,
       "pct_change": 10.0
     }
   ]
