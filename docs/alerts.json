@@ -1,41 +1,4 @@
 {
-  "generated_at": "2026-12-06T14:06:36.751208+00:00",
-  "alerts": [
-    {
-      "name": "Redirect Lightning",
-      "set_name": "Avatar: The Last Airbender",
-      "printing": "Foil",
-      "owner": "Joel",
-      "price_before": 17.99,
-      "price_now": 19.99,
-      "pct_change": 11.1
-    },
-    {
-      "name": "Ultron the Annihilator",
-      "set_name": "Marvel Super Heroes Commander",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 34.99,
-      "price_now": 39.99,
-      "pct_change": 14.3
-    },
-    {
-      "name": "Urborg, Tomb of Yawgmoth",
-      "set_name": "Tales of Middle-earth Commander",
-      "printing": "Foil",
-      "owner": "Joel",
-      "price_before": 159.99,
-      "price_now": 179.99,
-      "pct_change": 12.5
-    },
-    {
-      "name": "Toph, Earthbending Master",
-      "set_name": "Avatar: The Last Airbender Eternal",
-      "printing": "Normal",
-      "owner": "Shared",
-      "price_before": 49.99,
-      "price_now": 54.99,
-      "pct_change": 10.0
-    }
-  ]
+  "generated_at": "2026-12-07T14:16:48.397355+00:00",
+  "alerts": []
 }
