@@ -278,6 +278,10 @@ with sync_playwright() as p:
     unmatched = order_card("Unmatched listing")
     check("unmatched drop explains, offers only Not a sale",
           "record it from the Sell plan" in unmatched.inner_text() and unmatched.locator("button").all_inner_texts() == ["Not a sale"])
+    rec = lambda **kw: pg.evaluate("(i) => sellRecommendationFor(i)", {"latest_price": 57.99, "cardkingdom_buylist_price": 32.0,
+                                                                         "tcgmarketplace_price": 88.88, "tcgmarketplace_wtb_price": 43.21, **kw})
+    check("list price is capped at Card Kingdom's price, not a lone high listing", rec()["route"] == "list" and rec()["price"] == 57.99, rec())
+    check("...a cheaper listing is still undercut", rec(tcgmarketplace_price=50.0)["price"] == 49.9, rec(tcgmarketplace_price=50.0))
     unmatched.locator("text=Not a sale").click(); pg.wait_for_timeout(500)
     check("Not a sale: gone and remembered",
           looks_sold().count() == 0 and sales["drops"][2]["id"] in gas.evaluate("() => __props.DISMISSED"))

@@ -429,7 +429,9 @@ function sellRecommendationFor(item) {
   }
   const undercut = cheapest >= SELL_RULES.switchPrice ? SELL_RULES.undercutBig : SELL_RULES.undercutSmall;
   const floor = Math.max(gog == null ? 0 : (gog * (1 + SELL_RULES.floorOverGog)) / (1 - SELL_RULES.tcgmpFee), wtb == null ? 0 : wtb);
-  const price = Math.round(Math.max(cheapest - undercut, floor, 0.01) * 100) / 100;
+  // Never above Card Kingdom's price: a lone high listing is one seller's ask, not proof it sells there.
+  const ceiling = ck ? Math.min(cheapest - undercut, ck) : cheapest - undercut;
+  const price = Math.round(Math.max(ceiling, floor, 0.01) * 100) / 100;
   const realisticSale = ck ? Math.min(price, ck) : price;
   if (wtb != null && wtb >= realisticSale * SELL_RULES.wtbShareOfSale) return { route: "wtb", price: wtb };
   if (gog != null && gog * (1 + SELL_RULES.gogWithin) > cheapest * (1 - SELL_RULES.tcgmpFee)) return { route: "gog", price: gog };

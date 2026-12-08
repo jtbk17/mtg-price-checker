@@ -332,7 +332,7 @@
           </select>
         </div>
       </div>
-      <p class="section-sub">What to do with each card: list just under the cheapest matching TheTCGMarketplace copy (1¢ under, or 10¢ at $10+), but never so low that, after TCGMP's 4% commission, it pays less than GOG Cash + 10%, or below the best WTB offer; sell to a WTB buyer if they pay at least 90% of a realistic sale price (the lower of that list price and Card Kingdom's price); sell to GOG if it pays within 15% of what the cheapest listing would bring after the 4% commission.</p>
+      <p class="section-sub">What to do with each card: list just under the cheapest matching TheTCGMarketplace copy (1¢ under, or 10¢ at $10+) but never above Card Kingdom's price (one seller's high ask isn't a market), and never so low that, after TCGMP's 4% commission, it pays less than GOG Cash + 10%, or below the best WTB offer; sell to a WTB buyer if they pay at least 90% of a realistic sale price (the lower of that list price and Card Kingdom's price); sell to GOG if it pays within 15% of what the cheapest listing would bring after the 4% commission.</p>
       <div id="sell-plan-totals" class="totals" hidden></div>
       <div id="sell-plan" class="card-grid"><p class="empty">Loading…</p></div>
       <button id="sell-plan-more" class="more" hidden>Show more</button>
@@ -928,7 +928,9 @@
       }
       const undercut = cheapest >= SELL_RULES.switchPrice ? SELL_RULES.undercutBig : SELL_RULES.undercutSmall;
       const floor = Math.max(gog == null ? 0 : (gog * (1 + SELL_RULES.floorOverGog)) / (1 - SELL_RULES.tcgmpFee), wtb == null ? 0 : wtb);
-      const price = Math.round(Math.max(cheapest - undercut, floor, 0.01) * 100) / 100;
+      // Never above Card Kingdom's price: a lone high listing is one seller's ask, not proof it sells there.
+      const ceiling = ck ? Math.min(cheapest - undercut, ck) : cheapest - undercut;
+      const price = Math.round(Math.max(ceiling, floor, 0.01) * 100) / 100;
       const realisticSale = ck ? Math.min(price, ck) : price;
       if (wtb != null && wtb >= realisticSale * SELL_RULES.wtbShareOfSale) return { route: "wtb", price: wtb, gog, cheapest, wtb };
       if (gog != null && gog * (1 + SELL_RULES.gogWithin) > cheapest * (1 - SELL_RULES.tcgmpFee)) return { route: "gog", price: gog, gog, cheapest, wtb };
