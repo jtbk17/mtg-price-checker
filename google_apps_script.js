@@ -75,8 +75,9 @@ const RECENT_DAYS = 14;
 // cards from a ManaBox CSV; 7: GOG sales; 8: "Not a sale" can be undone;
 // 9: Joel's play copies and Secret Lair cards are kept; 10: a batch of
 // exactly the same cards as an earlier one asks before logging; 11: slots
-// per box, and moving the latest batch between boxes).
-const VERSION = 11;
+// per box, and moving the latest batch between boxes; 12: a summary per
+// drop-off day for each sheet).
+const VERSION = 12;
 const BOXES_TAB = "Boxes";
 const BOXES_HEADERS = ["Box", "Slots", "Set"];
 const BOX_PATTERN = /^B\d{2}$/;
@@ -788,11 +789,13 @@ function liveBatches(log) {
 function freshList() {
   const orders = [];
   const everySold = [];
+  const dropOffs = [];
   const cutoff = Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000;
   for (const owner of Object.keys(SHEET_PROPERTIES)) {
     if (!sheetIdFor(owner)) continue;
     const all = readOrders(owner).orders;
     everySold.push(...all.filter((o) => o.status === SOLD || o.status === PAID));
+    dropOffs.push(...dropOffsOf(owner, all.filter((o) => o.status === SOLD)));
     const mine = all.filter((order) => {
       const open = order.status === AWAITING || order.status === PAID;
       return open || (order.closed && new Date(order.closed).getTime() >= cutoff);
@@ -813,13 +816,39 @@ function freshList() {
   Object.keys(dismissed).forEach((id) => typeof dismissed[id] === "string" && (notSales[id] = dismissed[id]));
   const keeps = {};
   KEEP_ONE_OWNERS.filter(sheetIdFor).forEach((owner) => (keeps[owner] = readPlayCopies(owner)));
-  const list = { orders, dismissed: Object.keys(dismissed), notSales, keeps, version: VERSION, sales: salesSummary(everySold) };
+  const list = { orders, dismissed: Object.keys(dismissed), notSales, keeps, version: VERSION, sales: salesSummary(everySold),
+    dropOffs: dropOffs.sort((a, b) => b.date.localeCompare(a.date) || a.owner.localeCompare(b.owner)).slice(0, MAX_DROP_OFFS) };
   try {
     CacheService.getScriptCache().put("list", JSON.stringify(list), LIST_CACHE_SECONDS);
   } catch (err) {
     // Over the cache's 100KB limit: just serve it uncached.
   }
   return list;
+}
+
+const MAX_DROP_OFFS = 60;
+
+// One entry per day the owner's orders were marked dropped off (a drop-off:
+// whatever was marked together on a date), newest first: what was handed
+// over and what it paid, gross, before TCGMP's commission.
+function dropOffsOf(owner, sold) {
+  const tz = spreadsheet(owner).getSpreadsheetTimeZone();
+  const days = {};
+  sold.filter((o) => o.closed).forEach((o) => {
+    const date = Utilities.formatDate(new Date(o.closed), tz, "yyyy-MM-dd");
+    const day = days[date] || (days[date] = { owner, date, orders: 0, copies: 0, gross: 0, WTB: 0, Listing: 0, GOG: 0, cards: [] });
+    const type = ORDER_TYPES.indexOf(o.type) >= 0 ? o.type : "WTB";
+    const gross = (o.price || 0) * o.qty;
+    day.orders += 1;
+    day.copies += o.qty;
+    day.gross += gross;
+    day[type] += gross;
+    day.cards.push({ name: o.name, set: o.set, finish: o.finish, qty: o.qty, price: o.price, type, location: o.location });
+  });
+  return Object.values(days).map((day) => {
+    ["gross"].concat(ORDER_TYPES).forEach((k) => (day[k] = Math.round(day[k] * 100) / 100));
+    return day;
+  });
 }
 
 // Sales by when they were dropped off (gross, before TCGMP's commission,

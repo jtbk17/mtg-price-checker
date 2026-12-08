@@ -204,6 +204,9 @@
     .card-actions input.price-input { width: 5.5em; }
     .paid-panel { border: 1px solid var(--border); border-radius: 10px; background: var(--card); padding: 10px 12px; margin: 0 0 12px; }
     .paid-panel h3 { margin: 0 0 6px; font-size: 1em; }
+    .dropoff { border-top: 1px solid var(--border); padding: 6px 0; }
+    .dropoff summary { cursor: pointer; }
+    .dropoff ul { margin: 6px 0 2px 18px; padding: 0; }
     .pick-list { list-style: none; padding: 0; margin: 0; }
     .pick-owner + .pick-owner { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
     .pick-owner h4 { margin: 0 0 4px; font-size: 0.95em; }
@@ -307,6 +310,7 @@
       </form>
       <div id="orders-summary" class="totals" hidden></div>
       <div id="orders-paid" class="paid-panel" hidden></div>
+      <div id="orders-dropoffs" class="paid-panel" hidden></div>
       <div id="orders-list" class="card-grid"></div>
     </section>
 
@@ -1093,6 +1097,8 @@
     // What the deployed Apps Script supports (its VERSION; 0 before it had one).
     let scriptVersion = 0;
     let salesSummary = null;  // Apps Script v5+: sales per period
+    let dropOffs = null;      // Apps Script v12+: one summary per owner per drop-off day
+    let dropOffsShowAll = false;
 
     // What a Sell plan card can record: a sale from our own listing if it's
     // listed, and one to the best WTB offer if there is one.
@@ -1173,6 +1179,7 @@
       notSales = data.notSales || {};
       playKeeps = data.keeps || {};
       salesSummary = data.sales || null;
+      dropOffs = data.dropOffs || null;
       renderOrders();
       renderIntake();
       if (watchlistItems.length) renderSellPlan();
@@ -1193,6 +1200,7 @@
       const container = document.getElementById("orders-list");
       document.getElementById("orders-summary").hidden = true;
       document.getElementById("orders-paid").hidden = true;
+      document.getElementById("orders-dropoffs").hidden = true;
       if (!connected) {
         container.innerHTML = "";
         return;
@@ -1203,6 +1211,7 @@
       }
       renderSalesSummary();
       renderPaidPanel();
+      renderDropOffs();
       // Drops not yet answered either way, newest first.
       const recorded = new Set(saleOrders.map((o) => o.source).filter(Boolean));
       const drops = scriptKnowsListings
@@ -1243,6 +1252,52 @@
             + `<div class="label">${b.copies} ${b.copies === 1 ? "copy" : "copies"} · ${money(b.gross)} before TCGMP's ${SELL_RULES.tcgmpFee * 100}%</div></div>`;
         })
         .join("");
+      el.hidden = false;
+    }
+
+    // A drop-off is whatever was marked dropped off together on one date: a
+    // summary of each, per owner, newest first. Apps Script v12+ sends every
+    // one; an older script only has the recently closed orders to go on.
+    function dropOffList() {
+      if (dropOffs) return dropOffs;
+      const days = {};
+      saleOrders.filter((o) => o.status === "Sold" && o.closed).forEach((o) => {
+        const date = new Date(o.closed).toLocaleDateString("en-CA", { timeZone: "Asia/Singapore" });
+        const day = days[`${o.owner}|${date}`] || (days[`${o.owner}|${date}`] = { owner: o.owner, date, orders: 0, copies: 0, gross: 0, GOG: 0, cards: [] });
+        const gross = (o.price || 0) * o.qty;
+        day.orders += 1;
+        day.copies += o.qty;
+        day.gross += gross;
+        if (o.type === "GOG") day.GOG += gross;
+        day.cards.push({ name: o.name, set: o.set, finish: o.finish, qty: o.qty, price: o.price, type: o.type || "WTB", location: o.location });
+      });
+      return Object.values(days).sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function renderDropOffs() {
+      const el = document.getElementById("orders-dropoffs");
+      const all = dropOffList();
+      if (!all.length) return;
+      const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+      const fullNet = (d) => afterFee(d.gross - (d.GOG || 0)) + (d.GOG || 0);
+      const owners = [...new Set(all.map((d) => d.owner))].sort();
+      const limit = dropOffsShowAll ? Infinity : 5;
+      el.innerHTML = "<h3>Drop-offs</h3>" + owners.map((owner) => {
+        const days = all.filter((d) => d.owner === owner);
+        const total = days.reduce((n, d) => n + fullNet(d), 0);
+        const copies = days.reduce((n, d) => n + d.copies, 0);
+        return `<div class="pick-owner"><h4>${escapeHtml(owner)} <span class="meta">· ${days.length} drop-off${days.length === 1 ? "" : "s"} · ${copies} ${copies === 1 ? "copy" : "copies"} · ${money(total)} after fees</span></h4>`
+          + days.slice(0, limit).map((d) => {
+            const kinds = ["WTB", "Listing", "GOG"].filter((k) => d[k]).map((k) => `${k === "Listing" ? "TCGMP" : k} ${money(d[k])}`).join(" · ");
+            return `<details class="dropoff"><summary><strong>${escapeHtml(shortDay(d.date))}</strong> · ${d.copies} ${d.copies === 1 ? "copy" : "copies"}`
+              + ` in ${d.orders} ${d.orders === 1 ? "order" : "orders"} · <strong>${money(fullNet(d))}</strong> <span class="meta">(${money(d.gross)} before fees${kinds ? ` · ${escapeHtml(kinds)}` : ""})</span></summary>`
+              + `<ul>${d.cards.map((c) => `<li>${escapeHtml(c.name)}${c.qty > 1 ? ` ×${c.qty}` : ""} ${finishTag(c.finish)} · ${money((c.price || 0) * c.qty)}`
+                + ` <span class="meta">${escapeHtml(c.type === "Listing" ? "TCGMP" : c.type || "WTB")}${c.location ? ` · from ${escapeHtml(c.location)}` : ""}</span></li>`).join("")}</ul></details>`;
+          }).join("")
+          + (days.length > limit ? `<button type="button" class="dropoff-more" data-owner="${escapeHtml(owner)}">Show all ${days.length}</button>` : "")
+          + "</div>";
+      }).join("");
+      el.querySelectorAll(".dropoff-more").forEach((b) => b.addEventListener("click", () => { dropOffsShowAll = true; renderDropOffs(); }));
       el.hidden = false;
     }
 

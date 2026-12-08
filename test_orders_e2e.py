@@ -428,6 +428,20 @@ with sync_playwright() as p:
     check("summary: all-time sales after the 4% fee", any(t.startswith("All time") and net in t for t in tiles), (net, tiles))
     check("summary: nothing paid but not dropped off now", any(t.startswith("Paid, not dropped off $0.00") for t in tiles), tiles)
 
+    # ---- a summary per drop-off (same owner, same date) ----
+    import re as _re
+    sold_copies = gas.evaluate("""() => { let n = 0; for (const b of Object.values(__books)) { const s = b.Orders; if (!s) continue;
+        const h = s.rows[0]; s.rows.slice(1).forEach((r) => { if (r[h.indexOf("Status")] === "Sold") n += Number(r[h.indexOf("Qty")]); }); } return n; }""")
+    panel_drops = pg.locator("#orders-dropoffs")
+    lines = [" ".join(t.split()) for t in panel_drops.locator("summary").all_inner_texts()]
+    shown = sum(int(_re.search(r"(\d+) cop", t).group(1)) for t in lines)
+    check("drop-offs: a panel with one line per owner and day", panel_drops.is_visible() and "Drop-offs" in panel_drops.inner_text() and len(lines) >= 1, lines)
+    check("...copies add up to every sold copy", shown == sold_copies, (shown, sold_copies, lines))
+    check("...each shows its net after fees and lists its cards", all("$" in t for t in lines)
+          and panel_drops.locator(".dropoff li").count() >= len(lines), lines)
+    owners_shown = panel_drops.locator(".pick-owner h4").all_inner_texts()
+    check("...grouped by owner", len(owners_shown) == len(set(o.split()[0] for o in owners_shown)) and len(owners_shown) >= 1, owners_shown)
+
     # ---- a listed card that also has a WTB offer ----
     watchlist["items"].append(item(name="Both Ways", card_id="both", printing="Foil", latest_price=28.0, tcgmarketplace_price=27.5,
                                    tcgmarketplace_wtb_price=20.0, tcgmarketplace_listing_key="5|1|en|NM"))
