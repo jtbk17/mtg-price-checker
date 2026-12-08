@@ -719,14 +719,14 @@ with sync_playwright() as p:
 
     snap = sell("Snap")
     check("Joel's only copy: Keep, nothing to sell", "Keep" in snap.inner_text() and "Joel's play copy" in snap.inner_text()
-          and snap.locator("button").count() == 0, snap.inner_text())
+          and snap.locator("button:not(.copy-name)").count() == 0, snap.inner_text())
     alpha, beta = plan("Lightning Bolt", "Alpha"), plan("Lightning Bolt", "Beta")
     check("two printings: the cheapest is kept by default", "Joel's play copy (cheapest printing)" in alpha.inner_text()
           and alpha.locator("text=Sold to WTB buyer").count() == 0, alpha.inner_text())
     check("...and the other can be sold, saying which is kept", beta.locator("text=Sold to WTB buyer").count() == 1
           and "play copy is Alpha · Normal" in beta.inner_text(), beta.inner_text())
     sword = plan("Galaxy Sword", "Secret Lair Drop")
-    check("Secret Lair: always kept", "Secret Lair — Joel keeps every copy" in sword.inner_text() and sword.locator("button").count() == 0)
+    check("Secret Lair: always kept", "Secret Lair — Joel keeps every copy" in sword.inner_text() and sword.locator("button:not(.copy-name)").count() == 0)
     sig = plan("Arcane Signet", "Commander Legends")
     check("Secret Lair copies don't count as the play copy: a regular one is kept too",
           "Joel's play copy" in sig.inner_text() and "1 kept, 1 to sell" in sig.inner_text()
@@ -792,7 +792,11 @@ with sync_playwright() as p:
     listed = sell("Copy Me")
     listed.locator(".copy-name").click(); pg.wait_for_timeout(300)
     check("listed cards too, just the name", "Listed ×1" in listed.inner_text() and clip() == "Copy Me", clip())
-    check("not on WTB, GOG or kept cards", frog().locator(".copy-name").count() == 0 and sell("Snap").locator(".copy-name").count() == 0)
+    check("WTB, GOG and kept cards too", frog().locator(".copy-name").count() == 1 and sell("Snap").locator(".copy-name").count() == 1)
+    frog().locator(".copy-name").click(); pg.wait_for_timeout(300)
+    check("...copying that card's name", clip() == frog().locator(".copy-name").get_attribute("data-name"), clip())
+    check("names elsewhere on the page copy too", pg.locator("#orders-list .copy-name, #watchlist .copy-name, #deals .copy-name").count() >= 0
+          and pg.locator(".copy-name").count() > pg.locator("#sell-plan .copy-name").count())
 
     # ---- safety ----
     frog().locator("text=Sold to WTB buyer").click(); frog().locator("text=Record 1 at $9.00").click(); pg.wait_for_timeout(500)

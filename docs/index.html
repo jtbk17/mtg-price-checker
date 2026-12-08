@@ -213,6 +213,8 @@
     .copy-name { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: inherit; text-align: left; cursor: pointer; }
     .copy-name span { color: var(--muted); font-size: 0.85em; }
     .copy-name:hover { text-decoration: underline; }
+    .copy-name::after { content: " ⧉"; color: var(--muted); font-size: 0.85em; }
+    .copy-name[data-busy]::after { content: ""; }
     .keep-route { color: #c792ea; }
     .keep-note { color: #c792ea; font-size: 0.85em; margin-top: 4px; }
     .finish-tag { font-size: 0.85em; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
@@ -530,7 +532,7 @@
               <td>
                 <div class="mover-name">
                   ${m.image_url ? `<img class="mover-thumb" src="${escapeHtml(m.image_url)}" alt="" loading="lazy">` : ""}
-                  <span>${escapeHtml(m.name)} <span class="meta">(${escapeHtml(m.set_full_name || m.set || "")})</span></span>
+                  <span>${nameButton(m.name)} <span class="meta">(${escapeHtml(m.set_full_name || m.set || "")})</span></span>
                 </div>
               </td>
               <td class="pct ${direction}">${sign}${m.pct_change}% <span class="meta">${formatPrice(m.price_before)} → ${formatPrice(m.price_now)}</span></td>
@@ -659,7 +661,7 @@
       el.className = "card";
       el.innerHTML = `
         ${cardImageHtml(item)}
-        <div class="name">${escapeHtml(item.name)}${qty > 1 ? ` <span class="meta">×${qty}</span>` : ""}</div>
+        <div class="name">${nameButton(item.name)}${qty > 1 ? ` <span class="meta">×${qty}</span>` : ""}</div>
         ${cardMetaHtml(item)}
         <div class="price">${formatPrice(item.latest_price)}${qty > 1 && item.latest_price != null ? ` <span class="meta">(${formatPrice(item.latest_price * qty)} total)</span>` : ""}</div>
         ${delta ? `<div class="delta ${delta.direction}">${delta.text}</div>` : ""}
@@ -684,7 +686,7 @@
       el.className = "card";
       el.innerHTML = `
         ${cardImageHtml(item)}
-        <div class="name">${escapeHtml(item.name)}</div>
+        <div class="name">${nameButton(item.name)}</div>
         ${cardMetaHtml(item)}
         <div class="price margin">+${formatPrice(deal.margin)} margin</div>
         ${priceLinesHtml(item, { ckPrice: true })}
@@ -775,7 +777,7 @@
       const label = currentThreshold().label;
       el.innerHTML = `
         ${cardImageHtml(deal)}
-        <div class="name">${escapeHtml(deal.name)}</div>
+        <div class="name">${nameButton(deal.name)}</div>
         <div class="meta">${escapeHtml(deal.set_name || "")} #${escapeHtml(deal.collector_number || "")}</div>
         <div class="meta">${escapeHtml(FINISH_LABELS[deal.finish] || deal.finish)} · NM${deal.lang && deal.lang !== "en" ? ` · ${escapeHtml(deal.lang.toUpperCase())}` : ""}</div>
         <div class="meta tcg-marketplace">TCGMP from: ${formatPrice(deal.cheapest_price)}</div>
@@ -969,6 +971,17 @@
       }, 1200);
     }
 
+    // A card name that copies itself when tapped, wherever it is on the page
+    // (one click handler for all of them, below).
+    const nameButton = (name) =>
+      `<button type="button" class="copy-name" data-name="${escapeHtml(name)}" title="Copy name">${escapeHtml(name)}</button>`;
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest(".copy-name");
+      if (!button) return;
+      event.preventDefault();
+      copyName(button, button.dataset.name);
+    });
+
     function sellPlanCard({ item, rec, keep }) {
       const el = document.createElement("div");
       el.className = "card";
@@ -988,16 +1001,12 @@
           : `<div class="price">${rec.route === "list" ? "List at " : ""}${formatPrice(rec.price)}${qty > 1 ? ` <span class="meta">×${qty} = ${formatPrice(rec.price * qty)}</span>` : ""}</div>`;
       el.innerHTML = `
         ${cardImageHtml(item)}
-        <div class="name">${rec.route === "list" || rec.route === "listed"
-          ? `<button type="button" class="copy-name" title="Copy name">${escapeHtml(item.name)} <span aria-hidden="true">⧉</span></button>`
-          : escapeHtml(item.name)}${owned > 1 ? ` <span class="meta">×${owned}</span>` : ""}</div>
+        <div class="name">${nameButton(item.name)}${owned > 1 ? ` <span class="meta">×${owned}</span>` : ""}</div>
         ${cardMetaHtml(item)}
         <div class="${route.className}"><strong>${route.label}</strong></div>
         ${action}
         ${priceLinesHtml(item, { ckPrice: true })}
       `;
-      const copy = el.querySelector(".copy-name");
-      if (copy) copy.addEventListener("click", () => copyName(copy, item.name));
       if (keep) addPlayCopyNote(el, item, keep);
       const kinds = rec.route !== "keep" && saleOrders && item.card_id ? saleKindsFor(item, rec) : [];
       if (kinds.length) addSaleControls(el, item, rec, kinds, (keep && keep.kept) || 0);
@@ -1291,7 +1300,7 @@
             const kinds = ["WTB", "Listing", "GOG"].filter((k) => d[k]).map((k) => `${k === "Listing" ? "TCGMP" : k} ${money(d[k])}`).join(" · ");
             return `<details class="dropoff"><summary><strong>${escapeHtml(shortDay(d.date))}</strong> · ${d.copies} ${d.copies === 1 ? "copy" : "copies"}`
               + ` in ${d.orders} ${d.orders === 1 ? "order" : "orders"} · <strong>${money(fullNet(d))}</strong> <span class="meta">(${money(d.gross)} before fees${kinds ? ` · ${escapeHtml(kinds)}` : ""})</span></summary>`
-              + `<ul>${d.cards.map((c) => `<li>${escapeHtml(c.name)}${c.qty > 1 ? ` ×${c.qty}` : ""} ${finishTag(c.finish)} · ${money((c.price || 0) * c.qty)}`
+              + `<ul>${d.cards.map((c) => `<li>${nameButton(c.name)}${c.qty > 1 ? ` ×${c.qty}` : ""} ${finishTag(c.finish)} · ${money((c.price || 0) * c.qty)}`
                 + ` <span class="meta">${escapeHtml(c.type === "Listing" ? "TCGMP" : c.type || "WTB")}${c.location ? ` · from ${escapeHtml(c.location)}` : ""}</span></li>`).join("")}</ul></details>`;
           }).join("")
           + (days.length > limit ? `<button type="button" class="dropoff-more" data-owner="${escapeHtml(owner)}">Show all ${days.length}</button>` : "")
@@ -1324,7 +1333,7 @@
       if (!paid.length) return;
       const line = ({ order, pulls }) => `<li><label><input type="checkbox">
             <span>${pulls.map((p) => `<strong>${escapeHtml(p.location)}</strong>${pulls.length > 1 ? ` ×${p.qty}` : ""}${p.row ? ` <span class="meta">(row ${p.row})</span>` : ""}`).join(", ")}
-            · ${escapeHtml(order.name)}${order.qty > 1 ? ` ×${order.qty}` : ""} ${finishTag(order.finish)}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}</span></label></li>`;
+            · ${nameButton(order.name)}${order.qty > 1 ? ` ×${order.qty}` : ""} ${finishTag(order.finish)}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}</span></label></li>`;
       // Owner -> box -> orders, in the sorted order above. An order split
       // across boxes sits under its first one and lists every location.
       const groups = [];
@@ -1430,7 +1439,7 @@
       el.className = "card";
       el.innerHTML = `
         ${first ? cardImageHtml(first) : ""}
-        <div class="name">${first ? escapeHtml(first.name) : "Unmatched listing"}</div>
+        <div class="name">${first ? nameButton(first.name) : "Unmatched listing"}</div>
         <div class="meta">${escapeHtml(first ? first.set_name || "" : drop.key)}</div>
         ${first ? `<div class="meta">${escapeHtml(first.printing || "")} · Listing</div>` : ""}
         <div class="price">${formatPrice(drop.price)}${sold > 1 ? ` <span class="meta">×${sold} = ${formatPrice(drop.price * sold)}</span>` : ""}</div>
@@ -1495,7 +1504,7 @@
       el.className = "card";
       el.innerHTML = `
         ${first ? cardImageHtml(first) : ""}
-        <div class="name">${first ? escapeHtml(first.name) : "Unmatched listing"}</div>
+        <div class="name">${first ? nameButton(first.name) : "Unmatched listing"}</div>
         <div class="meta">${escapeHtml(first ? first.set_name || "" : drop.key)}</div>
         <div class="price">${formatPrice(drop.price)}</div>
         <div class="meta"><strong>Marked not a sale · ${escapeHtml(shortDate(notSales[drop.id]))}</strong></div>
@@ -1580,7 +1589,7 @@
       el.className = "card";
       el.innerHTML = `
         ${cardImageHtml(item || orderImage(order))}
-        <div class="name">${escapeHtml(order.name)}${order.qty > 1 ? ` <span class="meta">×${order.qty}</span>` : ""}</div>
+        <div class="name">${nameButton(order.name)}${order.qty > 1 ? ` <span class="meta">×${order.qty}</span>` : ""}</div>
         <div class="meta">${escapeHtml(order.set)}</div>
         <div class="meta">${escapeHtml(SHEET_FINISH_LABELS[order.finish] || order.finish)} · ${escapeHtml(order.type || "WTB")} · ${escapeHtml(order.owner)}</div>
         <div class="price">${formatPrice(order.price)}${order.qty > 1 && order.price != null ? ` <span class="meta">×${order.qty} = ${formatPrice(order.price * order.qty)}</span>` : ""}</div>
@@ -2087,7 +2096,7 @@
           : `<div class="meta">${label}: ${formatPrice(value)}${margin != null ? ` <span class="delta ${margin > 0 ? "up" : "down"}">(${margin > 0 ? "+" : ""}${formatPrice(margin).replace("$-", "-$")} vs GOG)</span>` : ""}</div>`;
       el.innerHTML = `
         ${cardImageHtml(a)}
-        <div class="name">${escapeHtml(a.name)}</div>
+        <div class="name">${nameButton(a.name)}</div>
         <div class="meta">${escapeHtml(a.set_name || "")}${a.collector_number ? ` #${escapeHtml(a.collector_number)}` : ""}</div>
         <div class="meta">${escapeHtml(FINISH_LABELS[a.finish] || a.finish)} · ${escapeHtml(a.condition || "")}${a.lang && a.lang !== "en" ? ` · ${escapeHtml(a.lang.toUpperCase())}` : ""}${a.graded ? " · Graded" : ""}${a.quantity > 1 ? ` · ×${a.quantity}` : ""}</div>
         <div class="${a.is_deal ? "margin" : "meta"}"><strong>${a.is_deal ? "Deal" : a.gog_cash == null ? "No CK price" : "Not a deal"}</strong> · <span class="ends" data-ends="${escapeHtml(a.ends_at || "")}">${timeLeft(a.ends_at)}</span></div>
@@ -2269,7 +2278,7 @@
           .map(
             (a) => `
               <li>
-                <strong>${escapeHtml(a.name)}</strong> (${escapeHtml(a.set_name)}, ${escapeHtml(a.printing)})${a.owner ? ` · ${escapeHtml(a.owner)}` : ""}:
+                <strong>${nameButton(a.name)}</strong> (${escapeHtml(a.set_name)}, ${escapeHtml(a.printing)})${a.owner ? ` · ${escapeHtml(a.owner)}` : ""}:
                 ${formatPrice(a.price_before)} → ${formatPrice(a.price_now)}
                 <span class="delta up">+${a.pct_change}%</span>
               </li>
