@@ -20,6 +20,25 @@ CACHE_TTL_SECONDS = 20 * 3600  # MTGJSON refreshes this feed roughly daily
 _memory_cache = {"data": None, "loaded_at": 0}
 
 
+# MTGJSON has Card Kingdom's Spring, Summer and Autumn Antiquities Mishra's
+# Factory on the wrong arts (checked against Card Kingdom's site: its Spring
+# is #80a, the balloon art). {card's uuid: uuid its price is filed under}.
+# Winter (#80d) is right.
+_MISFILED = {
+    "927c9c55-20a2-5ae1-a64f-31495b5d4d2c": "d947adc6-97e9-5acf-be62-3ebd8b00c7e4",  # #80a Spring
+    "d947adc6-97e9-5acf-be62-3ebd8b00c7e4": "d8ad1e4e-4bc5-5c9f-a860-f5a48b02e9f2",  # #80b Summer
+    "d8ad1e4e-4bc5-5c9f-a860-f5a48b02e9f2": "927c9c55-20a2-5ae1-a64f-31495b5d4d2c",  # #80c Autumn
+}
+
+
+def _refile(data):
+    """`data` with each misfiled price under the card it belongs to."""
+    moved = {card: data.get(filed) for card, filed in _MISFILED.items()}
+    fixed = {uuid: entry for uuid, entry in data.items() if uuid not in _MISFILED}
+    fixed.update({uuid: entry for uuid, entry in moved.items() if entry is not None})
+    return fixed
+
+
 def _download_and_distill():
     logger.info("Downloading Card Kingdom prices from MTGJSON...")
     req = urllib.request.Request(SOURCE_URL, headers={"User-Agent": "tcg-price-checker/1.0"})
@@ -68,6 +87,7 @@ def _load():
             logger.warning("Could not refresh Card Kingdom prices: %s", exc)
             data = json.loads(CACHE_FILE.read_text()) if CACHE_FILE.exists() else {}
 
+    data = _refile(data)  # on every load: the cache file keeps the feed's own filing
     _memory_cache["data"] = data
     _memory_cache["loaded_at"] = now
     return data

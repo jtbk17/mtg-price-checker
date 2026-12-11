@@ -1526,6 +1526,30 @@ class EtchedPriceTests(unittest.TestCase):
         self.assertIsNone(ad._buylist(prices, ["e"], "foil"))
 
 
+class MisfiledPriceTests(unittest.TestCase):
+    """Antiquities Mishra's Factory: the feed has three arts' prices swapped round."""
+
+    def test_each_art_gets_its_own_card_kingdom_price(self):
+        import cardkingdom as ck
+
+        a, b, c = ck._MISFILED
+        feed = {a: {"buylist_normal": 230.0}, b: {"buylist_normal": 85.0}, c: {"buylist_normal": 165.0},
+                "other": {"buylist_normal": 1.0}}
+        fixed = ck._refile(feed)
+        self.assertEqual([fixed[a]["buylist_normal"], fixed[b]["buylist_normal"], fixed[c]["buylist_normal"]],
+                         [85.0, 165.0, 230.0])
+        self.assertEqual(fixed["other"], {"buylist_normal": 1.0})
+
+    def test_a_missing_price_is_not_filled_from_the_wrong_art(self):
+        import cardkingdom as ck
+
+        a, b, c = ck._MISFILED
+        fixed = ck._refile({a: {"buylist_normal": 230.0}})
+        self.assertNotIn(a, fixed)
+        self.assertNotIn(b, fixed)
+        self.assertEqual(fixed[c], {"buylist_normal": 230.0})
+
+
 class DownloadRetryTests(unittest.TestCase):
     """An asset being replaced is briefly missing; downloads wait for it."""
 
