@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T06:58:39.141440+00:00",
+  "generated_at": "2026-12-11T14:18:33.050704+00:00",
   "daily_gainers": [
     {
       "name": "Rebel Informer",
@@ -194,6 +194,16 @@
       "pct_change": -70.1
     },
     {
+      "name": "Mishra's Factory",
+      "set": "ATQ",
+      "set_full_name": "Antiquities",
+      "scryfall_id": "a696c5b6-f216-454d-8029-74e84bbd1428",
+      "image_url": "https://api.scryfall.com/cards/a696c5b6-f216-454d-8029-74e84bbd1428?format=image&version=normal",
+      "price_now": 139.99,
+      "price_before": 379.99,
+      "pct_change": -63.2
+    },
+    {
       "name": "Psychic Frog",
       "set": "MH3",
       "set_full_name": "Modern Horizons 3",
@@ -292,16 +302,6 @@
       "price_now": 0.99,
       "price_before": 1.29,
       "pct_change": -23.3
-    },
-    {
-      "name": "Dawn of Hope",
-      "set": "PLST",
-      "set_full_name": "The List",
-      "scryfall_id": "f88e1bb5-dd3a-46e9-a52d-ec42002c4a05",
-      "image_url": "https://api.scryfall.com/cards/f88e1bb5-dd3a-46e9-a52d-ec42002c4a05?format=image&version=normal",
-      "price_now": 0.99,
-      "price_before": 1.29,
-      "pct_change": -23.3
     }
   ],
   "weekly_gainers": [
@@ -354,6 +354,16 @@
       "price_now": 0.99,
       "price_before": 0.59,
       "pct_change": 67.8
+    },
+    {
+      "name": "Mishra's Factory",
+      "set": "ATQ",
+      "set_full_name": "Antiquities",
+      "scryfall_id": "c44669b2-bf9a-41c3-91c7-d845b0061fbf",
+      "image_url": "https://api.scryfall.com/cards/c44669b2-bf9a-41c3-91c7-d845b0061fbf?format=image&version=normal",
+      "price_now": 379.99,
+      "price_before": 229.99,
+      "pct_change": 65.2
     },
     {
       "name": "Rootborn Defenses",
@@ -444,16 +454,6 @@
       "price_now": 0.59,
       "price_before": 0.39,
       "pct_change": 51.3
-    },
-    {
-      "name": "Firdoch Core",
-      "set": "ECL",
-      "set_full_name": "Lorwyn Eclipsed",
-      "scryfall_id": "8e45cd37-bf97-4742-978d-96f96ed653cd",
-      "image_url": "https://api.scryfall.com/cards/8e45cd37-bf97-4742-978d-96f96ed653cd?format=image&version=normal",
-      "price_now": 0.59,
-      "price_before": 0.39,
-      "pct_change": 51.3
     }
   ],
   "weekly_losers": [
@@ -476,6 +476,16 @@
       "price_now": 0.99,
       "price_before": 2.49,
       "pct_change": -60.2
+    },
+    {
+      "name": "Mishra's Factory",
+      "set": "ATQ",
+      "set_full_name": "Antiquities",
+      "scryfall_id": "a696c5b6-f216-454d-8029-74e84bbd1428",
+      "image_url": "https://api.scryfall.com/cards/a696c5b6-f216-454d-8029-74e84bbd1428?format=image&version=normal",
+      "price_now": 139.99,
+      "price_before": 349.99,
+      "pct_change": -60.0
     },
     {
       "name": "Psychic Frog",
@@ -593,16 +603,6 @@
       "set_full_name": "Star Trek Commander",
       "scryfall_id": "97ddf625-3a53-40fe-80fe-fdc0a5ab05c1",
       "image_url": "https://api.scryfall.com/cards/97ddf625-3a53-40fe-80fe-fdc0a5ab05c1?format=image&version=normal",
-      "price_now": 0.79,
-      "price_before": 1.29,
-      "pct_change": -38.8
-    },
-    {
-      "name": "Smoldering Marsh",
-      "set": "TRC",
-      "set_full_name": "Star Trek Commander",
-      "scryfall_id": "dc0e2f2a-9db0-4e04-827f-60cff8791377",
-      "image_url": "https://api.scryfall.com/cards/dc0e2f2a-9db0-4e04-827f-60cff8791377?format=image&version=normal",
       "price_now": 0.79,
       "price_before": 1.29,
       "pct_change": -38.8

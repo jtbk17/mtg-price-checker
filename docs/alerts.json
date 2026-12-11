@@ -1,14 +1,4 @@
 {
-  "generated_at": "2026-12-11T06:58:22.628332+00:00",
-  "alerts": [
-    {
-      "name": "Tainted Pact",
-      "set_name": "Secret Lair Countdown",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    }
-  ]
+  "generated_at": "2026-12-11T14:18:28.388645+00:00",
+  "alerts": []
 }
