@@ -1,23 +1,4 @@
 {
-  "generated_at": "2026-12-13T05:32:13.778640+00:00",
-  "alerts": [
-    {
-      "name": "The Muckslinger Gang",
-      "set_name": "Mystery Booster Commander Edition",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 9.99,
-      "price_now": 11.99,
-      "pct_change": 20.0
-    },
-    {
-      "name": "Mystic Remora",
-      "set_name": "Dominaria Remastered",
-      "printing": "Foil",
-      "owner": "Joel",
-      "price_before": 29.99,
-      "price_now": 32.99,
-      "pct_change": 10.0
-    }
-  ]
+  "generated_at": "2026-12-13T14:15:50.280646+00:00",
+  "alerts": []
 }
