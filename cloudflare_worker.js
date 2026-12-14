@@ -121,12 +121,16 @@ async function sheets(env, action, params = {}) {
   return data;
 }
 
-async function readCsv(env, fileId) {
+async function readFile(env, fileId) {
   const file = await tg(env, "getFile", { file_id: fileId });
   if (!file.ok) throw new Error("Couldn't fetch the file from Telegram — send it again");
   const resp = await fetch(`https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN}/${file.result.file_path}`);
-  return manaboxRows(await resp.text());
+  return resp.text();
 }
+
+const readCsv = async (env, fileId) => manaboxRows(await readFile(env, fileId));
+
+const isCsv = (doc) => /\.csv$/i.test(doc.file_name || "") || /csv/i.test(doc.mime_type || "");
 
 // Cards in this file some sheet has already logged (by ManaBox's Added stamp).
 function alreadyLogged(rows, status) {
@@ -178,6 +182,174 @@ function boxMessage(status) {
   return { text: `📦 ${lines.join("\n")}\n\nTap how many slots the box holds.`, keyboard };
 }
 
+// ---- Decks from Telegram: a decklist takes its cards out of the boxes
+// (send "/deck Name" with the list under it, or share a .txt / ManaBox CSV),
+// a ManaBox CSV can add a deck that was never logged, and /decks puts them
+// back. Same Apps Script actions as the dashboard's Decks section. ----
+
+const DECK_COMMAND = /^\/deck(@\w+)?(?=\s|$)/i;
+const DECK_HELP = "Send <b>/deck Deck name</b> with the decklist on the lines under it (one card a line, like <code>1 Sol Ring</code>), or share the list as a .txt or ManaBox CSV file. /decks puts decks back.";
+const FINISH_NOTE = { foil: " (foil)", etched: " (etched)" };
+
+// The deck's name: the caption (or /deck's first line), else the file's own
+// name unless it's one of ManaBox's generic ones.
+function deckNameOf(source) {
+  const doc = source.document;
+  const given = String((doc ? source.caption : String(source.text || "").split("\n")[0]) || "").replace(DECK_COMMAND, "").trim();
+  if (given) return given;
+  const file = doc ? String(doc.file_name || "").replace(/\.(csv|txt)$/i, "").trim() : "";
+  return /^manabox/i.test(file) ? "" : file;
+}
+
+// What a deck action is given: a CSV's rows, or the list as text.
+async function deckList(env, source) {
+  const doc = source.document;
+  if (doc) return isCsv(doc) ? { rows: await readCsv(env, doc.file_id) } : { text: await readFile(env, doc.file_id) };
+  return { text: String(source.text || "").split("\n").slice(1).join("\n") };
+}
+
+// "B01-02: Sol Ring ×2, Snap (foil)", a line per slot.
+function slotLines(cards) {
+  const slots = new Map();
+  [...cards].sort((a, b) => a.location.localeCompare(b.location)).forEach((c) => {
+    if (!slots.has(c.location)) slots.set(c.location, []);
+    slots.get(c.location).push(`${escapeHtml(c.name)}${c.qty > 1 ? ` ×${c.qty}` : ""}${FINISH_NOTE[c.finish] || ""}`);
+  });
+  return [...slots].map(([location, list]) => `<b>${escapeHtml(location)}</b>: ${list.join(", ")}`);
+}
+
+const missingLines = (missing) => (missing.length
+  ? [`\nNot in the boxes (${missing.reduce((n, m) => n + m.qty, 0)}): ${missing.map((m) => `${escapeHtml(m.name)}${m.qty > 1 ? ` ×${m.qty}` : ""}`).join(", ")}`]
+  : []);
+
+// Telegram caps a message at 4096 characters: split between lines.
+function chunks(lines) {
+  const out = [""];
+  for (const line of lines.flatMap((l) => l.match(/[\s\S]{1,3500}(?:, |$)|[\s\S]{1,3500}/g) || [""])) {
+    if (out[out.length - 1].length + line.length > 3600) out.push(line);
+    else out[out.length - 1] += (out[out.length - 1] ? "\n" : "") + line;
+  }
+  return out;
+}
+
+// Shows what a deck would take, with the button that takes it. `show` puts
+// the first message up; the rest (a very long list) follow it.
+async function deckPreview(env, chatId, owner, source, show) {
+  const name = deckNameOf(source);
+  if (!name) {
+    await show("Which deck is this? Send the file again with the deck's name as its caption.", []);
+    return;
+  }
+  const { plan } = await sheets(env, "deckPreview", { owner, ...await deckList(env, source) });
+  const [first, ...rest] = chunks([`🃏 <b>${escapeHtml(name)}</b> — ${plan.found} of ${plural(plan.cards)} in ${escapeHtml(owner)}'s boxes`,
+    ...slotLines(plan.picks), ...missingLines(plan.missing)]);
+  await show(first, plan.found
+    ? [[{ text: `Take ${plural(plan.found)} out`, callback_data: `dk:${owner}` }, { text: "Cancel", callback_data: "inx" }]]
+    : []);
+  for (const text of rest) await tg(env, "sendMessage", { chat_id: chatId, text, parse_mode: "HTML" });
+}
+
+// /decks: what's out, each with a button to put it back.
+async function decksMessage(env) {
+  const decks = (await sheets(env, "list")).decks;
+  if (!decks) throw new Error("Update the Apps Script to track decks");
+  const lines = [];
+  const keyboard = [];
+  for (const [owner, list] of Object.entries(decks)) {
+    for (const d of list) {
+      lines.push(`<b>${escapeHtml(d.name)}</b> — ${plural(d.cards)} (${escapeHtml(owner)})`);
+      keyboard.push([{ text: `Return ${d.name}`.slice(0, 40), callback_data: `dr:${owner}:${d.out[0].line}` }]);
+    }
+  }
+  return lines.length
+    ? { text: `🃏 ${lines.join("\n")}\n\nReturning a deck says which slot each card goes back to. To return single cards, use the dashboard.`, keyboard }
+    : { text: `No cards are out in decks. ${DECK_HELP}`, keyboard: [] };
+}
+
+async function handleDeckTap(callback, env) {
+  const message = callback.message || {};
+  const chatId = message.chat && message.chat.id;
+  const answer = (text) => tg(env, "answerCallbackQuery", { callback_query_id: callback.id, ...(text ? { text } : {}) });
+  if (!allowedChat(env, chatId)) {
+    await answer();
+    return;
+  }
+  const edit = (text, keyboard = []) => tg(env, "editMessageText", {
+    chat_id: chatId, message_id: message.message_id, text, parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard },
+  });
+  const keyboard = (rows) => tg(env, "editMessageReplyMarkup", {
+    chat_id: chatId, message_id: message.message_id, reply_markup: { inline_keyboard: rows },
+  });
+  const report = async (lines, buttons = []) => {
+    const [first, ...rest] = chunks(lines);
+    await edit(first, buttons);
+    for (const text of rest) await tg(env, "sendMessage", { chat_id: chatId, text, parse_mode: "HTML" });
+  };
+  const [kind, owner, id] = (callback.data || "").split(":");
+  const source = message.reply_to_message;
+  try {
+    if (kind === "dt") {
+      await Promise.all([answer(), keyboard([])]);
+      if (!source) throw new Error("Couldn't find the file this was for — send it again");
+      await deckPreview(env, chatId, owner, source, edit);
+    } else if (kind === "dk" || kind === "dkf" || kind === "da" || kind === "daf") {
+      // Buttons off first, so a second tap can't do it twice.
+      await Promise.all([answer("Saving…"), keyboard([])]);
+      if (!source) throw new Error("Couldn't find the list this was for — send it again");
+      const name = deckNameOf(source);
+      if (!name) throw new Error("Send the file again with the deck's name as its caption");
+      const adding = kind.startsWith("da");
+      if (adding && !(source.document && isCsv(source.document))) throw new Error("Adding new cards needs a ManaBox CSV");
+      const force = kind.endsWith("f");
+      try {
+        const data = await sheets(env, adding ? "deckAdd" : "deckTake", { owner, deck: name, force, ...await deckList(env, source) });
+        if (adding) {
+          const a = data.added;
+          await edit(`✅ Added ${plural(a.cards)} to <b>${escapeHtml(a.deck)}</b> in ${escapeHtml(owner)}'s sheet. They'll get a slot when you return them.`,
+            [[{ text: "Undo", callback_data: `du:${owner}:${a.batch}` }]]);
+        } else {
+          const t = data.taken;
+          await report([`✅ ${plural(t.found)} now in <b>${escapeHtml(t.deck)}</b>. Pull them from:`, ...slotLines(t.picks), ...missingLines(t.missing)]);
+        }
+      } catch (err) {
+        // A deck of that name already, or the same cards logged before: ask.
+        if (!(err.data && (err.data.deckExists || err.data.sameAs))) throw err;
+        await edit(`⚠️ ${escapeHtml(err.message)}`, [[
+          { text: "Add anyway", callback_data: `${adding ? "daf" : "dkf"}:${owner}` },
+          { text: "Cancel", callback_data: "inx" },
+        ]]);
+      }
+    } else if (kind === "dr") {
+      await Promise.all([answer(), keyboard([[
+        { text: "Yes, put it back", callback_data: `dry:${owner}:${id}` },
+        { text: "Keep", callback_data: "drk" },
+      ]])]);
+    } else if (kind === "drk") {
+      const list = await decksMessage(env);
+      await Promise.all([answer(), edit(list.text, list.keyboard)]);
+    } else if (kind === "dry") {
+      await Promise.all([answer("Returning…"), keyboard([])]);
+      const r = (await sheets(env, "deckReturn", { owner, line: id })).returned;
+      await report([`↩️ ${plural(r.cards)} back from <b>${escapeHtml(r.deck)}</b>. Put them in:`, ...slotLines(r.list)]);
+    } else if (kind === "du") {
+      await Promise.all([answer(), keyboard([[
+        { text: "Yes, take them out", callback_data: `duy:${owner}:${id}` },
+        { text: "Keep", callback_data: `duk:${owner}:${id}` },
+      ]])]);
+    } else if (kind === "duk") {
+      await Promise.all([answer(), keyboard([[{ text: "Undo", callback_data: `du:${owner}:${id}` }]])]);
+    } else if (kind === "duy") {
+      await Promise.all([answer("Undoing…"), keyboard([])]);
+      await sheets(env, "deckUndoAdd", { owner, batch: id });
+      await edit(`↩️ Undone — that deck's cards are out of ${escapeHtml(owner)}'s sheet again.`);
+    } else {
+      await answer();
+    }
+  } catch (err) {
+    await edit(`❌ ${escapeHtml(err.message)}`);
+  }
+}
+
 async function handleMessage(message, env) {
   const doc = message.document;
   const chatId = message.chat && message.chat.id;
@@ -192,6 +364,29 @@ async function handleMessage(message, env) {
     }
     return;
   }
+  const command = (message.text || "").trim();
+  if (!doc && /^\/decks?(@\w+)?(\s|$)/i.test(command)) {
+    if (!allowedChat(env, chatId)) return;
+    const send = (text, keyboard = []) => tg(env, "sendMessage", {
+      chat_id: chatId, text, parse_mode: "HTML", reply_to_message_id: message.message_id,
+      ...(keyboard.length ? { reply_markup: { inline_keyboard: keyboard } } : {}),
+    });
+    try {
+      if (/^\/decks/i.test(command)) {
+        const list = await decksMessage(env);
+        await send(list.text, list.keyboard);
+      } else if (!command.split("\n").slice(1).join("").trim()) {
+        await send(DECK_HELP);
+      } else {
+        const owner = Object.entries((await sheets(env, "intakeStatus")).intake).filter(([, st]) => st.decks).map(([o]) => o)[0];
+        if (!owner) throw new Error("Update the Apps Script to track decks");
+        await deckPreview(env, chatId, owner, message, send);
+      }
+    } catch (err) {
+      await send(`❌ ${escapeHtml(err.message)}`);
+    }
+    return;
+  }
   if (!doc) return;
   const reply = (text, extra = {}) => tg(env, "sendMessage", {
     chat_id: chatId, text, parse_mode: "HTML", reply_to_message_id: message.message_id, ...extra,
@@ -201,8 +396,19 @@ async function handleMessage(message, env) {
     return;
   }
   if (!allowedChat(env, chatId)) return;
-  if (!/\.csv$/i.test(doc.file_name || "") && !/csv/i.test(doc.mime_type || "")) {
-    await reply("Send a ManaBox CSV export (Export → CSV → Share → Telegram) to log cards.");
+  // A decklist as a text file.
+  if (/\.txt$/i.test(doc.file_name || "")) {
+    try {
+      const owner = Object.entries((await sheets(env, "intakeStatus")).intake).filter(([, st]) => st.decks).map(([o]) => o)[0];
+      if (!owner) throw new Error("Update the Apps Script to track decks");
+      await deckPreview(env, chatId, owner, message, (text, keyboard) => reply(text, keyboard.length ? { reply_markup: { inline_keyboard: keyboard } } : {}));
+    } catch (err) {
+      await reply(`❌ ${escapeHtml(err.message)}`);
+    }
+    return;
+  }
+  if (!isCsv(doc)) {
+    await reply("Send a ManaBox CSV export (Export → CSV → Share → Telegram) to log cards, or a .txt decklist.");
     return;
   }
   let rows, status;
@@ -216,9 +422,12 @@ async function handleMessage(message, env) {
   const value = rows.reduce((v, r) => v + (Number(r.price) || 0) * r.qty, 0);
   const summary = `📥 <b>${escapeHtml(doc.file_name || "ManaBox export")}</b>\n${plural(cards)}${rows.length !== cards ? ` in ${rows.length} rows` : ""}${value ? ` · bought for ${money(value)}` : ""}`;
   const dup = alreadyLogged(rows, status);
+  const deckOwners = Object.keys(status).filter((o) => status[o].decks);
+  const takeButtons = deckOwners.map((o) => ({ text: `${o} deck: from boxes`, callback_data: `dt:${o}` }));
   if (dup) {
     await reply(`${summary}\n\n❌ ${dup.n === cards ? "This file was already logged" : `${plural(dup.n)} in it ${dup.n === 1 ? "was" : "were"} already logged`} in ${escapeHtml(dup.owner)}'s sheet.`
-      + (dup.n === cards ? "" : " In ManaBox, move them from Inbox to Collection, then export and send it again."));
+      + (dup.n === cards ? "" : " In ManaBox, move them from Inbox to Collection, then export and send it again."),
+      takeButtons.length ? { reply_markup: { inline_keyboard: [takeButtons] } } : {});
     return;
   }
   const owners = Object.keys(status);
@@ -227,6 +436,10 @@ async function handleMessage(message, env) {
     reply_markup: {
       inline_keyboard: [
         owners.map((o) => ({ text: `${o} → ${status[o].next}`, callback_data: `in:${o}` })),
+        ...deckOwners.map((o) => [
+          { text: `${o} deck: new cards`, callback_data: `da:${o}` },
+          { text: `${o} deck: from boxes`, callback_data: `dt:${o}` },
+        ]),
         [{ text: "Cancel", callback_data: "inx" }],
       ],
     },
@@ -250,7 +463,7 @@ async function handleIntakeTap(callback, env) {
   const [kind, owner, batch, count] = (callback.data || "").split(":");
 
   if (kind === "inx") {
-    await Promise.all([answer(), edit("Cancelled — nothing logged.")]);
+    await Promise.all([answer(), edit("Cancelled — nothing changed.")]);
   } else if (kind === "in" || kind === "inf") {
     const doc = message.reply_to_message && message.reply_to_message.document;
     // Buttons off first, so a second tap can't log it twice.
@@ -388,6 +601,10 @@ export default {
 
     const callback = update.callback_query;
     if (!callback) {
+      return new Response("OK");
+    }
+    if (/^(dt|dk|dkf|da|daf|dr|drk|dry|du|duk|duy)(:|$)/.test(callback.data || "")) {
+      ctx.waitUntil(handleDeckTap(callback, env).catch((err) => console.log(`Deck failed: ${err}`)));
       return new Response("OK");
     }
     if (/^(in|inf|inx|iu|ik|iy|mv|bx)(:|$)/.test(callback.data || "")) {

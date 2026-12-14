@@ -153,7 +153,8 @@ with sync_playwright() as p:
     check("asks which sheet, with what's in the file", "3 rows" in ask["text"] and "4 cards" in ask["text"] and "bought for $19.99" in ask["text"], ask["text"])
     check("...as a reply to the file, a button per sheet showing its next slot",
           ask["reply_to_message_id"] == doc["message_id"]
-          and [(x["text"], x["callback_data"]) for x in buttons] == [("Shared → B05-04", "in:Shared"), ("Joel → B02-02", "in:Joel"), ("Cancel", "inx")], buttons)
+          and [(x["text"], x["callback_data"]) for x in buttons] == [("Shared → B05-04", "in:Shared"), ("Joel → B02-02", "in:Joel"),
+              ("Joel deck: new cards", "da:Joel"), ("Joel deck: from boxes", "dt:Joel"), ("Cancel", "inx")], buttons)
     status, tg, _ = tap("in:Shared", doc=doc)
     edits = calls(tg, "editMessageText")
     check("tap: buttons off at once, so a second tap can't log it twice",
@@ -168,7 +169,8 @@ with sync_playwright() as p:
 
     doc2, (_, tg, _) = share("f2", csv_text(batch))
     again = calls(tg, "sendMessage")[0]
-    check("same file again: already logged, no buttons", "already logged in Shared's sheet" in again["text"] and "reply_markup" not in again, again)
+    check("same file again: already logged, only the deck button", "already logged in Shared's sheet" in again["text"]
+          and [x["callback_data"] for row in again["reply_markup"]["inline_keyboard"] for x in row] == ["dt:Joel"], again)
     _, (_, tg, _) = share("f3", csv_text([mb("Big Slime", 3), mb("New One", 9, added="2026-11-24T05:00:00Z")]))
     part = calls(tg, "sendMessage")[0]["text"]
     check("Inbox not emptied: which cards and what to do", "1 card in it was already logged" in part and "move them from Inbox to Collection" in part, part)
@@ -249,6 +251,64 @@ with sync_playwright() as p:
     doc5, _ = share("f5", csv_text([mb("Pw Card", 12, added="2026-11-24T07:00:00Z")]))
     _, tg, _ = tap("in:Shared", doc=doc5, env=bad_pw)
     check("a wrong passcode on the Worker is reported, not swallowed", "Wrong passcode" in calls(tg, "editMessageText")[-1]["text"])
+
+    # ---- decks ----
+    pg.goto(f"{BASE}/worker.html")  # fresh sheets
+    pg.add_script_tag(content=FAKES)
+    pulled = lambda name: pg.evaluate("""n => { const [h, ...r] = __books.J.Inventory.rows;
+        return r.filter(x => x[h.indexOf('Name')] === n).reduce((k, x) => k + Number(x[h.indexOf('Pulled')] || 0), 0); }""", name)
+    buttons_of = lambda body: [x["callback_data"] for row in body.get("reply_markup", {}).get("inline_keyboard", []) for x in row]
+
+    _, tg, _ = say("/deck")
+    check("/deck alone: says how", "1 Sol Ring" in calls(tg, "sendMessage")[0]["text"])
+    listed = "/deck Burn\n1 Sol Ring\n1 Lightning Bolt *F*\n1 Mountain Goat"
+    source = {"message_id": 78, "chat": {"id": CHAT}, "text": listed}
+    _, tg, _ = say(listed)
+    preview = calls(tg, "sendMessage")[0]
+    check("/deck with a list: slots, missing cards and a Take button",
+          "2 of 3 cards" in preview["text"] and "<b>B02-01</b>: Sol Ring (foil)" in preview["text"] and "Mountain Goat" in preview["text"]
+          and buttons_of(preview) == ["dk:Joel", "inx"] and pulled("Sol Ring") == 0, preview)
+    _, tg, _ = say(listed, chat=7)
+    check("/deck from another chat: ignored", tg == [], tg)
+    _, tg, _ = tap("dk:Joel", doc=source)
+    done = calls(tg, "editMessageText")[-1]
+    check("tap: taken out, with where to pull from", "2 cards now in <b>Burn</b>" in done["text"] and pulled("Sol Ring") == 1 and pulled("Lightning Bolt") == 1, done)
+    _, tg, _ = tap("dk:Joel", doc={"message_id": 79, "chat": {"id": CHAT}, "text": "/deck burn\n1 Snap"})
+    check("adding to a deck that's out asks first", buttons_of(calls(tg, "editMessageText")[-1]) == ["dkf:Joel", "inx"] and pulled("Snap") == 0)
+
+    doc7, (_, tg, _) = share("d1", "1 Snap\n", name="Tempo.txt", mime="text/plain")
+    check("a .txt list: previewed under the file's name", "<b>Tempo</b> — 1 of 1 card" in calls(tg, "sendMessage")[0]["text"], calls(tg, "sendMessage"))
+    _, tg, _ = tap("dk:Joel", doc=doc7)
+    check("...and taken", pulled("Snap") == 1)
+
+    doc8, _ = share("d2", csv_text([mb("Deck Only Card", 31, qty=2)]))
+    _, tg, _ = tap("da:Joel", doc=doc8)
+    check("a generic ManaBox file name asks for a caption", "caption" in calls(tg, "editMessageText")[-1]["text"] and pulled("Deck Only Card") == 0)
+    doc8["caption"] = "Old Deck"
+    n = inv_len("J")
+    _, tg, _ = tap("da:Joel", doc=doc8)
+    added = calls(tg, "editMessageText")[-1]
+    check("new deck: cards added already out, with Undo", "Added 2 cards to <b>Old Deck</b>" in added["text"] and inv_len("J") == n + 1
+          and pulled("Deck Only Card") == 2 and buttons_of(added)[0].startswith("du:Joel:"), added)
+    _, tg, _ = tap(buttons_of(added)[0])
+    confirm = buttons_of(calls(tg, "editMessageReplyMarkup")[0])
+    check("Undo asks first", confirm[0].startswith("duy:") and inv_len("J") == n + 1)
+    _, tg, _ = tap(confirm[0])
+    check("...then takes them out of the sheet", inv_len("J") == n, calls(tg, "editMessageText"))
+
+    _, tg, _ = say("/decks")
+    listing = calls(tg, "sendMessage")[0]
+    check("/decks lists what's out", "<b>Burn</b> — 2 cards" in listing["text"] and "<b>Tempo</b> — 1 card" in listing["text"]
+          and all(x.startswith("dr:Joel:") for x in buttons_of(listing)), listing)
+    _, tg, _ = tap(buttons_of(listing)[0])
+    yes = buttons_of(calls(tg, "editMessageReplyMarkup")[0])
+    check("Return asks first", yes[0].startswith("dry:Joel:") and yes[1] == "drk" and pulled("Sol Ring") == 1)
+    _, tg, _ = tap(yes[0])
+    back = calls(tg, "editMessageText")[-1]["text"]
+    check("...then puts the deck back, saying where", "2 cards back from <b>Burn</b>" in back and "<b>B02-01</b>" in back
+          and pulled("Sol Ring") == 0 and pulled("Lightning Bolt") == 0 and pulled("Snap") == 1, back)
+    _, tg, _ = tap(yes[0])
+    check("returning twice says why not", "aren't in the deck" in calls(tg, "editMessageText")[-1]["text"])
 
     # ---- what the Worker already did still works ----
     _, tg, gh = tap("fb:rec7:good")

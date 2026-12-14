@@ -49,6 +49,8 @@
 // Dashboard tab's "Slots per box". The latest batch can be moved into the
 // next box when it doesn't fit, or back into the previous one when it does.
 //
+// Joel's decks: a decklist takes copies out of the boxes (see Decks below).
+//
 // Add cards appends a batch to the bottom of Inventory behind one slot —
 // the next empty one unless another is picked, worked out the same way as
 // the Dashboard tab's "Next location" — and records it on an "Intake log"
@@ -76,13 +78,17 @@ const RECENT_DAYS = 14;
 // 9: Joel's play copies and Secret Lair cards are kept; 10: a batch of
 // exactly the same cards as an earlier one asks before logging; 11: slots
 // per box, and moving the latest batch between boxes; 12: a summary per
-// drop-off day for each sheet).
-const VERSION = 12;
+// drop-off day for each sheet; 13: decks).
+const VERSION = 13;
 const BOXES_TAB = "Boxes";
 const BOXES_HEADERS = ["Box", "Slots", "Set"];
 const BOX_PATTERN = /^B\d{2}$/;
 const MAX_SLOTS = 99;
 const KEEP_ONE_OWNERS = ["Joel"];
+const DECK_OWNERS = ["Joel"];
+const DECKS_TAB = "Decks";
+const DECKS_HEADERS = ["Line", "Deck", "Card", "Set", "Finish", "Scryfall ID", "Qty", "Inventory row", "Location", "Price (USD)",
+  "Taken", "Unboxed", "Home"];
 const PLAY_COPIES_TAB = "Play copies";
 const PLAY_COPIES_HEADERS = ["Card", "Scryfall ID", "Finish", "Set", "Chosen"];
 // A mis-tap can be stepped back for this long.
@@ -115,7 +121,7 @@ const INTAKE_FIELDS = {
 const SLOT_PATTERN = /^B(\d{2})-(\d{2})$/;
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Only reads, so they skip the lock real changes need (and the fresh list).
-const READ_ONLY = ["locations", "intakeStatus"];
+const READ_ONLY = ["locations", "intakeStatus", "deckPreview"];
 
 const AWAITING = "Awaiting payment";
 const PAID = "Paid";
@@ -360,58 +366,10 @@ const ACTIONS = {
     const rows = cleanIntakeRows(req.rows);
     const cards = rows.reduce((n, r) => n + r.qty, 0);
 
-    // The same export uploaded twice, to either sheet. ManaBox stamps each
-    // card with when it was added, so a card left in the Inbox binder and
-    // exported again with the next stack is caught too.
-    const logged = new Map();
-    const fingerprints = new Map();
-    owners.forEach((owner) => liveBatches(readIntakeLog(owner)).forEach((e) => {
-      e.added.forEach((a) => logged.set(a, Object.assign({ owner }, e)));
-      fingerprints.set(e.fingerprint, Object.assign({ owner }, e));
-    }));
-    const again = rows.filter((r) => r.added && logged.has(r.added));
-    const fingerprint = intakeFingerprint(rows);
-    const earlier = again.length ? logged.get(again[0].added) : rows.some((r) => r.added) ? null : fingerprints.get(fingerprint);
-    if (earlier) {
-      const n = again.length ? again.reduce((k, r) => k + r.qty, 0) : cards;
-      const where = `behind ${earlier.location}${earlier.owner === req.owner ? "" : ` in ${earlier.owner}'s sheet`} on ${dayOf(earlier.logged, earlier.owner)}`;
-      throw new Error(n === cards
-        ? `This file was already logged ${where}.`
-        : `${n} of these ${cards} cards were already logged ${where}. In ManaBox, move them from Inbox to Collection, then export and upload again.`);
-    }
-    // Exactly the same cards as a batch already logged, but stamped as newly
-    // added in ManaBox (rescanned, or moved back into Inbox): most likely
-    // the same stack twice, so ask first — req.force logs it anyway (two
-    // identical stacks do happen, e.g. one card bought twice).
-    const twin = fingerprints.get(fingerprint);
-    if (twin && !req.force) {
-      const err = new Error(`These are the same ${plural(cards)} as the batch behind ${twin.location}`
-        + `${twin.owner === req.owner ? "" : ` in ${twin.owner}'s sheet`}, logged ${dayOf(twin.logged, twin.owner)}. Log them anyway?`);
-      err.details = { sameAs: { owner: twin.owner, location: twin.location, logged: twin.logged, cards } };
-      throw err;
-    }
-
+    const fingerprint = checkNotLogged(req, rows, cards);
     const inv = inventoryTable(req.owner);
-    const first = lastFilledRow(inv) + 1;
-    const last = first + rows.length - 1;
-    const max = inv.sheet.getMaxRows();
-    if (max < last) inv.sheet.insertRowsAfter(max, last - max);
     const batch = { location, today: Utilities.formatDate(new Date(), inv.timeZone, "yyyy-MM-dd") };
-    const col = columnsOf(inv.headers, Object.keys(INTAKE_FIELDS), INVENTORY_TAB);
-    // One write per run of side-by-side columns (normally just one).
-    const indexes = Object.keys(INTAKE_FIELDS).map((name) => col[name]).sort((a, b) => a - b);
-    const byIndex = {};
-    Object.keys(INTAKE_FIELDS).forEach((name) => (byIndex[col[name]] = INTAKE_FIELDS[name]));
-    const runs = [];
-    indexes.forEach((i) => {
-      const run = runs[runs.length - 1];
-      if (run && run[run.length - 1] === i - 1) run.push(i);
-      else runs.push([i]);
-    });
-    runs.forEach((run) => {
-      inv.sheet.getRange(first, run[0] + 1, rows.length, run.length)
-        .setValues(rows.map((r) => run.map((i) => byIndex[i](r, batch))));
-    });
+    const first = appendInventory(inv, rows, batch);
 
     const id = Utilities.getUuid().slice(0, 8);
     const added = Array.from(new Set(rows.map((r) => r.added).filter(Boolean)));
@@ -439,7 +397,7 @@ const ACTIONS = {
   // none of it is sold or pulled.
   refitBatch(req) {
     const log = readIntakeLog(req.owner);
-    const live = liveBatches(log);
+    const live = slotBatches(log);
     const e = live[live.length - 1];
     if (!e || e.batch !== String(req.batch)) throw new Error("Only the latest batch can be moved");
     const inv = inventoryTable(req.owner);
@@ -466,7 +424,7 @@ const ACTIONS = {
   // none of its cards have been sold or pulled.
   undoIntake(req) {
     const log = readIntakeLog(req.owner);
-    const live = liveBatches(log);
+    const live = slotBatches(log);
     const e = live[live.length - 1];
     if (!e || e.batch !== String(req.batch)) throw new Error("Only the latest batch can be undone");
     if (Date.now() - new Date(e.logged).getTime() > UNDO_HOURS * 60 * 60 * 1000) {
@@ -483,6 +441,122 @@ const ACTIONS = {
     inv.sheet.deleteRows(e.firstRow, e.rows);
     log.sheet.getRange(e.sheetRow, log.col["Undone"] + 1).setValue(new Date());
     return { intake: intakeStatusAll() };
+  },
+
+  // What a decklist would take out: which copy from which slot, and what
+  // isn't in the box. Changes nothing.
+  deckPreview(req) {
+    return { plan: deckPlan(deckOwner(req.owner), wantedCards(req)) };
+  },
+
+  // Takes a decklist's cards out of the boxes into a deck (whatever of it is
+  // in the box). req.force adds to a deck that already has cards out.
+  deckTake(req) {
+    const owner = deckOwner(req.owner);
+    const name = deckName(owner, req.deck);
+    checkNewDeck(owner, name, req.force);
+    const plan = deckPlan(owner, wantedCards(req));
+    if (!plan.picks.length) throw new Error("None of these cards are in the boxes");
+    const inv = readInventory(owner);
+    plan.picks.forEach((p) => inv.add(inv.rows.find((r) => r.row === p.row), "Pulled", p.qty));
+    appendDeckLines(owner, name, plan.picks);
+    return { taken: Object.assign({ deck: name }, plan) };
+  },
+
+  // A deck whose cards were never logged: adds them to Inventory already out,
+  // in the deck. req.rows as for intake (a ManaBox CSV).
+  deckAdd(req) {
+    const owner = deckOwner(req.owner);
+    const name = deckName(owner, req.deck);
+    const rows = cleanIntakeRows(req.rows);
+    const cards = rows.reduce((n, r) => n + r.qty, 0);
+    const fingerprint = checkNotLogged(req, rows, cards);
+    checkNewDeck(owner, name, req.force);
+    const inv = inventoryTable(owner);
+    const location = deckLocation(name);
+    const batch = { location, today: Utilities.formatDate(new Date(), inv.timeZone, "yyyy-MM-dd") };
+    const first = appendInventory(inv, rows, batch);
+    const pulled = columnsOf(inv.headers, ["Pulled"], INVENTORY_TAB)["Pulled"];
+    inv.sheet.getRange(first, pulled + 1, rows.length, 1).setValues(rows.map((r) => [r.qty]));
+    appendDeckLines(owner, name, rows.map((r, i) => ({
+      name: r.name, set: r.setName, finish: r.foil, scryfallId: r.scryfallId, qty: r.qty, row: first + i,
+      location, price: r.price, unboxed: true,
+    })));
+    const id = Utilities.getUuid().slice(0, 8);
+    const added = Array.from(new Set(rows.map((r) => r.added).filter(Boolean)));
+    intakeLogSheet(owner).appendRow([id, new Date(), location, cards, rows.length, first, added.join(" "), fingerprint, ""]);
+    return { added: { batch: id, deck: name, cards } };
+  },
+
+  // Takes a just-added deck back out of the sheet (a wrong file): within
+  // UNDO_HOURS, while its rows are still the last on Inventory and all still
+  // in the deck.
+  deckUndoAdd(req) {
+    const owner = deckOwner(req.owner);
+    const log = readIntakeLog(owner);
+    const e = liveBatches(log).find((b) => b.batch === String(req.batch));
+    if (!e || SLOT_PATTERN.test(e.location)) throw new Error("That deck can't be undone any more");
+    if (Date.now() - new Date(e.logged).getTime() > UNDO_HOURS * 60 * 60 * 1000) {
+      throw new Error(`Only decks added in the last ${UNDO_HOURS} hours can be undone`);
+    }
+    const inv = inventoryTable(owner);
+    if (lastFilledRow(inv) !== e.firstRow + e.rows - 1) throw new Error("Rows were added below this deck since — return its cards instead");
+    const col = columnsOf(inv.headers, ["Location", "Sold", "Pulled", "Qty"], INVENTORY_TAB);
+    for (let row = e.firstRow; row < e.firstRow + e.rows; row++) {
+      const r = inv.values[row - 1];
+      if (String(r[col["Location"]]).trim() !== e.location || Number(r[col["Sold"]]) || Number(r[col["Pulled"]]) !== Number(r[col["Qty"]])) {
+        throw new Error("Some of this deck's cards have moved since — return them instead");
+      }
+    }
+    const decks = readDecks(owner);
+    decks.lines.filter((l) => l.row >= e.firstRow && l.row < e.firstRow + e.rows)
+      .sort((a, b) => b.sheetRow - a.sheetRow).forEach((l) => decks.sheet.deleteRow(l.sheetRow));
+    inv.sheet.deleteRows(e.firstRow, e.rows);
+    log.sheet.getRange(e.sheetRow, log.col["Undone"] + 1).setValue(new Date());
+    return {};
+  },
+
+  // Puts a deck's cards back: all of them, or just req.lines. The deck is
+  // named by req.deck, or by any one of its lines (req.line). Cards go back to
+  // the slot they came from; never-logged ones to the next empty slot, the
+  // same one for the whole deck.
+  deckReturn(req) {
+    const owner = deckOwner(req.owner);
+    const decks = readDecks(owner);
+    const named = req.line ? (decks.lines.find((l) => l.line === String(req.line)) || {}).deck : String(req.deck || "");
+    const inDeck = decks.lines.filter((l) => l.deck === named);
+    const only = req.lines && new Set(req.lines.map(String));
+    const back = inDeck.filter((l) => !only || only.has(l.line));
+    if (!back.length) throw new Error("Those cards aren't in the deck any more");
+    const inv = readInventory(owner);
+    // Check every card before moving any.
+    const need = new Map();
+    const rows = back.map((l) => {
+      const holds = (r) => r && r.scryfallId === l.scryfallId && r.finish === l.finish && r.location === l.location
+        && r.pulled - (need.get(r.row) || 0) >= l.qty;
+      const at = inv.rows.find((r) => r.row === l.row);
+      const row = holds(at) ? at : inv.rows.find(holds);
+      if (!row) throw new Error(`Can't find ${l.name} at ${l.location} with a copy pulled — fix it by hand`);
+      need.set(row.row, (need.get(row.row) || 0) + l.qty);
+      return row;
+    });
+    let home = (inDeck.find((l) => l.home) || {}).home || "";
+    if (!home && back.some((l) => l.unboxed)) {
+      const settings = slotSettings(owner);
+      home = nextSlot(usedSlots(inventoryTable(owner)), settings.slotsPerBox, readBoxes(owner));
+    }
+    const table = inventoryTable(owner);
+    const column = columnsOf(table.headers, ["Location"], INVENTORY_TAB)["Location"];
+    const returned = back.map((l, i) => {
+      inv.add(rows[i], "Pulled", -l.qty);
+      if (l.unboxed) table.sheet.getRange(rows[i].row, column + 1).setValue(home);
+      return { name: l.name, finish: l.finish, qty: l.qty, location: l.unboxed ? home : l.location };
+    });
+    const gone = new Set(back.map((l) => l.line));
+    if (home) inDeck.filter((l) => !gone.has(l.line)).forEach((l) => decks.sheet.getRange(l.sheetRow, decks.col["Home"] + 1).setValue(home));
+    back.slice().sort((a, b) => b.sheetRow - a.sheetRow).forEach((l) => decks.sheet.deleteRow(l.sheetRow));
+    returned.sort((a, b) => a.location.localeCompare(b.location) || a.name.localeCompare(b.name));
+    return { returned: { deck: named, cards: returned.reduce((n, c) => n + c.qty, 0), list: returned } };
   },
 
   cancel(req) {
@@ -516,6 +590,8 @@ function checkKeep(owner, inv, card, qty, skipId) {
   const name = cardKey(own ? own.name : card.name);
   const label = own ? own.name : card.name;
   if (own && isSecretLair(own.setName)) throw new Error(`${label} is a Secret Lair card — ${owner} keeps those`);
+  // A copy out in a deck is the one being played, so none has to stay boxed.
+  if (readDecks(owner).lines.some((l) => cardKey(l.name) === name)) return;
   const rows = inv.rows.filter((r) => cardKey(r.name) === name);
   const promised = {};
   readOrders(owner).orders
@@ -558,6 +634,255 @@ function readPlayCopies(owner) {
   return out;
 }
 
+// ---- Decks ----
+//
+// Cards out of the boxes in a deck. Their copies count as Pulled (so In box,
+// the dashboard and sales all leave them alone), and the "Decks" tab (created
+// on first use) records which deck holds which copy and where it came from.
+// A deck that was built before its cards were ever logged is added straight
+// in: its rows sit at "Deck: <name>" until the cards first come back, when
+// they get the next empty slot.
+
+const deckLocation = (name) => `Deck: ${name}`;
+const frontName = (name) => String(name || "").split(" // ")[0].trim().toLowerCase();
+
+function deckOwner(owner) {
+  if (DECK_OWNERS.indexOf(owner) < 0 || !sheetIdFor(owner)) throw new Error(`${owner} doesn't have decks`);
+  return owner;
+}
+
+// A name that differs only in capitals means the deck already there.
+function deckName(owner, name) {
+  const clean = String(name || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!clean) throw new Error("Give the deck a name");
+  const same = readDecks(owner).lines.find((l) => l.deck.toLowerCase() === clean.toLowerCase());
+  return same ? same.deck : clean;
+}
+
+function decksSheet(owner) {
+  const ss = spreadsheet(owner);
+  let sheet = ss.getSheetByName(DECKS_TAB);
+  if (!sheet) {
+    sheet = ss.insertSheet(DECKS_TAB);
+    sheet.appendRow(DECKS_HEADERS);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// Every card currently out in a deck — reading never creates the tab.
+function readDecks(owner) {
+  const sheet = spreadsheet(owner).getSheetByName(DECKS_TAB);
+  if (!sheet) return { sheet: null, col: {}, lines: [] };
+  const values = sheet.getDataRange().getValues();
+  const col = columnsOf(values[0].map(String), DECKS_HEADERS, DECKS_TAB);
+  const text = (r, name) => String(r[col[name]]).trim();
+  const lines = values.slice(1).map((r, i) => ({
+    sheetRow: i + 2,
+    line: text(r, "Line"),
+    deck: text(r, "Deck"),
+    name: text(r, "Card"),
+    set: text(r, "Set"),
+    finish: text(r, "Finish"),
+    scryfallId: text(r, "Scryfall ID"),
+    qty: Number(r[col["Qty"]]) || 0,
+    row: Number(r[col["Inventory row"]]) || 0,
+    location: text(r, "Location"),
+    unboxed: text(r, "Unboxed") === "yes",
+    home: text(r, "Home"),
+  })).filter((l) => l.line && l.qty > 0);
+  return { sheet, col, lines };
+}
+
+function appendDeckLines(owner, name, cards) {
+  const sheet = decksSheet(owner);
+  const now = new Date();
+  const home = (readDecks(owner).lines.find((l) => l.deck === name && l.home) || {}).home || "";
+  cards.forEach((c) => {
+    const values = {
+      "Line": Utilities.getUuid().slice(0, 8), "Deck": name, "Card": c.name, "Set": c.set, "Finish": c.finish,
+      "Scryfall ID": c.scryfallId, "Qty": c.qty, "Inventory row": c.row, "Location": c.location,
+      "Price (USD)": c.price === "" || c.price == null ? "" : c.price, "Taken": now,
+      "Unboxed": c.unboxed ? "yes" : "", "Home": home,
+    };
+    sheet.appendRow(DECKS_HEADERS.map((h) => values[h]));
+  });
+}
+
+// [{name, cards, out: [{line, name, set, finish, qty, location}]}] by name.
+function decksOf(owner) {
+  const decks = {};
+  readDecks(owner).lines.forEach((l) => {
+    const d = decks[l.deck] || (decks[l.deck] = { name: l.deck, cards: 0, out: [] });
+    d.cards += l.qty;
+    d.out.push({ line: l.line, name: l.name, set: l.set, finish: l.finish, qty: l.qty, location: l.unboxed ? l.home : l.location });
+  });
+  return Object.keys(decks).sort().map((name) => decks[name]);
+}
+
+// A pasted decklist ("1 Sol Ring (CMM) 217 *F*", one card a line) as
+// [{name, qty, setCode, collector, foil}].
+function parseDeckList(text) {
+  const wanted = [];
+  let skipping = false;
+  String(text || "").split(/\r?\n/).forEach((raw) => {
+    const line = raw.replace(/^\s*SB:\s*/i, "").trim();
+    if (!line || /^(\/\/|#)/.test(line)) return;
+    const header = line.match(/^(deck|mainboard|commander|companion|sideboard|maybeboard|considering|tokens|about)\b\s*(\(\d+\))?:?$/i);
+    if (header) {
+      skipping = /maybeboard|considering|tokens/i.test(header[1]);
+      return;
+    }
+    if (skipping || /^name\s+/i.test(line)) return;
+    const m = line.match(/^(?:(\d+)\s*[x×]?\s+)?(.+?)(?:\s+[\(\[]([A-Za-z0-9]{2,6})[\)\]](?:\s+([A-Za-z0-9★†\-]+))?)?((?:\s+\*[A-Za-z]\*)*)\s*$/);
+    if (!m) return;
+    const marks = (m[5] || "").toUpperCase();
+    wanted.push({
+      name: m[2].trim(), qty: Number(m[1] || 1), setCode: (m[3] || "").toLowerCase(), collector: (m[4] || "").toLowerCase(),
+      foil: marks.indexOf("*E*") >= 0 ? "etched" : marks.indexOf("*F*") >= 0 ? "foil" : "",
+    });
+  });
+  return wanted.filter((w) => w.qty > 0);
+}
+
+function wantedCards(req) {
+  const wanted = req.rows
+    ? (req.rows || []).map((r) => ({
+      name: String(r.name || "").trim(), qty: Number(r.qty) || 0, setCode: String(r.setCode || "").toLowerCase(),
+      collector: String(r.collector || "").toLowerCase(), foil: String(r.foil || "").toLowerCase(),
+      scryfallId: String(r.scryfallId || "").toLowerCase(),
+    })).filter((w) => w.name && w.qty > 0)
+    : parseDeckList(req.text);
+  if (!wanted.length) throw new Error('No cards found — one card a line, like "1 Sol Ring"');
+  return wanted;
+}
+
+// Which copies to pull for a decklist: the printing asked for when it's in
+// the box, otherwise the same card in another one (non-foil, not Secret Lair
+// and cheapest first). Copies promised to a buyer are left alone.
+function deckPlan(owner, wanted) {
+  const rows = readInventory(owner).rows.filter((r) => r.inBox > 0);
+  const free = new Map(rows.map((r) => [r.row, r.inBox]));
+  readOrders(owner).orders.filter((o) => o.status === AWAITING).forEach((o) => {
+    let held = o.qty;
+    rows.filter((r) => r.scryfallId === o.scryfallId && r.finish === o.finish).forEach((r) => {
+      const n = Math.min(held, free.get(r.row));
+      free.set(r.row, free.get(r.row) - n);
+      held -= n;
+    });
+  });
+  const picks = new Map();
+  const missing = [];
+  let cards = 0;
+  wanted.forEach((w) => {
+    const exact = (r) => (w.scryfallId && r.scryfallId.toLowerCase() === w.scryfallId)
+      || (w.setCode && w.collector && r.setCode === w.setCode && r.collector === w.collector);
+    const score = (r) => [
+      exact(r) ? 0 : 1,
+      w.foil && r.finish !== w.foil ? 1 : 0,
+      w.setCode && r.setCode !== w.setCode ? 1 : 0,
+      !w.foil && r.finish !== "normal" ? 1 : 0,
+      isSecretLair(r.setName) ? 1 : 0,
+      r.price,
+    ];
+    const matches = rows.filter((r) => frontName(r.name) === frontName(w.name)).sort((a, b) => {
+      const x = score(a);
+      const y = score(b);
+      for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
+      return a.location.localeCompare(b.location) || a.row - b.row;
+    });
+    let need = w.qty;
+    cards += w.qty;
+    matches.forEach((r) => {
+      const n = Math.min(need, free.get(r.row));
+      if (n <= 0) return;
+      free.set(r.row, free.get(r.row) - n);
+      need -= n;
+      const pick = picks.get(r.row) || { row: r.row, location: r.location, name: r.name, set: r.setName, finish: r.finish, scryfallId: r.scryfallId, price: r.price, qty: 0 };
+      pick.qty += n;
+      picks.set(r.row, pick);
+    });
+    if (need > 0) missing.push({ name: w.name, qty: need });
+  });
+  const list = Array.from(picks.values()).sort((a, b) => a.location.localeCompare(b.location) || a.row - b.row);
+  return { picks: list, missing, cards, found: list.reduce((n, p) => n + p.qty, 0) };
+}
+
+// Appends CSV rows to the bottom of Inventory, filling INTAKE_FIELDS; returns
+// the first row written.
+function appendInventory(inv, rows, batch) {
+  const first = lastFilledRow(inv) + 1;
+  const last = first + rows.length - 1;
+  const max = inv.sheet.getMaxRows();
+  if (max < last) inv.sheet.insertRowsAfter(max, last - max);
+  const col = columnsOf(inv.headers, Object.keys(INTAKE_FIELDS), INVENTORY_TAB);
+  // One write per run of side-by-side columns (normally just one).
+  const indexes = Object.keys(INTAKE_FIELDS).map((name) => col[name]).sort((a, b) => a - b);
+  const byIndex = {};
+  Object.keys(INTAKE_FIELDS).forEach((name) => (byIndex[col[name]] = INTAKE_FIELDS[name]));
+  const runs = [];
+  indexes.forEach((i) => {
+    const run = runs[runs.length - 1];
+    if (run && run[run.length - 1] === i - 1) run.push(i);
+    else runs.push([i]);
+  });
+  runs.forEach((run) => {
+    inv.sheet.getRange(first, run[0] + 1, rows.length, run.length)
+      .setValues(rows.map((r) => run.map((i) => byIndex[i](r, batch))));
+  });
+  return first;
+}
+
+// Refuses a CSV already logged (or, without req.force, one with exactly the
+// same cards as a batch already logged).
+function checkNotLogged(req, rows, cards) {
+  // The same export uploaded twice, to either sheet. ManaBox stamps each
+  // card with when it was added, so a card left in the Inbox binder and
+  // exported again with the next stack is caught too.
+  const logged = new Map();
+  const fingerprints = new Map();
+  Object.keys(SHEET_PROPERTIES).filter(sheetIdFor).forEach((owner) => liveBatches(readIntakeLog(owner)).forEach((e) => {
+    e.added.forEach((a) => logged.set(a, Object.assign({ owner }, e)));
+    fingerprints.set(e.fingerprint, Object.assign({ owner }, e));
+  }));
+  const again = rows.filter((r) => r.added && logged.has(r.added));
+  const fingerprint = intakeFingerprint(rows);
+  const earlier = again.length ? logged.get(again[0].added) : rows.some((r) => r.added) ? null : fingerprints.get(fingerprint);
+  const place = (e) => (SLOT_PATTERN.test(e.location) ? `behind ${e.location}` : `in ${e.location}`)
+    + (e.owner === req.owner ? "" : ` in ${e.owner}'s sheet`);
+  if (earlier) {
+    const n = again.length ? again.reduce((k, r) => k + r.qty, 0) : cards;
+    const where = `${place(earlier)} on ${dayOf(earlier.logged, earlier.owner)}`;
+    throw new Error(n === cards
+      ? `This file was already logged ${where}.`
+      : `${n} of these ${cards} cards were already logged ${where}. In ManaBox, move them from Inbox to Collection, then export and upload again.`);
+  }
+  // Exactly the same cards as a batch already logged, but stamped as newly
+  // added in ManaBox (rescanned, or moved back into Inbox): most likely
+  // the same stack twice, so ask first — req.force logs it anyway (two
+  // identical stacks do happen, e.g. one card bought twice).
+  const twin = fingerprints.get(fingerprint);
+  if (twin && !req.force) {
+    const err = new Error(`These are the same ${plural(cards)} as the batch ${place(twin)}, logged ${dayOf(twin.logged, twin.owner)}. Log them anyway?`);
+    err.details = { sameAs: { owner: twin.owner, location: twin.location, logged: twin.logged, cards } };
+    throw err;
+  }
+  return fingerprint;
+}
+
+// Stops a second tap taking a whole decklist out again.
+function checkNewDeck(owner, name, force) {
+  const out = readDecks(owner).lines.filter((l) => l.deck === name).reduce((n, l) => n + l.qty, 0);
+  if (out && !force) {
+    const err = new Error(`${name} already has ${plural(out)} out. Add these as well?`);
+    err.details = { deckExists: { name, cards: out } };
+    throw err;
+  }
+}
+
+// Batches behind a slot: a deck's added cards aren't a stack to move or undo.
+const slotBatches = (log) => liveBatches(log).filter((e) => SLOT_PATTERN.test(e.location));
+
 // ---- Add cards ----
 
 function intakeStatusAll() {
@@ -576,7 +901,8 @@ function intakeStatusOf(owner) {
     const location = String(r[col["Location"]]).trim().toUpperCase();
     if (SLOT_PATTERN.test(location)) slots[location] = (slots[location] || 0) + (Number(r[col["In box"]]) || 0);
   });
-  const live = liveBatches(readIntakeLog(owner));
+  const log = readIntakeLog(owner);
+  const live = slotBatches(log);
   const latest = live[live.length - 1];
   const highest = Object.keys(slots).sort().pop();
   const box = highest ? highest.slice(0, 3) : "B01";
@@ -589,7 +915,8 @@ function intakeStatusOf(owner) {
     refit: plan ? { batch: latest.batch, to: plan.to, fits: plan.fits } : null,
     cardsPerSlot: settings.cardsPerSlot,
     slots: Object.keys(slots).sort().map((location) => ({ location, inBox: slots[location] })),
-    added: Array.from(new Set([].concat(...live.map((e) => e.added)))),
+    added: Array.from(new Set([].concat(...liveBatches(log).map((e) => e.added)))),
+    decks: DECK_OWNERS.indexOf(owner) >= 0,
     recent: live.slice(-5).reverse().map((e) => ({ batch: e.batch, logged: e.logged, location: e.location, cards: e.cards })),
     undoable: latest && Date.now() - new Date(latest.logged).getTime() <= UNDO_HOURS * 60 * 60 * 1000 ? latest.batch : null,
   };
@@ -816,7 +1143,9 @@ function freshList() {
   Object.keys(dismissed).forEach((id) => typeof dismissed[id] === "string" && (notSales[id] = dismissed[id]));
   const keeps = {};
   KEEP_ONE_OWNERS.filter(sheetIdFor).forEach((owner) => (keeps[owner] = readPlayCopies(owner)));
-  const list = { orders, dismissed: Object.keys(dismissed), notSales, keeps, version: VERSION, sales: salesSummary(everySold),
+  const decks = {};
+  DECK_OWNERS.filter(sheetIdFor).forEach((owner) => (decks[owner] = decksOf(owner)));
+  const list = { orders, dismissed: Object.keys(dismissed), notSales, keeps, decks, version: VERSION, sales: salesSummary(everySold),
     dropOffs: dropOffs.sort((a, b) => b.date.localeCompare(a.date) || a.owner.localeCompare(b.owner)).slice(0, MAX_DROP_OFFS) };
   try {
     CacheService.getScriptCache().put("list", JSON.stringify(list), LIST_CACHE_SECONDS);
@@ -970,8 +1299,13 @@ function readInventory(owner) {
     INVENTORY_TAB
   );
   const num = (v) => Number(v) || 0;
+  const headers = values[0].map(String);
+  const optional = (r, name) => String(headers.indexOf(name) < 0 ? "" : r[headers.indexOf(name)]).trim().toLowerCase();
   const rows = values.slice(1).map((r, i) => ({
     row: i + 2,
+    setCode: optional(r, "Set code"),
+    collector: optional(r, "Collector #"),
+    price: num(optional(r, "Price (USD)").replace(/[$,]/g, "")),
     location: String(r[col["Location"]]),
     name: String(r[col["Name"]]),
     setName: String(r[col["Set name"]]),

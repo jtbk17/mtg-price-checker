@@ -207,6 +207,11 @@
     .dropoff { border-top: 1px solid var(--border); padding: 6px 0; }
     .dropoff summary { cursor: pointer; }
     .dropoff ul { margin: 6px 0 2px 18px; padding: 0; }
+    .deck-form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .deck-form input[type=text], .deck-form textarea { width: 100%; box-sizing: border-box; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+    .deck-slots { margin: 6px 0; padding-left: 18px; }
+    .deck-slots li { margin: 4px 0; }
+    .deck-one { display: inline-block; }
     .pick-list { list-style: none; padding: 0; margin: 0; }
     .pick-owner + .pick-owner { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
     .pick-owner h4 { margin: 0 0 4px; font-size: 0.95em; }
@@ -288,6 +293,7 @@
     <nav class="jump">
       <a href="#orders-section" id="orders-link" hidden>Orders</a>
       <a href="#intake-section" id="intake-link" hidden>Add cards</a>
+      <a href="#decks-section" id="decks-link" hidden>Decks</a>
       <a href="#sell-plan-section">Sell plan</a>
       <a href="#deals-section">Good deals</a>
       <a href="#market-deals-section" id="market-deals-link">Market deals</a>
@@ -320,6 +326,12 @@
       <h2>Add cards</h2>
       <p class="section-sub">Scan a stack of about 100 into ManaBox's Inbox binder, export it as CSV, and pick the file here. It's added to the inventory sheet behind the next empty slot, so there's nothing to import, copy or paste.</p>
       <div id="intake" class="paid-panel"></div>
+    </section>
+
+    <section id="decks-section" hidden>
+      <h2>Decks</h2>
+      <p class="section-sub">Paste a decklist to see which slots to pull from and take the cards out. Cards in a deck aren't counted as in the box, so they're never listed or sold; returning them tells you where each goes back. A copy in a deck counts as your play copy.</p>
+      <div id="decks" class="paid-panel"></div>
     </section>
 
     <section id="sell-plan-section">
@@ -1045,6 +1057,11 @@
         const others = items.filter((i) => !isSecretLair(i));
         sl.forEach((i) => out.set(itemKey(i), { kept: i.quantity, reason: "sl", options: [] }));
         if (!others.length) continue;
+        const inDeck = (decksByOwner[items[0].owner] || []).find((d) => d.out.some((c) => cardKey(c.name) === cardKey(items[0].name)));
+        if (inDeck) {
+          others.forEach((i) => out.set(itemKey(i), { kept: 0, reason: "deck", deck: inDeck.name, options: [] }));
+          continue;
+        }
         const chosenVariant = (playKeeps[items[0].owner] || {})[cardKey(items[0].name)];
         const chosen = others.find((i) => variantOf(i) === chosenVariant);
         const play = chosen || [...others].sort((a, b) => pricedAt(a) - pricedAt(b))[0];
@@ -1061,7 +1078,8 @@
       function show() {
         const isPlay = keep.play === item;
         const lines = [];
-        if (keep.reason === "sl") lines.push(`🔒 Secret Lair — ${item.owner} keeps every copy (the play copy is a regular printing)`);
+        if (keep.reason === "deck") lines.push(`Your play copy is out in ${keep.deck}`);
+        else if (keep.reason === "sl") lines.push(`🔒 Secret Lair — ${item.owner} keeps every copy (the play copy is a regular printing)`);
         else if (isPlay) lines.push(`🔒 ${item.owner}'s play copy${keep.options.length > 1 ? (keep.chosen ? " (chosen)" : " (cheapest printing)") : ""}`);
         else lines.push(`🔒 ${item.owner}'s play copy is ${where(keep.play)}`);
         if (keep.reason === "play" && isPlay && (item.quantity || 1) > 1) lines.push(`1 kept, ${(item.quantity || 1) - 1} to sell`);
@@ -1145,6 +1163,7 @@
           intakeError = "";
           renderOrders(data.error);
           renderIntake();
+          renderDecks();
           renderSellPlan();
         }
         throw Object.assign(new Error(data.error || "Request failed"), { data });
@@ -1187,10 +1206,12 @@
       dismissedDrops = new Set(data.dismissed || []);
       notSales = data.notSales || {};
       playKeeps = data.keeps || {};
+      decksByOwner = data.decks || {};
       salesSummary = data.sales || null;
       dropOffs = data.dropOffs || null;
       renderOrders();
       renderIntake();
+      renderDecks();
       if (watchlistItems.length) renderSellPlan();
     }
 
@@ -1777,6 +1798,184 @@
     let intakeError = "";
     let intakeTwin = null;    // Apps Script v10+: the file matches this earlier batch — log anyway?
 
+    // ---- Decks (Apps Script v13+): paste a decklist to take its cards out
+    // of the boxes, and see where each goes back. Cards in a deck aren't
+    // boxed, so they're never up for sale. ----
+    let decksByOwner = {};  // owner -> [{name, cards, out: [{line, name, set, finish, qty, location}]}]
+    // What's been typed or picked, kept across re-renders.
+    const deckForm = { name: "", text: "", unlogged: false, file: null };
+    let deckPlanShown = null;   // a preview waiting to be confirmed
+    let deckAsk = null;         // the script asks before adding to a deck: {message}
+    let deckResult = null;      // what the last change did, as HTML
+    let deckError = "";
+    const openDecks = new Set();
+
+    // Where to go and what to pick up (or put back), slot by slot.
+    function slotList(cards) {
+      const slots = new Map();
+      [...cards].sort((a, b) => a.location.localeCompare(b.location)).forEach((c) => {
+        if (!slots.has(c.location)) slots.set(c.location, []);
+        slots.get(c.location).push(c);
+      });
+      return `<ul class="deck-slots">${[...slots].map(([location, list]) => `<li><strong>${escapeHtml(location || "not boxed yet")}</strong>: ${list
+        .map((c) => `${nameButton(c.name)}${c.qty > 1 ? ` ×${c.qty}` : ""} ${finishTag(c.finish)}`).join(", ")}</li>`).join("")}</ul>`;
+    }
+
+    const missingList = (missing) => (missing.length
+      ? `<p class="intake-warn">Not in the boxes (${missing.reduce((n, m) => n + m.qty, 0)}): ${missing.map((m) => `${escapeHtml(m.name)}${m.qty > 1 ? ` ×${m.qty}` : ""}`).join(", ")}</p>`
+      : "");
+
+    function renderDecks() {
+      const section = document.getElementById("decks-section");
+      const owners = Object.keys(decksByOwner);
+      const show = !!SHEETS_API_URL && !!remembered("sheetsPasscode") && saleOrders !== null && scriptVersion >= 13 && owners.length > 0;
+      section.hidden = document.getElementById("decks-link").hidden = !show;
+      if (!show) return;
+      const el = document.getElementById("decks");
+      const owner = owners[0];
+      const decks = decksByOwner[owner];
+      const cards = (n) => `${n} card${n === 1 ? "" : "s"}`;
+      const file = deckForm.file;
+      el.innerHTML = `
+        ${deckResult ? `<div class="deck-result">${deckResult}</div>` : ""}
+        <div class="deck-form">
+          <input type="text" class="deck-name" placeholder="Deck name" aria-label="Deck name" value="${escapeHtml(deckForm.name)}">
+          <label><input type="checkbox" class="deck-unlogged"${deckForm.unlogged ? " checked" : ""}> These cards aren't logged yet (add them, already in this deck)</label>
+          ${deckForm.unlogged ? "" : `<textarea class="deck-text" rows="6" placeholder="1 Sol Ring&#10;1 Arcane Signet (CMM) 123&#10;…" aria-label="Decklist">${escapeHtml(deckForm.text)}</textarea>`}
+          <div class="card-actions"><label class="file-button">${file ? escapeHtml(file.name) : deckForm.unlogged ? "Choose ManaBox CSV" : "Or choose a file"}<input type="file" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values"></label></div>
+          ${file && file.error ? `<p class="order-error">${escapeHtml(file.error)}</p>` : ""}
+          ${deckForm.unlogged && file && file.rows ? `<p class="meta">${cards(file.rows.reduce((n, r) => n + r.qty, 0))} to add to ${escapeHtml(owner)}'s sheet, already in the deck.</p>` : ""}
+          ${deckPlanShown ? `<div class="deck-plan"><p><strong>${cards(deckPlanShown.found)} of ${deckPlanShown.cards}</strong> to pull:</p>${slotList(deckPlanShown.picks)}${missingList(deckPlanShown.missing)}</div>` : ""}
+          ${deckAsk ? `<p class="intake-warn">⚠ ${escapeHtml(deckAsk)}</p>` : ""}
+          <div class="card-actions deck-go"></div>
+          <div class="order-error deck-error">${escapeHtml(deckError)}</div>
+        </div>
+        <div class="deck-list">${decks.length ? decks.map((d) => `
+          <details class="dropoff" data-deck="${escapeHtml(d.name)}"${openDecks.has(d.name) ? " open" : ""}>
+            <summary><strong>${escapeHtml(d.name)}</strong> · ${cards(d.cards)} out</summary>
+            <div class="card-actions deck-all"></div>
+            <ul class="deck-slots">${[...d.out].sort((a, b) => a.name.localeCompare(b.name)).map((c) => `<li data-line="${escapeHtml(c.line)}">${nameButton(c.name)}${c.qty > 1 ? ` ×${c.qty}` : ""} ${finishTag(c.finish)}
+              <span class="meta">from ${escapeHtml(c.location || "not boxed yet")}</span> <span class="card-actions deck-one"></span></li>`).join("")}</ul>
+          </details>`).join("") : '<p class="empty">No cards are out in decks.</p>'}</div>
+      `;
+
+      const forget = () => { deckPlanShown = null; deckAsk = null; deckError = ""; };
+      const name = el.querySelector(".deck-name");
+      name.addEventListener("input", () => { deckForm.name = name.value; deckAsk = null; });
+      el.querySelector(".deck-unlogged").addEventListener("change", (event) => {
+        deckForm.unlogged = event.target.checked;
+        deckForm.file = null;
+        forget();
+        renderDecks();
+      });
+      const text = el.querySelector(".deck-text");
+      if (text) text.addEventListener("input", () => {
+        deckForm.text = text.value;
+        deckForm.file = null;
+        if (deckPlanShown) { forget(); renderDecks(); document.querySelector("#decks .deck-text").focus(); }
+      });
+      el.querySelector(".file-button input").addEventListener("change", async (event) => {
+        const picked = event.target.files[0];
+        if (!picked) return;
+        forget();
+        deckResult = null;
+        if (!deckForm.name) deckForm.name = picked.name.replace(/\.(csv|txt)$/i, "");
+        try {
+          const content = await picked.text();
+          const csv = /\.csv$/i.test(picked.name);
+          if (deckForm.unlogged) deckForm.file = { name: picked.name, rows: manaboxRows(content) };
+          else if (csv) deckForm.file = { name: picked.name, rows: manaboxRows(content) };
+          else { deckForm.file = null; deckForm.text = content; }
+        } catch (err) {
+          deckForm.file = { name: picked.name, error: err.message };
+        }
+        renderDecks();
+      });
+
+      // What to send: the CSV's rows, or the pasted text.
+      const source = () => (deckForm.file && deckForm.file.rows ? { rows: deckForm.file.rows } : { text: deckForm.text });
+      const go = el.querySelector(".deck-go");
+      const done = () => { deckForm.name = ""; deckForm.text = ""; deckForm.file = null; forget(); };
+      if (deckForm.unlogged) {
+        const add = actionButton(go, deckAsk ? "Add anyway" : "Add as this deck", async () => {
+          await deckChange("deckAdd", { owner, deck: deckForm.name, rows: deckForm.file.rows, force: !!deckAsk }, (data) => {
+            const a = data.added;
+            deckResult = `<p class="intake-done">✓ Added ${cards(a.cards)} to <strong>${escapeHtml(a.deck)}</strong>. They'll get a slot when you return them.</p>
+              <span class="card-actions deck-undo-add" data-batch="${escapeHtml(a.batch)}"></span>`;
+            done();
+            deckForm.unlogged = false;
+          });
+        }, true);
+        add.disabled = !(deckForm.file && deckForm.file.rows);
+      } else if (deckPlanShown) {
+        const take = actionButton(go, deckAsk ? "Add them to that deck" : `Take ${cards(deckPlanShown.found)} out`, async () => {
+          await deckChange("deckTake", { owner, deck: deckForm.name, ...source(), force: !!deckAsk }, (data) => {
+            const t = data.taken;
+            deckResult = `<p class="intake-done">✓ ${cards(t.found)} now in <strong>${escapeHtml(t.deck)}</strong>. Pull them from:</p>${slotList(t.picks)}${missingList(t.missing)}`;
+            done();
+          });
+        }, true);
+        take.disabled = !deckPlanShown.found;
+        actionButton(go, "Cancel", () => { forget(); renderDecks(); });
+      } else {
+        actionButton(go, "Show what to pull", async () => {
+          deckResult = null;
+          await deckChange("deckPreview", { owner, ...source() }, (data) => (deckPlanShown = data.plan));
+        }, true);
+      }
+
+      const undo = el.querySelector(".deck-undo-add");
+      if (undo) actionButton(undo, "Undo", async () => {
+        if (!confirm("Take that deck's cards back out of the sheet?")) return;
+        await deckChange("deckUndoAdd", { owner, batch: undo.dataset.batch }, () => (deckResult = null));
+      });
+
+      const putBack = async (params) => {
+        await deckChange("deckReturn", { owner, ...params }, (data) => {
+          const r = data.returned;
+          deckResult = `<p class="intake-done">✓ ${cards(r.cards)} back from <strong>${escapeHtml(r.deck)}</strong>. Put them in:</p>${slotList(r.list)}`;
+        });
+      };
+      el.querySelectorAll("details[data-deck]").forEach((details) => {
+        const deck = details.dataset.deck;
+        const d = decks.find((x) => x.name === deck);
+        details.addEventListener("toggle", () => (details.open ? openDecks.add(deck) : openDecks.delete(deck)));
+        actionButton(details.querySelector(".deck-all"), "Return whole deck", async () => {
+          if (!confirm(`Put all ${cards(d.cards)} of ${deck} back in the boxes?`)) return;
+          await putBack({ deck });
+        });
+        details.querySelectorAll("li[data-line]").forEach((li) => {
+          actionButton(li.querySelector(".deck-one"), "Return", async () => putBack({ deck, lines: [li.dataset.line] }));
+        });
+      });
+    }
+
+    async function deckChange(action, params, onDone) {
+      const el = document.getElementById("decks");
+      if (action !== "deckPreview" && action !== "deckReturn" && action !== "deckUndoAdd" && !String(params.deck || "").trim()) {
+        deckError = "Give the deck a name";
+        renderDecks();
+        return;
+      }
+      el.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      try {
+        const data = await sheetsApi(action, params);
+        deckError = "";
+        deckAsk = null;
+        onDone(data);
+        if (data.orders) takeList(data);
+        else renderDecks();
+      } catch (err) {
+        if (err.data && (err.data.deckExists || err.data.sameAs)) {
+          deckAsk = err.message;
+          deckError = "";
+        } else {
+          deckError = err.message;
+        }
+        renderDecks();
+      }
+    }
+
     // RFC 4180: quoted fields may hold commas ("Thor, God of Thunder"),
     // doubled quotes and line breaks.
     function parseCsv(text) {
@@ -2309,7 +2508,7 @@
     // Every main section starts folded, showing just its heading: tap the
     // heading (or its link in the menu, or a link to it from Telegram) to
     // open it.
-    const FOLDED = ["orders-section", "intake-section", "sell-plan-section", "deals-section",
+    const FOLDED = ["orders-section", "intake-section", "decks-section", "sell-plan-section", "deals-section",
       "market-deals-section", "auctions-section", "watchlist-section", "movers-section"];
     function setOpen(section, open) {
       section.classList.toggle("collapsed", !open);

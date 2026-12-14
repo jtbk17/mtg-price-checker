@@ -850,7 +850,7 @@ with sync_playwright() as p:
     # ---- sections start folded ----
     fp, fold_errs = open_dashboard(test_html, unfold=False)
     folded = fp.evaluate("() => [...document.querySelectorAll('section.fold')].map((s) => [s.id, s.classList.contains('collapsed')])")
-    check("every main section starts folded", len(folded) == 8 and all(c for _, c in folded), folded)
+    check("every main section starts folded", len(folded) == 9 and all(c for _, c in folded), folded)
     check("folded: heading only", fp.is_visible("#sell-plan-section h2") and not fp.is_visible("#sell-plan")
           and not fp.is_visible("#sell-plan-owner"))
     fp.evaluate("() => localStorage.removeItem('sheetsPasscode')"); fp.reload(); fp.wait_for_timeout(800)
@@ -871,6 +871,77 @@ with sync_playwright() as p:
     check("folded page at phone width: no horizontal scroll", not fp.evaluate("document.documentElement.scrollWidth > innerWidth"))
     fp.screenshot(path=SHOTS / "folded_phone.png", full_page=True)
     check("no page errors when folded", not fold_errs, fold_errs)
+
+    # ---- decks: cards taken out of the boxes, and put back ----
+    gas.goto("about:blank")  # fresh sheets
+    gas.set_content("<html><body></body></html>")
+    gas.add_script_tag(path=str(REPO / "test_orders_mocks.js"))
+    gas.add_script_tag(path=str(REPO / "google_apps_script.js"))
+    dk, dk_errs = open_dashboard(test_html)
+    decks = dk.locator("#decks")
+
+    def joel(name, finish=None):
+        rows = inv_rows("J")
+        col = {h: i for i, h in enumerate(rows[0])}
+        return [{h: (r[i] if i < len(r) else "") for h, i in col.items()} for r in rows[1:]
+                if r[col["Name"]] == name and (finish is None or r[col["Foil"]] == finish)]
+
+    check("Decks: section and nav link shown once connected", dk.is_visible("#decks-section") and dk.is_visible("#decks-link")
+          and "No cards are out in decks" in decks.inner_text())
+    decks.locator(".deck-name").fill("Burn")
+    decks.locator(".deck-text").fill("Deck\n1 Lightning Bolt *F*\n1x Sol Ring (CMM) 217\n1 Mountain Goat\n\nMaybeboard\n1 Snap")
+    decks.locator("text=Show what to pull").click(); dk.wait_for_timeout(600)
+    plan = decks.locator(".deck-plan").inner_text() if decks.locator(".deck-plan").count() else decks.inner_text()
+    check("Decks: preview lists slots, missing cards, and skips the maybeboard",
+          "2 cards of 3" in plan and "B01-02" in plan and "B02-01" in plan and "Mountain Goat" in plan and "Snap" not in plan, plan)
+    check("Decks: preview writes nothing", not joel("Sol Ring")[0]["Pulled"])
+    decks.locator("text=Take 2 cards out").click(); dk.wait_for_timeout(700)
+    check("Decks: taking marks them pulled, the foil asked for",
+          joel("Sol Ring")[0]["Pulled"] == 1 and joel("Lightning Bolt", "foil")[0]["Pulled"] == 1
+          and not joel("Lightning Bolt", "normal")[0]["Pulled"], joel("Lightning Bolt"))
+    check("Decks: the deck is listed", "Burn · 2 cards out" in decks.inner_text(), decks.inner_text())
+    again = intake_api(action="deckTake", owner="Joel", deck="burn", text="1 Snap")
+    check("Decks: adding to a deck with cards out asks first", not again.get("ok") and (again.get("details") or again).get("deckExists")
+          and not joel("Snap")[0]["Pulled"], again)
+    shared = intake_api(action="deckPreview", owner="Shared", text="1 Sol Ring")
+    check("Decks: Joel only", not shared.get("ok"), shared)
+
+    decks.locator(".deck-unlogged").check(); dk.wait_for_timeout(200)
+    decks.locator(".deck-name").fill("Old Deck")
+    j_before = len(inv_rows("J"))
+    dk.set_input_files("#decks input[type=file]", files=[{"name": "old.csv", "mimeType": "text/csv",
+        "buffer": csv_bytes([mb("Deck Only Card", 21, qty=2), mb("Snap", 22)])}])
+    dk.wait_for_timeout(300)
+    check("Decks: unlogged deck preview counts its cards", "3 cards to add" in decks.inner_text(), decks.inner_text())
+    decks.locator("text=Add as this deck").click(); dk.wait_for_timeout(700)
+    added = joel("Deck Only Card")
+    check("Decks: unlogged cards are added already out, at the deck",
+          len(inv_rows("J")) == j_before + 2 and added[0]["Location"] == "Deck: Old Deck" and added[0]["Pulled"] == 2, added)
+    check("Decks: both decks listed", "Old Deck · 3 cards out" in decks.inner_text(), decks.inner_text())
+    decks.locator(".deck-undo-add button").click(); dk.wait_for_timeout(700)
+    check("Decks: undo takes them back out of the sheet", len(inv_rows("J")) == j_before and "Old Deck" not in decks.locator(".deck-list").inner_text())
+
+    intake_api(action="deckAdd", owner="Joel", deck="Old Deck", rows=[
+        {"name": "Deck Only Card", "setCode": "msh", "setName": "S", "collector": "121", "foil": "normal", "rarity": "rare",
+         "qty": 2, "price": "1.50", "scryfallId": uid(21), "condition": "near_mint", "language": "en"}])
+    dk.reload(); dk.wait_for_timeout(1500)
+    old_deck = decks.locator("details[data-deck='Old Deck']")
+    old_deck.locator("summary").click()
+    old_deck.locator("text=Return whole deck").click(); dk.wait_for_timeout(700)
+    home = joel("Deck Only Card")[0]
+    check("Decks: returning a never-boxed deck gives it a slot and says where",
+          re.fullmatch(r"B\d\d-\d\d", home["Location"]) and not home["Pulled"] and home["Location"] in decks.locator(".deck-result").inner_text(),
+          (home, decks.inner_text()))
+    burn = decks.locator("details[data-deck='Burn']")
+    burn.locator("summary").click()
+    burn.locator("li", has_text="Sol Ring").locator("text=Return").click(); dk.wait_for_timeout(700)
+    check("Decks: returning one card leaves the rest out",
+          not joel("Sol Ring")[0]["Pulled"] and joel("Lightning Bolt", "foil")[0]["Pulled"] == 1 and "Burn · 1 card out" in decks.inner_text(),
+          decks.inner_text())
+    dk.set_viewport_size({"width": 390, "height": 900}); dk.wait_for_timeout(300)
+    check("Decks at phone width: no horizontal scroll", not dk.evaluate("document.documentElement.scrollWidth > innerWidth"))
+    dk.locator("#decks-section").screenshot(path=SHOTS / "decks_phone.png")
+    check("Decks: no page errors", not dk_errs, dk_errs)
 
     off = ctx.new_page()
     off.route("**/index.html", lambda r: r.fulfill(status=200, content_type="text/html", body=off_html))
