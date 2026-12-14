@@ -188,7 +188,9 @@ function boxMessage(status) {
 // back. Same Apps Script actions as the dashboard's Decks section. ----
 
 const DECK_COMMAND = /^\/deck(@\w+)?(?=\s|$)/i;
-const DECK_HELP = "Send <b>/deck Deck name</b> with the decklist on the lines under it (one card a line, like <code>1 Sol Ring</code>), or share the list as a .txt or ManaBox CSV file. /decks puts decks back.";
+const DECK_HELP = "Send <b>/deck Deck name</b> with the decklist on the lines under it (one card a line, like <code>1 Sol Ring</code>), or share the list as a .txt or ManaBox CSV file. /swap changes cards in a deck, /decks puts decks back.";
+const SWAP_COMMAND = /^\/swap(@\w+)?(?=\s|$)/i;
+const SWAP_HELP = "Send it like this:\n<code>/swap Deck name\nout: Sink into Stupor\nin: Counterspell</code>\nMore cards go on their own lines under out: or in:, and either one can be left out.";
 const FINISH_NOTE = { foil: " (foil)", etched: " (etched)" };
 
 // The deck's name: the caption (or /deck's first line), else the file's own
@@ -230,6 +232,36 @@ function chunks(lines) {
     else out[out.length - 1] += (out[out.length - 1] ? "\n" : "") + line;
   }
   return out;
+}
+
+// "/swap Burn", then "out:" and "in:" lines; a line without either belongs to
+// the one above it.
+function swapRequest(text) {
+  const [first, ...lines] = String(text || "").split("\n");
+  const req = { deck: first.replace(SWAP_COMMAND, "").trim(), out: [], in: [] };
+  let side = "";
+  for (const line of lines) {
+    const m = line.match(/^\s*(out|in)\s*:(.*)$/i);
+    if (m) side = m[1].toLowerCase();
+    const card = (m ? m[2] : line).trim();
+    if (card && side) req[side].push(card);
+  }
+  return { deck: req.deck, out: req.out.join("\n"), in: req.in.join("\n") };
+}
+
+function swapLines(swap, done) {
+  return [
+    ...(swap.back.length ? [`\n${done ? "Put back" : "Goes back"}:`, ...slotLines(swap.back)] : []),
+    ...(swap.picks.length ? [`\n${done ? "Pull for the deck" : "Comes out"}:`, ...slotLines(swap.picks)] : []),
+    ...missingLines(swap.missing),
+  ];
+}
+
+// The one owner who builds decks.
+async function deckOwnerName(env) {
+  const owner = Object.entries((await sheets(env, "intakeStatus")).intake).find(([, st]) => st.decks);
+  if (!owner) throw new Error("Update the Apps Script to track decks");
+  return owner[0];
 }
 
 // Shows what a deck would take, with the button that takes it. `show` puts
@@ -288,7 +320,12 @@ async function handleDeckTap(callback, env) {
   const [kind, owner, id] = (callback.data || "").split(":");
   const source = message.reply_to_message;
   try {
-    if (kind === "dt") {
+    if (kind === "dsw") {
+      await Promise.all([answer("Swapping…"), keyboard([])]);
+      if (!source) throw new Error("Couldn't find the message this was for — send it again");
+      const s = (await sheets(env, "deckSwap", { owner, ...swapRequest(source.text) })).swapped;
+      await report([`✅ <b>${escapeHtml(s.deck)}</b> swapped.`, ...swapLines(s, true)]);
+    } else if (kind === "dt") {
       await Promise.all([answer(), keyboard([])]);
       if (!source) throw new Error("Couldn't find the file this was for — send it again");
       await deckPreview(env, chatId, owner, source, edit);
@@ -365,6 +402,30 @@ async function handleMessage(message, env) {
     return;
   }
   const command = (message.text || "").trim();
+  if (!doc && SWAP_COMMAND.test(command)) {
+    if (!allowedChat(env, chatId)) return;
+    const send = (text, keyboard = []) => tg(env, "sendMessage", {
+      chat_id: chatId, text, parse_mode: "HTML", reply_to_message_id: message.message_id,
+      ...(keyboard.length ? { reply_markup: { inline_keyboard: keyboard } } : {}),
+    });
+    try {
+      const req = swapRequest(command);
+      if (!req.deck || !(req.out || req.in)) {
+        await send(SWAP_HELP);
+        return;
+      }
+      const owner = await deckOwnerName(env);
+      const swap = (await sheets(env, "deckSwapPreview", { owner, ...req })).swap;
+      const [first, ...rest] = chunks([`🔁 <b>${escapeHtml(swap.deck)}</b>`, ...swapLines(swap, false)]);
+      await send(first, swap.back.length || swap.picks.length
+        ? [[{ text: "Swap", callback_data: `dsw:${owner}` }, { text: "Cancel", callback_data: "inx" }]]
+        : []);
+      for (const text of rest) await tg(env, "sendMessage", { chat_id: chatId, text, parse_mode: "HTML" });
+    } catch (err) {
+      await send(`❌ ${escapeHtml(err.message)}`);
+    }
+    return;
+  }
   if (!doc && /^\/decks?(@\w+)?(\s|$)/i.test(command)) {
     if (!allowedChat(env, chatId)) return;
     const send = (text, keyboard = []) => tg(env, "sendMessage", {
@@ -378,9 +439,7 @@ async function handleMessage(message, env) {
       } else if (!command.split("\n").slice(1).join("").trim()) {
         await send(DECK_HELP);
       } else {
-        const owner = Object.entries((await sheets(env, "intakeStatus")).intake).filter(([, st]) => st.decks).map(([o]) => o)[0];
-        if (!owner) throw new Error("Update the Apps Script to track decks");
-        await deckPreview(env, chatId, owner, message, send);
+        await deckPreview(env, chatId, await deckOwnerName(env), message, send);
       }
     } catch (err) {
       await send(`❌ ${escapeHtml(err.message)}`);
@@ -399,9 +458,7 @@ async function handleMessage(message, env) {
   // A decklist as a text file.
   if (/\.txt$/i.test(doc.file_name || "")) {
     try {
-      const owner = Object.entries((await sheets(env, "intakeStatus")).intake).filter(([, st]) => st.decks).map(([o]) => o)[0];
-      if (!owner) throw new Error("Update the Apps Script to track decks");
-      await deckPreview(env, chatId, owner, message, (text, keyboard) => reply(text, keyboard.length ? { reply_markup: { inline_keyboard: keyboard } } : {}));
+      await deckPreview(env, chatId, await deckOwnerName(env), message, (text, keyboard) => reply(text, keyboard.length ? { reply_markup: { inline_keyboard: keyboard } } : {}));
     } catch (err) {
       await reply(`❌ ${escapeHtml(err.message)}`);
     }
@@ -603,7 +660,7 @@ export default {
     if (!callback) {
       return new Response("OK");
     }
-    if (/^(dt|dk|dkf|da|daf|dr|drk|dry|du|duk|duy)(:|$)/.test(callback.data || "")) {
+    if (/^(dt|dk|dkf|da|daf|dr|drk|dry|du|duk|duy|dsw)(:|$)/.test(callback.data || "")) {
       ctx.waitUntil(handleDeckTap(callback, env).catch((err) => console.log(`Deck failed: ${err}`)));
       return new Response("OK");
     }

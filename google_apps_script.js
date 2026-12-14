@@ -121,7 +121,7 @@ const INTAKE_FIELDS = {
 const SLOT_PATTERN = /^B(\d{2})-(\d{2})$/;
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Only reads, so they skip the lock real changes need (and the fresh list).
-const READ_ONLY = ["locations", "intakeStatus", "deckPreview"];
+const READ_ONLY = ["locations", "intakeStatus", "deckPreview", "deckSwapPreview"];
 
 const AWAITING = "Awaiting payment";
 const PAID = "Paid";
@@ -517,46 +517,35 @@ const ACTIONS = {
   },
 
   // Puts a deck's cards back: all of them, or just req.lines. The deck is
-  // named by req.deck, or by any one of its lines (req.line). Cards go back to
-  // the slot they came from; never-logged ones to the next empty slot, the
-  // same one for the whole deck.
+  // named by req.deck, or by any one of its lines (req.line).
   deckReturn(req) {
     const owner = deckOwner(req.owner);
-    const decks = readDecks(owner);
-    const named = req.line ? (decks.lines.find((l) => l.line === String(req.line)) || {}).deck : String(req.deck || "");
-    const inDeck = decks.lines.filter((l) => l.deck === named);
+    const lines = readDecks(owner).lines;
+    const named = req.line ? (lines.find((l) => l.line === String(req.line)) || {}).deck : String(req.deck || "");
     const only = req.lines && new Set(req.lines.map(String));
-    const back = inDeck.filter((l) => !only || only.has(l.line));
+    const back = lines.filter((l) => l.deck === named && (!only || only.has(l.line)));
     if (!back.length) throw new Error("Those cards aren't in the deck any more");
-    const inv = readInventory(owner);
-    // Check every card before moving any.
-    const need = new Map();
-    const rows = back.map((l) => {
-      const holds = (r) => r && r.scryfallId === l.scryfallId && r.finish === l.finish && r.location === l.location
-        && r.pulled - (need.get(r.row) || 0) >= l.qty;
-      const at = inv.rows.find((r) => r.row === l.row);
-      const row = holds(at) ? at : inv.rows.find(holds);
-      if (!row) throw new Error(`Can't find ${l.name} at ${l.location} with a copy pulled — fix it by hand`);
-      need.set(row.row, (need.get(row.row) || 0) + l.qty);
-      return row;
-    });
-    let home = (inDeck.find((l) => l.home) || {}).home || "";
-    if (!home && back.some((l) => l.unboxed)) {
-      const settings = slotSettings(owner);
-      home = nextSlot(usedSlots(inventoryTable(owner)), settings.slotsPerBox, readBoxes(owner));
+    const list = returnCards(owner, named, back, true);
+    return { returned: { deck: named, cards: list.reduce((n, c) => n + c.qty, 0), list } };
+  },
+
+  // Swaps cards in a deck: req.out (a decklist) goes back to the boxes and
+  // req.in comes out of them. The preview changes nothing.
+  deckSwapPreview(req) {
+    const s = swapPlan(req);
+    return { swap: Object.assign({ deck: s.name, back: s.out.length ? returnCards(s.owner, s.name, s.out, false) : [] }, s.plan) };
+  },
+
+  deckSwap(req) {
+    const s = swapPlan(req);
+    if (!s.out.length && !s.plan.picks.length) throw new Error("None of these cards are in the boxes");
+    const back = s.out.length ? returnCards(s.owner, s.name, s.out, true) : [];
+    if (s.plan.picks.length) {
+      const inv = readInventory(s.owner);
+      s.plan.picks.forEach((p) => inv.add(inv.rows.find((r) => r.row === p.row), "Pulled", p.qty));
+      appendDeckLines(s.owner, s.name, s.plan.picks);
     }
-    const table = inventoryTable(owner);
-    const column = columnsOf(table.headers, ["Location"], INVENTORY_TAB)["Location"];
-    const returned = back.map((l, i) => {
-      inv.add(rows[i], "Pulled", -l.qty);
-      if (l.unboxed) table.sheet.getRange(rows[i].row, column + 1).setValue(home);
-      return { name: l.name, finish: l.finish, qty: l.qty, location: l.unboxed ? home : l.location };
-    });
-    const gone = new Set(back.map((l) => l.line));
-    if (home) inDeck.filter((l) => !gone.has(l.line)).forEach((l) => decks.sheet.getRange(l.sheetRow, decks.col["Home"] + 1).setValue(home));
-    back.slice().sort((a, b) => b.sheetRow - a.sheetRow).forEach((l) => decks.sheet.deleteRow(l.sheetRow));
-    returned.sort((a, b) => a.location.localeCompare(b.location) || a.name.localeCompare(b.name));
-    return { returned: { deck: named, cards: returned.reduce((n, c) => n + c.qty, 0), list: returned } };
+    return { swapped: Object.assign({ deck: s.name, back }, s.plan) };
   },
 
   cancel(req) {
@@ -571,6 +560,94 @@ const ACTIONS = {
     return { order: findOrder(req.owner, req.id).order };
   },
 };
+
+// What a swap moves: the deck lines (or part of one) going back, and the
+// copies to pull for the cards going in.
+function swapPlan(req) {
+  const owner = deckOwner(req.owner);
+  const name = deckName(owner, req.deck);
+  const inDeck = readDecks(owner).lines.filter((l) => l.deck === name);
+  if (!inDeck.length) {
+    const names = decksOf(owner).map((d) => d.name);
+    throw new Error(`No deck called ${name} has cards out${names.length ? ` — you have ${names.join(", ")}` : ""}`);
+  }
+  const outText = String(req.out || "").trim();
+  const inText = String(req.in || "").trim();
+  if (!outText && !inText) throw new Error("Say which cards to swap");
+  const out = [];
+  const left = new Map(inDeck.map((l) => [l.line, l.qty]));
+  (outText ? parseDeckList(outText) : []).forEach((w) => {
+    let need = w.qty;
+    inDeck.filter((l) => frontName(l.name) === frontName(w.name) && (!w.foil || l.finish === w.foil)).forEach((l) => {
+      const n = Math.min(need, left.get(l.line));
+      if (!n) return;
+      need -= n;
+      left.set(l.line, left.get(l.line) - n);
+      const taken = out.find((o) => o.line === l.line);
+      if (taken) taken.qty += n;
+      else out.push(Object.assign({}, l, { qty: n, full: l.qty }));
+    });
+    if (need) throw new Error(need === w.qty ? `${w.name} isn't in ${name}` : `${name} only has ${w.qty - need} × ${w.name}`);
+  });
+  const plan = inText ? deckPlan(owner, wantedCards({ text: inText })) : { picks: [], missing: [], cards: 0, found: 0 };
+  return { owner, name, out, plan };
+}
+
+// Puts `back` (deck lines; qty less than full returns only part of one) into
+// the boxes, to the slot they came from; never-logged ones to the next empty
+// slot, the same one for the whole deck. write false only says where.
+function returnCards(owner, named, back, write) {
+  const decks = readDecks(owner);
+  const inDeck = decks.lines.filter((l) => l.deck === named);
+  const inv = readInventory(owner);
+  // Check every card before moving any.
+  const need = new Map();
+  const rows = back.map((l) => {
+    const holds = (r) => r && r.scryfallId === l.scryfallId && r.finish === l.finish && r.location === l.location
+      && r.pulled - (need.get(r.row) || 0) >= l.qty;
+    const at = inv.rows.find((r) => r.row === l.row);
+    const row = holds(at) ? at : inv.rows.find(holds);
+    if (!row) throw new Error(`Can't find ${l.name} at ${l.location} with a copy pulled — fix it by hand`);
+    need.set(row.row, (need.get(row.row) || 0) + l.qty);
+    return row;
+  });
+  let home = (inDeck.find((l) => l.home) || {}).home || "";
+  if (!home && back.some((l) => l.unboxed)) {
+    const settings = slotSettings(owner);
+    home = nextSlot(usedSlots(inventoryTable(owner)), settings.slotsPerBox, readBoxes(owner));
+  }
+  const list = back.map((l) => ({ name: l.name, finish: l.finish, qty: l.qty, location: l.unboxed ? home : l.location }))
+    .sort((a, b) => a.location.localeCompare(b.location) || a.name.localeCompare(b.name));
+  if (!write) return list;
+
+  const table = inventoryTable(owner);
+  const column = columnsOf(table.headers, ["Location"], INVENTORY_TAB)["Location"];
+  back.forEach((l, i) => {
+    inv.add(rows[i], "Pulled", -l.qty);
+    if (l.unboxed) table.sheet.getRange(rows[i].row, column + 1).setValue(home);
+  });
+  const moving = new Map(back.map((l) => [l.line, l.qty]));
+  const set = (l, field, value) => decks.sheet.getRange(l.sheetRow, decks.col[field] + 1).setValue(value);
+  const gone = [];
+  inDeck.forEach((l) => {
+    const remaining = l.qty - (moving.get(l.line) || 0);
+    if (!remaining) {
+      gone.push(l);
+      return;
+    }
+    if (remaining !== l.qty) {
+      set(l, "Qty", remaining);
+      // Part of a never-boxed row went back, so the row now has a slot.
+      if (l.unboxed) {
+        set(l, "Location", home);
+        set(l, "Unboxed", "");
+      }
+    }
+    if (home) set(l, "Home", home);
+  });
+  gone.sort((a, b) => b.sheetRow - a.sheetRow).forEach((l) => decks.sheet.deleteRow(l.sheetRow));
+  return list;
+}
 
 // ---- Joel's play copies ----
 

@@ -310,6 +310,33 @@ with sync_playwright() as p:
     _, tg, _ = tap(yes[0])
     check("returning twice says why not", "aren't in the deck" in calls(tg, "editMessageText")[-1]["text"])
 
+    # ---- swapping cards in a deck (Tempo still holds Snap) ----
+    _, tg, _ = say("/swap Tempo")
+    check("/swap with nothing to swap: says how", "out: Sink into Stupor" in calls(tg, "sendMessage")[0]["text"])
+    swap = "/swap tempo\nout: Snap\nin: Sol Ring\nMountain Goat"
+    _, tg, _ = say(swap)
+    seen = calls(tg, "sendMessage")[0]
+    check("/swap preview: where the old card goes and the new one is", "Goes back:\n<b>B01-01</b>: Snap" in seen["text"]
+          and "Comes out:\n<b>B02-01</b>: Sol Ring" in seen["text"] and "Mountain Goat" in seen["text"]
+          and buttons_of(seen) == ["dsw:Joel", "inx"] and pulled("Snap") == 1 and pulled("Sol Ring") == 0, seen)
+    _, tg, _ = tap("dsw:Joel", doc={"message_id": 80, "chat": {"id": CHAT}, "text": swap})
+    check("tap: swapped", "<b>Tempo</b> swapped" in calls(tg, "editMessageText")[-1]["text"] and pulled("Snap") == 0 and pulled("Sol Ring") == 1,
+          calls(tg, "editMessageText"))
+    _, tg, _ = say("/swap Tempo\nout: Snap")
+    check("a card that isn't in the deck: says so", "Snap isn't in Tempo" in calls(tg, "sendMessage")[0]["text"])
+    _, tg, _ = say("/swap Nope\nout: Snap")
+    check("an unknown deck: lists the ones out", "you have Tempo" in calls(tg, "sendMessage")[0]["text"], calls(tg, "sendMessage"))
+
+    # one copy of a never-boxed pair goes back, the other stays out
+    doc9, _ = share("d3", csv_text([mb("Twin Card", 41, qty=2, added="2026-11-25T01:00:00.000000Z")]))
+    doc9["caption"] = "Pairs"
+    tap("da:Joel", doc=doc9)
+    for n, left in ((1, 1), (2, 0)):
+        _, tg, _ = tap("dsw:Joel", doc={"message_id": 81, "chat": {"id": CHAT}, "text": "/swap Pairs\nout: 1 Twin Card"})
+        done = calls(tg, "editMessageText")[-1]["text"]
+        check(f"copy {n} of a never-boxed pair goes back to a slot", "swapped" in done and pulled("Twin Card") == left
+              and "<b>B0" in done, done)
+
     # ---- what the Worker already did still works ----
     _, tg, gh = tap("fb:rec7:good")
     check("feedback buttons still record feedback",
