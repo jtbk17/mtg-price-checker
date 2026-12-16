@@ -441,7 +441,8 @@ def api_market_deal_orders_finish(purchase_id):
     item = db.get_market_deal_purchase(purchase_id)
     if not item:
         return jsonify({"error": "Not found"}), 404
-    finish = request.json.get("finish")
+    payload = request.get_json(force=True, silent=True) or {}
+    finish = payload.get("finish")
     if finish not in ("nonfoil", "foil", "etched"):
         return jsonify({"error": "finish must be 'nonfoil', 'foil', or 'etched'"}), 400
     updated = _db_sync(lambda: db.update_market_deal_purchase_finish(purchase_id, finish))
@@ -453,7 +454,8 @@ def api_market_deal_orders_intent(purchase_id):
     item = db.get_market_deal_purchase(purchase_id)
     if not item:
         return jsonify({"error": "Not found"}), 404
-    intent = request.json.get("intent")  # 'sell_gog', 'hold', or None to clear
+    payload = request.get_json(force=True, silent=True) or {}
+    intent = payload.get("intent")  # 'sell_gog', 'hold', or None to clear
     if intent not in ("sell_gog", "hold", None):
         return jsonify({"error": "intent must be 'sell_gog', 'hold', or null"}), 400
     updated = _db_sync(lambda: db.update_market_deal_purchase_intent(purchase_id, intent))
@@ -475,18 +477,23 @@ def api_lot_purchases_list():
 
 @app.route("/api/lot-purchases", methods=["POST"])
 def api_lot_purchases_create():
-    payload = request.get_json(force=True)
-    if not payload.get("description"):
+    payload = request.get_json(force=True, silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+    description = (payload.get("description") or "").strip()
+    if not description:
         return jsonify({"error": "Missing field: description"}), 400
-    if not payload.get("purchase_date"):
+    if not (payload.get("purchase_date") or "").strip():
         return jsonify({"error": "Missing field: purchase_date"}), 400
     try:
         total_cost = float(payload["total_cost"])
+        if total_cost < 0:
+            raise ValueError("negative")
     except (TypeError, ValueError, KeyError):
-        return jsonify({"error": "total_cost must be a number"}), 400
+        return jsonify({"error": "total_cost must be a non-negative number"}), 400
     data = {
-        "purchase_date": payload["purchase_date"],
-        "description": payload["description"],
+        "purchase_date": payload["purchase_date"].strip(),
+        "description": description,
         "total_cost": total_cost,
         "notes": payload.get("notes") or None,
     }
@@ -496,6 +503,9 @@ def api_lot_purchases_create():
 
 @app.route("/api/lot-purchases/<int:lot_id>", methods=["DELETE"])
 def api_lot_purchases_delete(lot_id):
+    existing = db.get_lot_purchase(lot_id)
+    if not existing:
+        return "", 204
     _db_sync(lambda: db.delete_lot_purchase(lot_id))
     return "", 204
 

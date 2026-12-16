@@ -848,6 +848,15 @@ def list_lot_purchases():
         conn.close()
 
 
+def get_lot_purchase(lot_id):
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT * FROM lot_purchases WHERE id = ?", (lot_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
 def delete_lot_purchase(lot_id):
     conn = get_connection()
     try:
