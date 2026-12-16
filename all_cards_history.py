@@ -59,6 +59,13 @@ CREATE TABLE IF NOT EXISTS price_history (
     price_cents INTEGER,
     PRIMARY KEY (card_id, day)
 ) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS price_history_foil (
+    card_id INTEGER NOT NULL REFERENCES cards(id),
+    day INTEGER NOT NULL,
+    price_cents INTEGER,
+    PRIMARY KEY (card_id, day)
+) WITHOUT ROWID;
 """
 
 EPOCH = date(2020, 1, 1)
@@ -115,21 +122,28 @@ def snapshot_today(db_path=None):
 
     prices = cardkingdom.get_all_prices()  # {uuid: {"retail_normal": ..., "retail_foil": ..., ...}}
     day = _day_number(today)
-    rows = []
+    rows, foil_rows = [], []
     for uuid, entry in prices.items():
-        price = entry.get("retail_normal")
-        if price is None:
-            continue
-        card_id = _card_id(conn, uuid_cache, uuid)
-        rows.append((card_id, day, round(price * 100)))
+        card_id = None
+        if entry.get("retail_normal") is not None:
+            card_id = _card_id(conn, uuid_cache, uuid)
+            rows.append((card_id, day, round(entry["retail_normal"] * 100)))
+        if entry.get("retail_foil") is not None:
+            if card_id is None:
+                card_id = _card_id(conn, uuid_cache, uuid)
+            foil_rows.append((card_id, day, round(entry["retail_foil"] * 100)))
 
     conn.executemany(
         "INSERT OR REPLACE INTO price_history (card_id, day, price_cents) VALUES (?, ?, ?)",
         rows,
     )
+    conn.executemany(
+        "INSERT OR REPLACE INTO price_history_foil (card_id, day, price_cents) VALUES (?, ?, ?)",
+        foil_rows,
+    )
     conn.commit()
     conn.close()
-    logger.info("Snapshotted %d cards into %s", len(rows), db_path)
+    logger.info("Snapshotted %d normal + %d foil prices into %s", len(rows), len(foil_rows), db_path)
 
 
 def backfill_88_days(db_path=None):
@@ -359,7 +373,7 @@ def compute_movers(db_path, top_n=15):
     conn = _get_connection(db_path)
     today_day = _day_number(date.today())
 
-    def top_movers(days_back):
+    def _top_movers_from(table, finish_label, days_back):
         # A split/adventure/DFC card's two per-face rows are physically
         # consolidated onto one card_id by reconcile_canonical_groups()
         # (moving price_history rows, not merging at query time — an
@@ -371,22 +385,24 @@ def compute_movers(db_path, top_n=15):
         # actually observed in the feed, but a crash here would silently
         # skip that night's alerts entirely, so it's cheap insurance.
         rows = conn.execute(
-            """
-            SELECT c.name, c.set_code, c.set_name, c.scryfall_id, t.price_cents, p.price_cents
-            FROM price_history t
-            JOIN price_history p ON p.card_id = t.card_id AND p.day = ?
+            f"""
+            SELECT c.name, c.set_code, c.set_name, c.scryfall_id, c.collector_number, t.price_cents, p.price_cents
+            FROM {table} t
+            JOIN {table} p ON p.card_id = t.card_id AND p.day = ?
             JOIN cards c ON c.id = t.card_id
             WHERE t.day = ? AND c.name IS NOT NULL AND c.is_token = 0
                 AND t.price_cents != p.price_cents AND p.price_cents != 0
             """,
             (today_day - days_back, today_day),
         ).fetchall()
-        movers = [
+        return [
             {
                 "name": name,
                 "set": set_code,
                 "set_full_name": set_name or set_code,
                 "scryfall_id": scryfall_id,
+                "collector_number": collector_number or "",
+                "finish": finish_label,
                 "image_url": f"https://api.scryfall.com/cards/{scryfall_id}?format=image&version=normal"
                 if scryfall_id
                 else None,
@@ -394,15 +410,21 @@ def compute_movers(db_path, top_n=15):
                 "price_before": before_cents / 100,
                 "pct_change": round((now_cents - before_cents) / before_cents * 100, 1),
             }
-            for name, set_code, set_name, scryfall_id, now_cents, before_cents in rows
+            for name, set_code, set_name, scryfall_id, collector_number, now_cents, before_cents in rows
         ]
+
+    def top_movers(days_back):
+        all_movers = (
+            _top_movers_from("price_history", "Normal", days_back)
+            + _top_movers_from("price_history_foil", "Foil", days_back)
+        )
         gainers = sorted(
-            (m for m in movers if m["pct_change"] > 0
+            (m for m in all_movers if m["pct_change"] > 0
              and m["price_now"] - m["price_before"] >= MIN_MOVER_ABS_CHANGE),
             key=lambda m: m["price_now"] - m["price_before"], reverse=True,
         )[:top_n]
         losers = sorted(
-            (m for m in movers if m["pct_change"] < 0
+            (m for m in all_movers if m["pct_change"] < 0
              and m["price_before"] - m["price_now"] >= MIN_MOVER_ABS_CHANGE),
             key=lambda m: m["price_before"] - m["price_now"], reverse=True,
         )[:top_n]

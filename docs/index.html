@@ -548,7 +548,7 @@
               <td>
                 <div class="mover-name">
                   ${m.image_url ? `<img class="mover-thumb" src="${escapeHtml(m.image_url)}" alt="" loading="lazy">` : ""}
-                  <span>${nameButton(m.name)} <span class="meta">(${escapeHtml(m.set_full_name || m.set || "")})</span></span>
+                  <span>${nameButton(m.name)} <span class="meta">(${escapeHtml(m.set_full_name || m.set || "")}${m.collector_number ? ` #${m.collector_number}` : ""} · ${escapeHtml(m.finish || "Normal")})</span></span>
                 </div>
               </td>
               <td class="pct ${direction}">${sign}${m.pct_change}% <span class="meta">${formatPrice(m.price_before)} → ${formatPrice(m.price_now)}</span></td>

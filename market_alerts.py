@@ -74,7 +74,7 @@ def send_market_alerts():
         seen = set()  # dedupe a card that qualifies as both a daily and trend gainer tonight
         for key, label in SOURCES:
             for mover in data.get(key, []):
-                dedupe_key = (mover["name"], mover["set"], mover["price_now"])
+                dedupe_key = (mover["name"], mover["set"], mover.get("finish", "Normal"), mover["price_now"])
                 if dedupe_key in seen:
                     continue
                 seen.add(dedupe_key)
@@ -92,9 +92,12 @@ def send_market_alerts():
 
                 news_lines = _news_lines(mtg_news.find_news(mover["name"], browser=news_browser))
 
+                finish = mover.get("finish", "Normal")
+                cnum = mover.get("collector_number", "")
+                variant = f"#{cnum} · {finish}" if cnum else finish
                 text = (
                     f"<b>Market mover ({label})</b>\n"
-                    f"{mover['name']} ({mover.get('set_full_name', mover['set'])}): "
+                    f"{mover['name']} ({mover.get('set_full_name', mover['set'])}, {variant}): "
                     f"${mover['price_before']:.2f} → ${mover['price_now']:.2f} "
                     f"(+{mover['pct_change']}%){confidence_line}{news_lines}"
                 )
