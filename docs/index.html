@@ -297,7 +297,7 @@
       <a href="#sell-plan-section">Sell plan</a>
       <a href="#market-deals-section" id="market-deals-link">Market deals</a>
       <a href="#auctions-section" id="auctions-link">Auctions</a>
-      <a href="#watchlist-section">Watchlist</a>
+      <a href="#watchlist-section">Inventory</a>
       <a href="#movers-section">Market movers</a>
     </nav>
 
@@ -403,15 +403,27 @@
 
     <section id="watchlist-section">
       <div class="section-head">
-        <h2>Watchlist</h2>
+        <h2>Inventory</h2>
         <div class="filters">
           <select id="owner-select" aria-label="Owner"><option value="">All owners</option></select>
-          <select id="sort-select" aria-label="Sort watchlist">
+          <select id="sort-select" aria-label="Sort inventory">
             <option value="date">Date added (newest)</option>
             <option value="name">Name (A-Z)</option>
             <option value="price">Price (high to low)</option>
             <option value="value">Total value (high to low)</option>
             <option value="gain">Gain/loss (best to worst)</option>
+          </select>
+          <select id="finish-select" aria-label="Finish">
+            <option value="">All finishes</option>
+            <option value="Normal">Normal</option>
+            <option value="Foil">Foil</option>
+            <option value="Etched Foil">Etched Foil</option>
+          </select>
+          <select id="stock-select" aria-label="Stock">
+            <option value="">All</option>
+            <option value="in">In stock</option>
+            <option value="out">Out of stock</option>
+            <option value="listed">Listed on TCGMP</option>
           </select>
         </div>
       </div>
@@ -601,9 +613,15 @@
 
     function filteredItems() {
       const owner = document.getElementById("owner-select").value;
+      const finish = document.getElementById("finish-select").value;
+      const stock = document.getElementById("stock-select").value;
       const terms = document.getElementById("search").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
       return watchlistItems.filter((item) => {
         if (owner && item.owner !== owner) return false;
+        if (finish && item.printing !== finish) return false;
+        if (stock === "in" && !(item.quantity > 0)) return false;
+        if (stock === "out" && item.quantity > 0) return false;
+        if (stock === "listed" && !(item.tcgmarketplace_listed_qty > 0)) return false;
         if (!terms.length) return true;
         const haystack = `${item.name || ""} ${item.set_name || ""}`.toLowerCase();
         return terms.every((t) => haystack.includes(t));
@@ -2383,6 +2401,22 @@
         if (savedOwner && owners.includes(savedOwner)) ownerSelect.value = savedOwner;
         ownerSelect.addEventListener("change", () => {
           remember("dashboardOwner", ownerSelect.value);
+          render();
+        });
+
+        const finishSelect = document.getElementById("finish-select");
+        const savedFinish = remembered("invFinish");
+        if (savedFinish !== null) finishSelect.value = savedFinish;
+        finishSelect.addEventListener("change", () => {
+          remember("invFinish", finishSelect.value);
+          render();
+        });
+
+        const stockSelect = document.getElementById("stock-select");
+        const savedStock = remembered("invStock");
+        if (savedStock !== null) stockSelect.value = savedStock;
+        stockSelect.addEventListener("change", () => {
+          remember("invStock", stockSelect.value);
           render();
         });
 
