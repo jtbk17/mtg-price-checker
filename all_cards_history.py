@@ -341,16 +341,20 @@ def reconcile_canonical_groups(db_path):
         logger.info("Reconciled %d card(s) into canonical groups", len(updates))
 
 
+MIN_MOVER_ABS_CHANGE = 1.0  # dollars — filters out cents-level moves that rank highly only on %
+
+
 def compute_movers(db_path, top_n=15):
     """Biggest day-over-day and week-over-week movers across every card
     Card Kingdom prices, using the history this module has been
     collecting (the 7-day window relies on the initial backfill_88_days()
-    seed plus however many nightly snapshots have accumulated since). No
-    price floor — a cheap card doubling in price is exactly the kind of
-    move worth surfacing. Excludes tokens specifically (layout == "token"
-    in MTGJSON), since those are the actual source of meaningless noise
-    (e.g. a generic Soldier token blipping between $0.35 and $0.99), not
-    low price alone. Also excludes cards with no actual change (padding a
+    seed plus however many nightly snapshots have accumulated since).
+    Requires at least MIN_MOVER_ABS_CHANGE to filter out cheap cards that
+    move a few cents but rank highest on % alone. Excludes tokens
+    specifically (layout == "token" in MTGJSON), since those are the
+    actual source of meaningless noise (e.g. a generic Soldier token
+    blipping between $0.35 and $0.99), not low price alone. Also excludes
+    cards with no actual change (padding a
     short real-movers list with 0% entries isn't useful)."""
     conn = _get_connection(db_path)
     today_day = _day_number(date.today())
@@ -393,9 +397,15 @@ def compute_movers(db_path, top_n=15):
             for name, set_code, set_name, scryfall_id, now_cents, before_cents in rows
         ]
         gainers = sorted(
-            (m for m in movers if m["pct_change"] > 0), key=lambda m: m["pct_change"], reverse=True
+            (m for m in movers if m["pct_change"] > 0
+             and m["price_now"] - m["price_before"] >= MIN_MOVER_ABS_CHANGE),
+            key=lambda m: m["pct_change"], reverse=True,
         )[:top_n]
-        losers = sorted((m for m in movers if m["pct_change"] < 0), key=lambda m: m["pct_change"])[:top_n]
+        losers = sorted(
+            (m for m in movers if m["pct_change"] < 0
+             and m["price_before"] - m["price_now"] >= MIN_MOVER_ABS_CHANGE),
+            key=lambda m: m["pct_change"],
+        )[:top_n]
         return gainers, losers
 
     daily_gainers, daily_losers = top_movers(1)
