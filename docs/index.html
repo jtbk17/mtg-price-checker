@@ -295,7 +295,6 @@
       <a href="#intake-section" id="intake-link" hidden>Add cards</a>
       <a href="#decks-section" id="decks-link" hidden>Decks</a>
       <a href="#sell-plan-section">Sell plan</a>
-      <a href="#deals-section">Good deals</a>
       <a href="#market-deals-section" id="market-deals-link">Market deals</a>
       <a href="#auctions-section" id="auctions-link">Auctions</a>
       <a href="#watchlist-section">Watchlist</a>
@@ -354,13 +353,6 @@
       <div id="sell-plan-totals" class="totals" hidden></div>
       <div id="sell-plan" class="card-grid"><p class="empty">Loading…</p></div>
       <button id="sell-plan-more" class="more" hidden>Show more</button>
-    </section>
-
-    <section id="deals-section">
-      <h2>Good deals</h2>
-      <p class="section-sub">Watchlist cards cheaper on TheTCGMarketplace than GOG Cash would pay for them</p>
-      <div id="good-deals" class="card-grid"><p class="empty">Loading…</p></div>
-      <button id="deals-more" class="more" hidden>Show more</button>
     </section>
 
     <section id="market-deals-section">
@@ -681,16 +673,6 @@
         <canvas></canvas>
       `;
       return el;
-    }
-
-    // A card is a "good deal" when buying it on TheTCGMarketplace costs
-    // less than GOG Cash would pay out for it. Needs both prices; a card
-    // missing either is left out rather than guessed at.
-    function goodDealInfo(item) {
-      if (item.tcgmarketplace_price == null || item.cardkingdom_buylist_price == null) return null;
-      const gogCash = item.cardkingdom_buylist_price * GOG_CASH_MULTIPLIER;
-      if (item.tcgmarketplace_price >= gogCash) return null;
-      return { gogCash, margin: gogCash - item.tcgmarketplace_price };
     }
 
     function dealCard({ item, deal }) {
@@ -2364,18 +2346,6 @@
       renderPortfolioValue(items);
       renderSellPlan();
 
-      const deals = items
-        .map((item) => ({ item, deal: goodDealInfo(item) }))
-        .filter((entry) => entry.deal)
-        .sort((a, b) => b.deal.margin - a.deal.margin);
-      renderPaged(
-        document.getElementById("good-deals"),
-        document.getElementById("deals-more"),
-        deals,
-        dealCard,
-        '<p class="empty">No deals right now.</p>'
-      );
-
       const sorter = WATCHLIST_SORTS[document.getElementById("sort-select").value];
       renderPaged(
         document.getElementById("watchlist"),
@@ -2459,7 +2429,6 @@
       } catch (err) {
         const message = `<p class="empty">Couldn't load price data: ${escapeHtml(err.message)}</p>`;
         document.getElementById("watchlist").innerHTML = message;
-        document.getElementById("good-deals").innerHTML = message;
       }
     }
 
@@ -2512,8 +2481,7 @@
     // Every main section starts folded, showing just its heading: tap the
     // heading (or its link in the menu, or a link to it from Telegram) to
     // open it.
-    const FOLDED = ["orders-section", "intake-section", "decks-section", "sell-plan-section", "deals-section",
-      "market-deals-section", "auctions-section", "watchlist-section", "movers-section"];
+    const FOLDED = ["orders-section", "intake-section", "decks-section", "sell-plan-section", "market-deals-section", "auctions-section", "watchlist-section", "movers-section"];
     function setOpen(section, open) {
       section.classList.toggle("collapsed", !open);
       section.querySelector("h2").setAttribute("aria-expanded", String(open));
