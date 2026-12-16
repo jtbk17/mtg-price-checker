@@ -1,32 +1,4 @@
 {
-  "generated_at": "2026-12-16T15:51:54.864930+00:00",
-  "alerts": [
-    {
-      "name": "Miles Morales // Ultimate Spider-Man",
-      "set_name": "Marvel's Spider-Man",
-      "printing": "Foil",
-      "owner": "Joel",
-      "price_before": 44.99,
-      "price_now": 49.99,
-      "pct_change": 11.1
-    },
-    {
-      "name": "Thassa's Oracle",
-      "set_name": "Mystery Booster 2",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    },
-    {
-      "name": "Flowering of the White Tree",
-      "set_name": "The Hobbit Eternal",
-      "printing": "Foil",
-      "owner": "Joel",
-      "price_before": 17.99,
-      "price_now": 19.99,
-      "pct_change": 11.1
-    }
-  ]
+  "generated_at": "2026-12-16T16:59:33.316888+00:00",
+  "alerts": []
 }
