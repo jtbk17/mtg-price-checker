@@ -457,6 +457,12 @@ dialog::backdrop {
 .sold-refused-form .actions button { flex: 1; font-size: 0.85em; }
 .refused-note { font-size: 0.8em; color: #e8a87c; margin: 4px 0 0; }
 
+.selling-badge { display: inline-block; font-size: 0.7em; font-weight: 700; padding: 1px 6px; border-radius: 3px; background: #2a3a2a; color: #8fd19e; vertical-align: middle; margin-left: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+.card.deal-selling { opacity: 0.55; }
+.card.deal-selling:hover { opacity: 1; }
+.inline-check { display: flex; align-items: center; gap: 5px; font-size: 0.85em; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.inline-check input { cursor: pointer; }
+
 .lot-purchases-section { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; }
 .lot-purchase-form { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
 .lot-purchase-form input { flex: 1; min-width: 120px; font-size: 0.85em; }

@@ -983,6 +983,9 @@ const marketDealsSearch = document.getElementById("market-deals-search");
 const marketDealsThreshold = document.getElementById("market-deals-threshold");
 const marketDealsMinPct = document.getElementById("market-deals-min-pct");
 const marketDealsSort = document.getElementById("market-deals-sort");
+const marketDealsMinMargin = document.getElementById("market-deals-min-margin");
+const marketDealsHideSelling = document.getElementById("market-deals-hide-selling");
+let myListedKeys = new Set();
 const MARKET_DEALS_PAGE = 40;
 const FINISH_LABELS = { nonfoil: "Normal", foil: "Foil", etched: "Etched Foil" };
 const finishHtml = (finish) => {
@@ -1026,14 +1029,19 @@ function marketDealAt(d, threshold) {
   };
 }
 
+function dealListedKey(deal) {
+  return `${(deal.name || "").toLowerCase()}|${(deal.set_name || "").toLowerCase()}|${FINISH_LABELS[deal.finish] || deal.finish || ""}`;
+}
+
 function marketDealCardEl(deal) {
   const el = document.createElement("div");
-  el.className = "card";
+  const isSelling = myListedKeys.has(dealListedKey(deal));
+  el.className = "card" + (isSelling ? " deal-selling" : "");
   const copies = deal.copies_under_gog_cash;
   const label = marketThreshold().label;
   el.innerHTML = `
     ${deal.image_url ? `<img class="card-image" src="${escapeHtml(deal.image_url)}" alt="${escapeHtml(deal.name || "")}" loading="lazy">` : ""}
-    <div class="name">${escapeHtml(deal.name)}</div>
+    <div class="name">${escapeHtml(deal.name)}${isSelling ? ' <span class="selling-badge">Selling</span>' : ""}</div>
     <div class="meta">${escapeHtml(deal.set_name || "")} #${escapeHtml(deal.collector_number || "")}</div>
     <div class="meta">${finishHtml(deal.finish)} · Near Mint${deal.lang && deal.lang !== "en" ? ` · ${escapeHtml(deal.lang.toUpperCase())}` : ""}</div>
     <div class="meta tcg-marketplace">TheTCGMarketplace from: ${formatPrice(deal.cheapest_price)}</div>
@@ -1049,11 +1057,14 @@ function marketDealCardEl(deal) {
 function renderMarketDeals() {
   const terms = marketDealsSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const minPct = Number(marketDealsMinPct.value) || 0;
+  const minMargin = Number(marketDealsMinMargin.value) || 0;
+  const hideSelling = marketDealsHideSelling.checked;
   const sortKey = marketDealsSort.value;
   const threshold = marketThreshold();
   const deals = marketDeals
     .map((d) => marketDealAt(d, threshold))
-    .filter((d) => d && d.profit_pct >= minPct)
+    .filter((d) => d && d.profit_pct >= minPct && d.margin >= minMargin)
+    .filter((d) => !hideSelling || !myListedKeys.has(dealListedKey(d)))
     .filter((d) => terms.every((t) => `${d.name || ""} ${d.set_name || ""}`.toLowerCase().includes(t)))
     .sort((a, b) => b[sortKey] - a[sortKey]);
 
@@ -1094,14 +1105,27 @@ function renderMarketDeals() {
 async function loadMarketDeals() {
   marketDealsEl.innerHTML = '<p class="empty">Loading…</p>';
   try {
-    const data = await fetchJSON("/api/market-deals");
+    const [data, watchlist] = await Promise.all([
+      fetchJSON("/api/market-deals"),
+      fetchJSON("/api/watchlist").catch(() => []),
+    ]);
     marketDeals = data.deals || [];
     marketDealsLoaded = true;
+
+    // Build the set of card identifiers we're currently listing on TCGMP.
+    myListedKeys = new Set(
+      watchlist
+        .filter((item) => item.tcgmarketplace_listed_qty > 0)
+        .map((item) => `${(item.name || "").toLowerCase()}|${(item.set_name || "").toLowerCase()}|${item.printing || ""}`)
+    );
+
     if (data.generated_at) {
       const shown = marketDeals.length < (data.total_deals || 0) ? ` (top ${marketDeals.length} shown)` : "";
+      const sellingCount = marketDeals.filter((d) => myListedKeys.has(dealListedKey(d))).length;
       marketDealsSub.textContent =
         `Any card Card Kingdom buys with GOG Cash ≥ ${formatPrice(data.min_gog_cash)} (${data.checked} checked)${shown} — ` +
-        `Near Mint, same-language copies only — last updated ${new Date(data.generated_at).toLocaleString()}`;
+        `Near Mint, same-language copies only — last updated ${new Date(data.generated_at).toLocaleString()}` +
+        (sellingCount > 0 ? ` · ${sellingCount} already in your Sell plan` : "");
     }
     renderMarketDeals();
   } catch (err) {
@@ -1113,6 +1137,7 @@ for (const [select, key] of [
   [marketDealsThreshold, "marketDealsThreshold"],
   [marketDealsMinPct, "marketDealsMinPct"],
   [marketDealsSort, "marketDealsSort"],
+  [marketDealsMinMargin, "marketDealsMinMargin"],
 ]) {
   try {
     const saved = localStorage.getItem(key);
@@ -1129,6 +1154,14 @@ for (const [select, key] of [
     renderMarketDeals();
   });
 }
+try {
+  marketDealsHideSelling.checked = localStorage.getItem("marketDealsHideSelling") === "true";
+} catch (err) { /* non-critical */ }
+marketDealsHideSelling.addEventListener("change", () => {
+  try { localStorage.setItem("marketDealsHideSelling", marketDealsHideSelling.checked); } catch (err) { /* non-critical */ }
+  renderMarketDeals();
+});
+
 let marketDealsSearchTimer;
 marketDealsSearch.addEventListener("input", () => {
   clearTimeout(marketDealsSearchTimer);
