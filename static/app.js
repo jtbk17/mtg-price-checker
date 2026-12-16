@@ -4,7 +4,6 @@ const searchSuggestions = document.getElementById("search-suggestions");
 const searchResults = document.getElementById("search-results");
 const searchError = document.getElementById("search-error");
 const watchlistEl = document.getElementById("watchlist");
-const goodDealsEl = document.getElementById("good-deals");
 const watchlistError = document.getElementById("watchlist-error");
 const refreshBtn = document.getElementById("refresh-btn");
 const importInput = document.getElementById("import-input");
@@ -531,63 +530,10 @@ async function loadSellPlan() {
   }
 }
 
-// A card is a "good deal" when buying it on TheTCGMarketplace would cost
-// less than what GOG's own buylist (GOG Cash) would pay out for it —
-// i.e. you could buy there and immediately cash out at GOG for a profit.
-// Needs both prices to compare; a card missing either is left out rather
-// than guessed at.
-function goodDealInfo(item) {
-  if (item.tcgmarketplace_price == null || item.cardkingdom_buylist_price == null) return null;
-  const gogCash = gogPrice(item.cardkingdom_buylist_price, GOG_CASH_MULTIPLIER);
-  if (gogCash == null || item.tcgmarketplace_price >= gogCash) return null;
-  return { gogCash, margin: gogCash - item.tcgmarketplace_price };
-}
-
-// Only the best few deals are shown until expanded: with a large
-// watchlist there can be 100+ (many worth cents), which pushed the
-// watchlist itself far down the page.
-const GOOD_DEALS_PREVIEW = 10;
-let goodDealsExpanded = false;
-const goodDealsToggle = document.getElementById("good-deals-toggle");
-
-function renderGoodDeals(items) {
-  const deals = items
-    .map((item) => ({ item, deal: goodDealInfo(item) }))
-    .filter((entry) => entry.deal)
-    .sort((a, b) => b.deal.margin - a.deal.margin);
-
-  goodDealsEl.innerHTML = "";
-  goodDealsToggle.hidden = deals.length <= GOOD_DEALS_PREVIEW;
-  goodDealsToggle.textContent = goodDealsExpanded ? "Show top 10 only" : `Show all ${deals.length} deals`;
-  goodDealsToggle.onclick = () => {
-    goodDealsExpanded = !goodDealsExpanded;
-    renderGoodDeals(items);
-  };
-  if (!deals.length) {
-    goodDealsEl.innerHTML = '<p class="empty">No deals right now — nothing in your inventory is currently cheaper on TheTCGMarketplace than GOG Cash.</p>';
-    return;
-  }
-
-  (goodDealsExpanded ? deals : deals.slice(0, GOOD_DEALS_PREVIEW)).forEach(({ item, deal }) => {
-    const el = document.createElement("div");
-    el.className = "card";
-    el.innerHTML = `
-      ${item.image_url ? `<img class="card-image" src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.name || "")}" loading="lazy">` : ""}
-      <div class="name">${escapeHtml(item.name)}</div>
-      <div class="meta">${escapeHtml(item.set_name || "")}</div>
-      <div class="meta">${escapeHtml(item.printing || "")} · ${escapeHtml(item.condition || "Near Mint")}${item.owner ? ` · ${escapeHtml(item.owner)}` : ""}</div>
-      <div class="meta tcg-marketplace">TheTCGMarketplace: ${formatPrice(item.tcgmarketplace_price)}</div>
-      <div class="meta gog-price">GOG Cash: ${formatPrice(deal.gogCash)}</div>
-      <div class="price">+${formatPrice(deal.margin)} margin</div>
-    `;
-    goodDealsEl.appendChild(el);
-  });
-}
 
 function renderWatchlist(items) {
   watchlistEl.innerHTML = "";
   renderPortfolioValue(items);
-  renderGoodDeals(items);
   if (!items.length) {
     watchlistEl.innerHTML = "<p class=\"empty\">Nothing tracked yet — search above and hit Track.</p>";
     return;
@@ -986,6 +932,7 @@ const marketDealsSort = document.getElementById("market-deals-sort");
 const marketDealsMinMargin = document.getElementById("market-deals-min-margin");
 const marketDealsHideSelling = document.getElementById("market-deals-hide-selling");
 let myListedKeys = new Set();
+let myInventoryKeys = new Set();
 const MARKET_DEALS_PAGE = 40;
 const FINISH_LABELS = { nonfoil: "Normal", foil: "Foil", etched: "Etched Foil" };
 const finishHtml = (finish) => {
@@ -1036,12 +983,13 @@ function dealListedKey(deal) {
 function marketDealCardEl(deal) {
   const el = document.createElement("div");
   const isSelling = myListedKeys.has(dealListedKey(deal));
+  const inInventory = myInventoryKeys.has(dealListedKey(deal));
   el.className = "card" + (isSelling ? " deal-selling" : "");
   const copies = deal.copies_under_gog_cash;
   const label = marketThreshold().label;
   el.innerHTML = `
     ${deal.image_url ? `<img class="card-image" src="${escapeHtml(deal.image_url)}" alt="${escapeHtml(deal.name || "")}" loading="lazy">` : ""}
-    <div class="name">${escapeHtml(deal.name)}${isSelling ? ' <span class="selling-badge">Selling</span>' : ""}</div>
+    <div class="name">${escapeHtml(deal.name)}${isSelling ? ' <span class="selling-badge">Selling</span>' : ""}${inInventory && !isSelling ? ' <span class="own-it-badge">Own it</span>' : ""}</div>
     <div class="meta">${escapeHtml(deal.set_name || "")} #${escapeHtml(deal.collector_number || "")}</div>
     <div class="meta">${finishHtml(deal.finish)} · Near Mint${deal.lang && deal.lang !== "en" ? ` · ${escapeHtml(deal.lang.toUpperCase())}` : ""}</div>
     <div class="meta tcg-marketplace">TheTCGMarketplace from: ${formatPrice(deal.cheapest_price)}</div>
@@ -1112,12 +1060,10 @@ async function loadMarketDeals() {
     marketDeals = data.deals || [];
     marketDealsLoaded = true;
 
-    // Build the set of card identifiers we're currently listing on TCGMP.
-    myListedKeys = new Set(
-      watchlist
-        .filter((item) => item.tcgmarketplace_listed_qty > 0)
-        .map((item) => `${(item.name || "").toLowerCase()}|${(item.set_name || "").toLowerCase()}|${item.printing || ""}`)
-    );
+    // Build sets for cross-referencing deals against the inventory.
+    const invKey = (item) => `${(item.name || "").toLowerCase()}|${(item.set_name || "").toLowerCase()}|${item.printing || ""}`;
+    myListedKeys = new Set(watchlist.filter((item) => item.tcgmarketplace_listed_qty > 0).map(invKey));
+    myInventoryKeys = new Set(watchlist.filter((item) => (item.quantity || 0) > 0).map(invKey));
 
     if (data.generated_at) {
       const shown = marketDeals.length < (data.total_deals || 0) ? ` (top ${marketDeals.length} shown)` : "";

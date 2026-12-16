@@ -465,6 +465,7 @@ dialog::backdrop {
 .finish-crosscheck { font-size: 0.8em; color: #e8a87c; margin: 2px 0 0; width: 100%; }
 
 .selling-badge { display: inline-block; font-size: 0.7em; font-weight: 700; padding: 1px 6px; border-radius: 3px; background: #2a3a2a; color: #8fd19e; vertical-align: middle; margin-left: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+.own-it-badge { display: inline-block; font-size: 0.7em; font-weight: 700; padding: 1px 6px; border-radius: 3px; background: #2a2a3a; color: #9e9edf; vertical-align: middle; margin-left: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
 .card.deal-selling { opacity: 0.55; }
 .card.deal-selling:hover { opacity: 1; }
 .inline-check { display: flex; align-items: center; gap: 5px; font-size: 0.85em; color: var(--muted); white-space: nowrap; cursor: pointer; }
