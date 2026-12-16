@@ -564,7 +564,7 @@ function renderGoodDeals(items) {
     renderGoodDeals(items);
   };
   if (!deals.length) {
-    goodDealsEl.innerHTML = '<p class="empty">No deals right now — nothing in your watchlist is currently cheaper on TheTCGMarketplace than GOG Cash.</p>';
+    goodDealsEl.innerHTML = '<p class="empty">No deals right now — nothing in your inventory is currently cheaper on TheTCGMarketplace than GOG Cash.</p>';
     return;
   }
 
@@ -1421,7 +1421,7 @@ function dealOrderCardEl(order) {
         );
         if (matches.length > 0) {
           const totalQty = matches.reduce((n, item) => n + (item.quantity || 0), 0);
-          crosscheck.textContent = `You have ${totalQty} × ${printingLabel} ${order.name} in your watchlist — check those too.`;
+          crosscheck.textContent = `You have ${totalQty} × ${printingLabel} ${order.name} in your inventory — check those too.`;
           crosscheck.hidden = false;
         } else {
           crosscheck.hidden = true;

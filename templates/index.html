@@ -23,7 +23,7 @@
       <button type="button" class="tab" data-panel="auctions-panel" aria-expanded="false">Auctions</button>
       <button type="button" class="tab" data-panel="deal-orders-panel" aria-expanded="false">Deal orders <span id="deal-orders-badge" class="badge" hidden></span></button>
       <button type="button" class="tab" data-panel="analytics-panel" aria-expanded="false">Analytics</button>
-      <button type="button" class="tab" data-panel="watchlist-panel" aria-expanded="false">Watchlist</button>
+      <button type="button" class="tab" data-panel="watchlist-panel" aria-expanded="false">Inventory</button>
     </nav>
   </header>
 
@@ -70,7 +70,7 @@
       <div class="panel-header">
         <div>
           <h2>Good Deals</h2>
-          <p class="section-sub">Watchlist cards cheaper on TheTCGMarketplace than GOG Cash would pay you for them</p>
+          <p class="section-sub">Inventory cards cheaper on TheTCGMarketplace than GOG Cash would pay you for them</p>
         </div>
       </div>
       <div id="good-deals" class="card-grid"></div>
@@ -211,7 +211,7 @@
       </section>
 
       <section class="analytics-section">
-        <h3 class="pipeline-heading">Watchlist portfolio</h3>
+        <h3 class="pipeline-heading">Inventory portfolio</h3>
         <div id="analytics-portfolio-tiles" class="analytics-tiles" style="margin-bottom:12px" hidden></div>
         <div class="analytics-table-wrap">
           <table class="analytics-table" id="analytics-portfolio-table" hidden>
@@ -219,7 +219,7 @@
             <tbody id="analytics-portfolio-body"></tbody>
           </table>
         </div>
-        <p id="analytics-portfolio-empty" class="empty" hidden>No watchlist items with prices.</p>
+        <p id="analytics-portfolio-empty" class="empty" hidden>No inventory items with prices.</p>
       </section>
 
       <section class="analytics-section">
@@ -249,7 +249,7 @@
     <section class="panel" id="watchlist-panel">
       <div class="panel-header">
         <div>
-          <h2>Watchlist</h2>
+          <h2>Inventory</h2>
           <p id="portfolio-value" class="section-sub"></p>
         </div>
         <div class="panel-actions">
