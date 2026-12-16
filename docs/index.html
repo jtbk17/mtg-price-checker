@@ -1542,6 +1542,10 @@
           failed(err);
         }
       });
+      actionButton(actions, "Delete", () => {
+        delete notSales[drop.id];
+        renderOrders();
+      });
       return el;
     }
 
