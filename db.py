@@ -106,9 +106,20 @@ CREATE TABLE IF NOT EXISTS market_deal_purchases (
     gog_cash REAL,
     status TEXT NOT NULL DEFAULT 'purchased',
     intent TEXT,
+    refused_quantity INTEGER NOT NULL DEFAULT 0,
     purchased_at TEXT DEFAULT CURRENT_TIMESTAMP,
     picked_up_at TEXT,
     sold_at TEXT
+);
+
+-- lot_purchases: bulk buy log at lot level (e.g. "Boxes A-E, $100 total").
+CREATE TABLE IF NOT EXISTS lot_purchases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    purchase_date TEXT NOT NULL,
+    description TEXT NOT NULL,
+    total_cost REAL NOT NULL,
+    notes TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 """
 
@@ -234,6 +245,8 @@ def init_db():
         deal_columns = {row["name"] for row in conn.execute("PRAGMA table_info(market_deal_purchases)")}
         if "intent" not in deal_columns:
             conn.execute("ALTER TABLE market_deal_purchases ADD COLUMN intent TEXT")
+        if "refused_quantity" not in deal_columns:
+            conn.execute("ALTER TABLE market_deal_purchases ADD COLUMN refused_quantity INTEGER NOT NULL DEFAULT 0")
 
         conn.commit()
     finally:
@@ -747,6 +760,21 @@ def update_market_deal_purchase_status(purchase_id, status):
         conn.close()
 
 
+def mark_market_deal_sold(purchase_id, refused_quantity=0):
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE market_deal_purchases SET status = 'sold', sold_at = CURRENT_TIMESTAMP, "
+            "refused_quantity = ? WHERE id = ?",
+            (max(0, int(refused_quantity)), purchase_id),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM market_deal_purchases WHERE id = ?", (purchase_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
 def update_market_deal_purchase_intent(purchase_id, intent):
     """Set intent to 'sell_gog', 'hold', or None to clear."""
     conn = get_connection()
@@ -766,6 +794,39 @@ def delete_market_deal_purchase(purchase_id):
     conn = get_connection()
     try:
         conn.execute("DELETE FROM market_deal_purchases WHERE id = ?", (purchase_id,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def add_lot_purchase(data):
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "INSERT INTO lot_purchases (purchase_date, description, total_cost, notes) "
+            "VALUES (:purchase_date, :description, :total_cost, :notes)",
+            data,
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM lot_purchases WHERE id = ?", (cur.lastrowid,)).fetchone()
+        return dict(row)
+    finally:
+        conn.close()
+
+
+def list_lot_purchases():
+    conn = get_connection()
+    try:
+        rows = conn.execute("SELECT * FROM lot_purchases ORDER BY purchase_date DESC, created_at DESC").fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def delete_lot_purchase(lot_id):
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM lot_purchases WHERE id = ?", (lot_id,))
         conn.commit()
     finally:
         conn.close()

@@ -145,6 +145,22 @@
       </div>
 
       <p id="deal-orders-empty" class="empty" hidden>No active deal orders. Use the "Track purchase" button on a market deal to log one.</p>
+
+      <div class="lot-purchases-section">
+        <h3 class="pipeline-heading">Bulk / lot purchases</h3>
+        <form id="lot-purchase-form" class="lot-purchase-form">
+          <input type="date" id="lot-purchase-date" required>
+          <input type="text" id="lot-purchase-desc" placeholder="Description (e.g. Boxes A–E at GP)" required>
+          <input type="number" id="lot-purchase-cost" placeholder="Total cost ($)" min="0" step="0.01" required>
+          <input type="text" id="lot-purchase-notes" placeholder="Notes (optional)">
+          <button type="submit">Add</button>
+        </form>
+        <table id="lot-purchases-table" class="lot-table" hidden>
+          <thead><tr><th>Date</th><th>Description</th><th>Cost</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="lot-purchases-body"></tbody>
+        </table>
+        <p id="lot-purchases-empty" class="empty" style="font-size:0.85em">No lot purchases recorded yet.</p>
+      </div>
     </section>
 
     <section class="panel" id="watchlist-panel">

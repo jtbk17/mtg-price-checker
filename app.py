@@ -426,7 +426,13 @@ def api_market_deal_orders_sold(purchase_id):
         return jsonify({"error": "Not found"}), 404
     if item["status"] != "picked_up":
         return jsonify({"error": f"Order is {item['status']}, not picked_up"}), 400
-    updated = _db_sync(lambda: db.update_market_deal_purchase_status(purchase_id, "sold"))
+    payload = request.get_json(force=True) or {}
+    try:
+        refused = max(0, int(payload.get("refused_quantity") or 0))
+    except (TypeError, ValueError):
+        refused = 0
+    refused = min(refused, item["quantity"])
+    updated = _db_sync(lambda: db.mark_market_deal_sold(purchase_id, refused_quantity=refused))
     return jsonify(updated)
 
 
@@ -447,6 +453,38 @@ def api_market_deal_orders_delete(purchase_id):
     item = db.get_market_deal_purchase(purchase_id)
     if item:
         _db_sync(lambda: db.delete_market_deal_purchase(purchase_id))
+    return "", 204
+
+
+@app.route("/api/lot-purchases", methods=["GET"])
+def api_lot_purchases_list():
+    return jsonify(db.list_lot_purchases())
+
+
+@app.route("/api/lot-purchases", methods=["POST"])
+def api_lot_purchases_create():
+    payload = request.get_json(force=True)
+    if not payload.get("description"):
+        return jsonify({"error": "Missing field: description"}), 400
+    if not payload.get("purchase_date"):
+        return jsonify({"error": "Missing field: purchase_date"}), 400
+    try:
+        total_cost = float(payload["total_cost"])
+    except (TypeError, ValueError, KeyError):
+        return jsonify({"error": "total_cost must be a number"}), 400
+    data = {
+        "purchase_date": payload["purchase_date"],
+        "description": payload["description"],
+        "total_cost": total_cost,
+        "notes": payload.get("notes") or None,
+    }
+    item = _db_sync(lambda: db.add_lot_purchase(data))
+    return jsonify(item), 201
+
+
+@app.route("/api/lot-purchases/<int:lot_id>", methods=["DELETE"])
+def api_lot_purchases_delete(lot_id):
+    _db_sync(lambda: db.delete_lot_purchase(lot_id))
     return "", 204
 
 

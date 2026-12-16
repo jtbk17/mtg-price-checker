@@ -450,3 +450,21 @@ dialog::backdrop {
   margin-top: 2px;
 }
 .track-purchase-form .form-actions button { flex: 1; }
+
+.sold-refused-form { margin: 6px 0; padding: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; }
+.sold-refused-form label { font-size: 0.82em; color: var(--muted); display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; }
+.sold-refused-form .actions { display: flex; gap: 6px; }
+.sold-refused-form .actions button { flex: 1; font-size: 0.85em; }
+.refused-note { font-size: 0.8em; color: #e8a87c; margin: 4px 0 0; }
+
+.lot-purchases-section { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; }
+.lot-purchase-form { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+.lot-purchase-form input { flex: 1; min-width: 120px; font-size: 0.85em; }
+.lot-purchase-form button { white-space: nowrap; }
+.lot-table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+.lot-table th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.lot-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.lot-table tr:last-child td { border-bottom: none; }
+.lot-table .cost { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.lot-table .del-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 2px 6px; font-size: 1em; }
+.lot-table .del-btn:hover { color: #e57373; }

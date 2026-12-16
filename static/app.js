@@ -1260,6 +1260,10 @@ const dealOrdersAwaitingList = document.getElementById("deal-orders-awaiting-lis
 const dealOrdersReadySection = document.getElementById("deal-orders-ready");
 const dealOrdersReadyList = document.getElementById("deal-orders-ready-list");
 const dealOrdersEmpty = document.getElementById("deal-orders-empty");
+const lotPurchaseForm = document.getElementById("lot-purchase-form");
+const lotPurchasesTable = document.getElementById("lot-purchases-table");
+const lotPurchasesBody = document.getElementById("lot-purchases-body");
+const lotPurchasesEmpty = document.getElementById("lot-purchases-empty");
 
 // Track purchase dialog
 const trackPurchaseDialog = document.getElementById("track-purchase-dialog");
@@ -1403,15 +1407,49 @@ function dealOrderCardEl(order) {
     const soldBtn = document.createElement("button");
     soldBtn.type = "button";
     soldBtn.textContent = "Confirm sold to GOG";
-    soldBtn.addEventListener("click", async () => {
-      soldBtn.disabled = true;
-      try {
-        await fetchJSON(`/api/market-deal-orders/${order.id}/sold`, { method: "POST" });
-        loadDealOrders();
-      } catch (err) {
-        soldBtn.disabled = false;
-        alert(err.message || "Failed to update.");
-      }
+    soldBtn.addEventListener("click", () => {
+      soldBtn.hidden = true;
+      const form = document.createElement("div");
+      form.className = "sold-refused-form";
+      form.innerHTML = `
+        <label>How many did GOG refuse? (0 if all accepted)
+          <input type="number" class="refused-input" min="0" max="${order.quantity}" step="1" value="0">
+        </label>
+        <div class="actions">
+          <button type="button" class="confirm-sold-btn">Confirm</button>
+          <button type="button" class="cancel-sold-btn secondary">Cancel</button>
+        </div>
+        <p class="refused-note" hidden></p>
+      `;
+      form.querySelector(".cancel-sold-btn").addEventListener("click", () => {
+        form.remove();
+        soldBtn.hidden = false;
+      });
+      form.querySelector(".confirm-sold-btn").addEventListener("click", async () => {
+        const refused = Math.min(parseInt(form.querySelector(".refused-input").value) || 0, order.quantity);
+        form.querySelector(".confirm-sold-btn").disabled = true;
+        try {
+          await fetchJSON(`/api/market-deal-orders/${order.id}/sold`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ refused_quantity: refused }),
+          });
+          if (refused > 0) {
+            const note = form.querySelector(".refused-note");
+            note.textContent = `${refused} card${refused > 1 ? "s" : ""} refused — remember to add to inventory.`;
+            note.hidden = false;
+            form.querySelector(".confirm-sold-btn").remove();
+            form.querySelector(".cancel-sold-btn").remove();
+            setTimeout(() => loadDealOrders(), 3000);
+          } else {
+            loadDealOrders();
+          }
+        } catch (err) {
+          form.querySelector(".confirm-sold-btn").disabled = false;
+          alert(err.message || "Failed to update.");
+        }
+      });
+      actions.insertBefore(form, actions.firstChild);
     });
     actions.appendChild(soldBtn);
   }
@@ -1463,3 +1501,61 @@ async function loadDealOrders() {
 
 // Load on startup so the badge shows immediately.
 loadDealOrders();
+
+async function loadLotPurchases() {
+  try {
+    const lots = await fetchJSON("/api/lot-purchases");
+    lotPurchasesEmpty.hidden = lots.length > 0;
+    lotPurchasesTable.hidden = lots.length === 0;
+    lotPurchasesBody.innerHTML = "";
+    lots.forEach((lot) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(lot.purchase_date)}</td>
+        <td>${escapeHtml(lot.description)}</td>
+        <td class="cost">${formatPrice(lot.total_cost)}</td>
+        <td>${escapeHtml(lot.notes || "")}</td>
+        <td><button class="del-btn" title="Delete" data-id="${lot.id}">✕</button></td>
+      `;
+      tr.querySelector(".del-btn").addEventListener("click", async () => {
+        if (!confirm(`Delete "${lot.description}"?`)) return;
+        await fetch(`/api/lot-purchases/${lot.id}`, { method: "DELETE" });
+        loadLotPurchases();
+      });
+      lotPurchasesBody.appendChild(tr);
+    });
+  } catch (err) {
+    lotPurchasesEmpty.textContent = `Couldn't load lot purchases: ${escapeHtml(err.message)}`;
+    lotPurchasesEmpty.hidden = false;
+  }
+}
+
+lotPurchaseForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = lotPurchaseForm.querySelector("button[type=submit]");
+  btn.disabled = true;
+  try {
+    await fetchJSON("/api/lot-purchases", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        purchase_date: document.getElementById("lot-purchase-date").value,
+        description: document.getElementById("lot-purchase-desc").value,
+        total_cost: parseFloat(document.getElementById("lot-purchase-cost").value),
+        notes: document.getElementById("lot-purchase-notes").value || null,
+      }),
+    });
+    lotPurchaseForm.reset();
+    loadLotPurchases();
+  } catch (err) {
+    alert(err.message || "Failed to add lot purchase.");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// Set lot purchase date input default to today.
+const lotDateInput = document.getElementById("lot-purchase-date");
+if (lotDateInput) lotDateInput.valueAsDate = new Date();
+
+loadLotPurchases();
