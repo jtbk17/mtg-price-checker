@@ -786,6 +786,20 @@ def mark_market_deal_sold(purchase_id, refused_quantity=0):
         conn.close()
 
 
+def update_market_deal_purchase_finish(purchase_id, finish):
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE market_deal_purchases SET finish = ? WHERE id = ?",
+            (finish, purchase_id),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM market_deal_purchases WHERE id = ?", (purchase_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
 def update_market_deal_purchase_intent(purchase_id, intent):
     """Set intent to 'sell_gog', 'hold', or None to clear."""
     conn = get_connection()

@@ -1373,7 +1373,11 @@ function dealOrderCardEl(order) {
     ${order.image_url ? `<img class="card-image" src="${escapeHtml(order.image_url)}" alt="${escapeHtml(order.name || "")}" loading="lazy">` : ""}
     <div class="name">${escapeHtml(order.name)}</div>
     <div class="meta">${escapeHtml(order.set_name || "")}${order.collector_number ? ` #${escapeHtml(order.collector_number)}` : ""}</div>
-    <div class="meta">${finishHtml(order.finish)}${order.lang && order.lang !== "en" ? ` · ${escapeHtml(order.lang.toUpperCase())}` : ""}${order.quantity > 1 ? ` · ×${order.quantity}` : ""}</div>
+    <div class="meta finish-line">${finishHtml(order.finish)}${order.lang && order.lang !== "en" ? ` · ${escapeHtml(order.lang.toUpperCase())}` : ""}${order.quantity > 1 ? ` · ×${order.quantity}` : ""} <button type="button" class="finish-edit-btn" title="Wrong finish? Toggle it">✎</button></div>
+    <div class="finish-picker" hidden>
+      ${["nonfoil","foil","etched"].map((f) => `<button type="button" class="finish-opt${order.finish === f ? " active" : ""}" data-finish="${f}">${FINISH_LABELS[f] || f}</button>`).join("")}
+      <p class="finish-crosscheck" hidden></p>
+    </div>
     ${order.purchase_price != null ? `<div class="meta tcg-marketplace">Paid: ${formatPrice(order.purchase_price)}${order.quantity > 1 ? ` × ${order.quantity} = ${formatPrice(order.purchase_price * order.quantity)}` : ""}</div>` : ""}
     ${order.gog_cash != null ? `<div class="meta gog-price">GOG Cash: ${formatPrice(order.gog_cash)}${order.quantity > 1 ? ` × ${order.quantity} = ${formatPrice(order.gog_cash * order.quantity)}` : ""}</div>` : ""}
     ${profit != null ? `<div class="price">+${formatPrice(profit)} profit</div>` : ""}
@@ -1382,6 +1386,52 @@ function dealOrderCardEl(order) {
   `;
 
   const actions = el.querySelector(`#deal-order-actions-${order.id}`);
+  const finishPicker = el.querySelector(".finish-picker");
+  const finishLine = el.querySelector(".finish-line");
+  const crosscheck = el.querySelector(".finish-crosscheck");
+
+  el.querySelector(".finish-edit-btn").addEventListener("click", () => {
+    finishPicker.hidden = !finishPicker.hidden;
+  });
+
+  finishPicker.querySelectorAll(".finish-opt").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const newFinish = btn.dataset.finish;
+      if (newFinish === order.finish) { finishPicker.hidden = true; return; }
+      btn.disabled = true;
+      try {
+        const updated = await fetchJSON(`/api/market-deal-orders/${order.id}/finish`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ finish: newFinish }),
+        });
+        order.finish = updated.finish;
+        finishLine.innerHTML = `${finishHtml(updated.finish)}${order.lang && order.lang !== "en" ? ` · ${escapeHtml(order.lang.toUpperCase())}` : ""}${order.quantity > 1 ? ` · ×${order.quantity}` : ""} <button type="button" class="finish-edit-btn" title="Wrong finish? Toggle it">✎</button>`;
+        finishLine.querySelector(".finish-edit-btn").addEventListener("click", () => { finishPicker.hidden = !finishPicker.hidden; });
+        finishPicker.querySelectorAll(".finish-opt").forEach((b) => b.classList.toggle("active", b.dataset.finish === updated.finish));
+        finishPicker.hidden = true;
+
+        // Check watchlist for other copies of this card with the corrected finish.
+        const printingLabel = FINISH_LABELS[updated.finish] || updated.finish;
+        const watchlist = await fetchJSON("/api/watchlist").catch(() => []);
+        const matches = watchlist.filter((item) =>
+          (item.name || "").toLowerCase() === (order.name || "").toLowerCase() &&
+          (item.printing || "") === printingLabel &&
+          (item.quantity || 0) > 0
+        );
+        if (matches.length > 0) {
+          const totalQty = matches.reduce((n, item) => n + (item.quantity || 0), 0);
+          crosscheck.textContent = `You have ${totalQty} × ${printingLabel} ${order.name} in your watchlist — check those too.`;
+          crosscheck.hidden = false;
+        } else {
+          crosscheck.hidden = true;
+        }
+      } catch (err) {
+        alert(err.message || "Failed to update finish.");
+        btn.disabled = false;
+      }
+    });
+  });
 
   if (order.status === "picked_up") {
     const intentToggle = document.createElement("div");

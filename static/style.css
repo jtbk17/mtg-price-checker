@@ -457,6 +457,13 @@ dialog::backdrop {
 .sold-refused-form .actions button { flex: 1; font-size: 0.85em; }
 .refused-note { font-size: 0.8em; color: #e8a87c; margin: 4px 0 0; }
 
+.finish-edit-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 0 3px; font-size: 0.9em; vertical-align: middle; }
+.finish-edit-btn:hover { color: var(--text); }
+.finish-picker { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 6px; align-items: center; }
+.finish-picker .finish-opt { font-size: 0.78em; padding: 3px 8px; }
+.finish-picker .finish-opt.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.finish-crosscheck { font-size: 0.8em; color: #e8a87c; margin: 2px 0 0; width: 100%; }
+
 .selling-badge { display: inline-block; font-size: 0.7em; font-weight: 700; padding: 1px 6px; border-radius: 3px; background: #2a3a2a; color: #8fd19e; vertical-align: middle; margin-left: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
 .card.deal-selling { opacity: 0.55; }
 .card.deal-selling:hover { opacity: 1; }

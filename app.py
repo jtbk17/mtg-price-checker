@@ -436,6 +436,18 @@ def api_market_deal_orders_sold(purchase_id):
     return jsonify(updated)
 
 
+@app.route("/api/market-deal-orders/<int:purchase_id>/finish", methods=["POST"])
+def api_market_deal_orders_finish(purchase_id):
+    item = db.get_market_deal_purchase(purchase_id)
+    if not item:
+        return jsonify({"error": "Not found"}), 404
+    finish = request.json.get("finish")
+    if finish not in ("nonfoil", "foil", "etched"):
+        return jsonify({"error": "finish must be 'nonfoil', 'foil', or 'etched'"}), 400
+    updated = _db_sync(lambda: db.update_market_deal_purchase_finish(purchase_id, finish))
+    return jsonify(updated)
+
+
 @app.route("/api/market-deal-orders/<int:purchase_id>/intent", methods=["POST"])
 def api_market_deal_orders_intent(purchase_id):
     item = db.get_market_deal_purchase(purchase_id)
