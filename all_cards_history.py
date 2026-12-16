@@ -399,12 +399,12 @@ def compute_movers(db_path, top_n=15):
         gainers = sorted(
             (m for m in movers if m["pct_change"] > 0
              and m["price_now"] - m["price_before"] >= MIN_MOVER_ABS_CHANGE),
-            key=lambda m: m["pct_change"], reverse=True,
+            key=lambda m: m["price_now"] - m["price_before"], reverse=True,
         )[:top_n]
         losers = sorted(
             (m for m in movers if m["pct_change"] < 0
              and m["price_before"] - m["price_now"] >= MIN_MOVER_ABS_CHANGE),
-            key=lambda m: m["pct_change"],
+            key=lambda m: m["price_before"] - m["price_now"], reverse=True,
         )[:top_n]
         return gainers, losers
 
