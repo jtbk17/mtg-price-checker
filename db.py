@@ -581,6 +581,17 @@ def get_recommendation(rec_id):
         conn.close()
 
 
+def list_recent_recommendations(limit=50):
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM recommendations ORDER BY sent_at DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
 def get_labeled_recommendations():
     conn = get_connection()
     try:

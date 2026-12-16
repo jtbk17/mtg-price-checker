@@ -463,6 +463,24 @@ dialog::backdrop {
 .inline-check { display: flex; align-items: center; gap: 5px; font-size: 0.85em; color: var(--muted); white-space: nowrap; cursor: pointer; }
 .inline-check input { cursor: pointer; }
 
+.analytics-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.analytics-tile { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.analytics-tile .tile-label { font-size: 0.72em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.analytics-tile .tile-value { font-size: 1.3em; font-weight: 700; color: var(--text); }
+.analytics-tile .tile-value.positive { color: #8fd19e; }
+.analytics-tile .tile-value.negative { color: #e57373; }
+.analytics-tile .tile-value.accent { color: var(--accent); }
+.analytics-section { margin: 20px 0; }
+.analytics-table-wrap { overflow-x: auto; }
+.analytics-table { width: 100%; border-collapse: collapse; font-size: 0.84em; }
+.analytics-table th { text-align: left; color: var(--muted); font-weight: 600; padding: 5px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.analytics-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.analytics-table tfoot td { font-weight: 700; border-top: 2px solid var(--border); border-bottom: none; }
+.analytics-table tr:last-child td { border-bottom: none; }
+.analytics-table .profit { color: #8fd19e; }
+.analytics-table .loss { color: #e57373; }
+.analytics-table .muted { color: var(--muted); font-size: 0.9em; }
+
 .lot-purchases-section { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; }
 .lot-purchase-form { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
 .lot-purchase-form input { flex: 1; min-width: 120px; font-size: 0.85em; }

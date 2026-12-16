@@ -22,6 +22,7 @@
       <button type="button" class="tab" data-panel="market-deals-panel" aria-expanded="false">Market deals</button>
       <button type="button" class="tab" data-panel="auctions-panel" aria-expanded="false">Auctions</button>
       <button type="button" class="tab" data-panel="deal-orders-panel" aria-expanded="false">Deal orders <span id="deal-orders-badge" class="badge" hidden></span></button>
+      <button type="button" class="tab" data-panel="analytics-panel" aria-expanded="false">Analytics</button>
       <button type="button" class="tab" data-panel="watchlist-panel" aria-expanded="false">Watchlist</button>
     </nav>
   </header>
@@ -169,6 +170,80 @@
         </table>
         <p id="lot-purchases-empty" class="empty" style="font-size:0.85em">No lot purchases recorded yet.</p>
       </div>
+    </section>
+
+    <section class="panel" id="analytics-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Analytics</h2>
+          <p class="section-sub">Deal pipeline, profit summary and portfolio overview</p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" id="analytics-refresh" class="secondary">Refresh</button>
+        </div>
+      </div>
+
+      <p id="analytics-loading" class="empty">Loading…</p>
+
+      <div id="analytics-tiles" class="analytics-tiles" hidden></div>
+
+      <section class="analytics-section" id="analytics-gog-run-section" hidden>
+        <h3 class="pipeline-heading">GOG run <span class="meta" id="analytics-gog-run-sub"></span></h3>
+        <div class="analytics-table-wrap">
+          <table class="analytics-table">
+            <thead><tr><th>Card</th><th>Set</th><th>Finish</th><th>Qty</th><th>GOG Cash each</th><th>Total payout</th></tr></thead>
+            <tbody id="analytics-gog-run-body"></tbody>
+            <tfoot id="analytics-gog-run-foot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="analytics-section">
+        <h3 class="pipeline-heading">Sold deals history</h3>
+        <div class="analytics-table-wrap">
+          <table class="analytics-table" id="analytics-sold-table" hidden>
+            <thead><tr><th>Date</th><th>Card</th><th>Set</th><th>Finish</th><th>Qty</th><th>Paid</th><th>GOG Cash</th><th>Profit</th><th>Refused</th></tr></thead>
+            <tbody id="analytics-sold-body"></tbody>
+            <tfoot id="analytics-sold-foot"></tfoot>
+          </table>
+        </div>
+        <p id="analytics-sold-empty" class="empty" hidden>No sold deals yet.</p>
+      </section>
+
+      <section class="analytics-section">
+        <h3 class="pipeline-heading">Watchlist portfolio</h3>
+        <div id="analytics-portfolio-tiles" class="analytics-tiles" style="margin-bottom:12px" hidden></div>
+        <div class="analytics-table-wrap">
+          <table class="analytics-table" id="analytics-portfolio-table" hidden>
+            <thead><tr><th>Card</th><th>Printing</th><th>Qty</th><th>Cost basis</th><th>Market value</th><th>Unrealized</th></tr></thead>
+            <tbody id="analytics-portfolio-body"></tbody>
+          </table>
+        </div>
+        <p id="analytics-portfolio-empty" class="empty" hidden>No watchlist items with prices.</p>
+      </section>
+
+      <section class="analytics-section">
+        <h3 class="pipeline-heading">Recent price alerts</h3>
+        <div class="analytics-table-wrap">
+          <table class="analytics-table" id="analytics-alerts-table" hidden>
+            <thead><tr><th>Sent</th><th>Card</th><th>Set</th><th>Before</th><th>After</th><th>Change</th><th>Feedback</th></tr></thead>
+            <tbody id="analytics-alerts-body"></tbody>
+          </table>
+        </div>
+        <p id="analytics-alerts-empty" class="empty" hidden>No price alerts sent yet.</p>
+      </section>
+
+      <section class="analytics-section">
+        <h3 class="pipeline-heading">Bulk / lot purchases</h3>
+        <div id="analytics-lots-tiles" class="analytics-tiles" style="margin-bottom:12px" hidden></div>
+        <div class="analytics-table-wrap">
+          <table class="analytics-table" id="analytics-lots-table" hidden>
+            <thead><tr><th>Date</th><th>Description</th><th>Cost</th><th>Notes</th></tr></thead>
+            <tbody id="analytics-lots-body"></tbody>
+          </table>
+        </div>
+        <p id="analytics-lots-empty" class="empty" hidden>No lot purchases recorded yet.</p>
+      </section>
     </section>
 
     <section class="panel" id="watchlist-panel">

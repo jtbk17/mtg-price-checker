@@ -1274,6 +1274,8 @@ function openSection(panelId) {
   if (panelId === "sell-plan-panel") loadSellPlan();
   // Reload deal orders every time that panel is opened.
   if (panelId === "deal-orders-panel") loadDealOrders();
+  // Analytics loaded on first open, re-fetched on subsequent opens.
+  if (panelId === "analytics-panel") loadAnalytics();
 }
 
 sectionTabs.forEach((tab) =>
@@ -1592,3 +1594,252 @@ const lotDateInput = document.getElementById("lot-purchase-date");
 if (lotDateInput) lotDateInput.valueAsDate = new Date();
 
 loadLotPurchases();
+
+// ---- Analytics tab ----
+let analyticsLoaded = false;
+const analyticsLoadingEl = document.getElementById("analytics-loading");
+const analyticsTilesEl = document.getElementById("analytics-tiles");
+const analyticsRefreshBtn = document.getElementById("analytics-refresh");
+
+function makeTile(label, value, cls = "") {
+  const d = document.createElement("div");
+  d.className = "analytics-tile";
+  d.innerHTML = `<div class="tile-label">${escapeHtml(label)}</div><div class="tile-value ${cls}">${value}</div>`;
+  return d;
+}
+
+function renderAnalyticsTiles(orders, lots, watchlist) {
+  const sold = orders.filter((o) => o.status === "sold");
+  const now = new Date();
+  const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const soldThisMonth = sold.filter((o) => (o.sold_at || "").startsWith(thisMonth));
+
+  const profit = (o) =>
+    o.gog_cash != null && o.purchase_price != null
+      ? (o.gog_cash - o.purchase_price) * o.quantity
+      : 0;
+
+  const totalProfit = sold.reduce((n, o) => n + profit(o), 0);
+  const monthProfit = soldThisMonth.reduce((n, o) => n + profit(o), 0);
+
+  const awaiting = orders.filter((o) => o.status === "purchased").length;
+  const ready = orders.filter((o) => o.status === "picked_up").length;
+  const gogRun = orders.filter((o) => o.status === "picked_up" && o.intent === "sell_gog");
+  const gogPayout = gogRun.reduce((n, o) => n + (o.gog_cash || 0) * o.quantity, 0);
+
+  const portfolioValue = watchlist.reduce((n, item) => n + (item.latest_price || 0) * (item.quantity || 1), 0);
+  const costBasis = watchlist.reduce((n, item) =>
+    item.purchase_price != null ? n + item.purchase_price * (item.quantity || 1) : n, 0);
+  const lotSpend = lots.reduce((n, l) => n + (l.total_cost || 0), 0);
+
+  analyticsTilesEl.innerHTML = "";
+  const profitClass = totalProfit >= 0 ? "positive" : "negative";
+  const monthClass = monthProfit >= 0 ? "positive" : "negative";
+  [
+    ["All-time profit", formatPrice(totalProfit), profitClass],
+    ["This month", formatPrice(monthProfit), monthClass],
+    ["Deals sold", sold.length.toString(), "accent"],
+    ["Awaiting pickup", awaiting.toString(), awaiting > 0 ? "accent" : ""],
+    ["Ready for GOG", ready.toString(), ready > 0 ? "accent" : ""],
+    ["GOG run payout", gogPayout > 0 ? formatPrice(gogPayout) : "—", gogPayout > 0 ? "positive" : ""],
+    ["Portfolio value", formatPrice(portfolioValue), "accent"],
+    ["Cost basis", formatPrice(costBasis), ""],
+    ["Lot spend", lotSpend > 0 ? formatPrice(lotSpend) : "—", ""],
+  ].forEach(([label, value, cls]) => analyticsTilesEl.appendChild(makeTile(label, value, cls)));
+  analyticsTilesEl.hidden = false;
+}
+
+function renderGogRun(orders) {
+  const section = document.getElementById("analytics-gog-run-section");
+  const body = document.getElementById("analytics-gog-run-body");
+  const foot = document.getElementById("analytics-gog-run-foot");
+  const sub = document.getElementById("analytics-gog-run-sub");
+  const gogRun = orders.filter((o) => o.status === "picked_up" && o.intent === "sell_gog");
+  section.hidden = gogRun.length === 0;
+  if (!gogRun.length) return;
+  body.innerHTML = "";
+  let totalQty = 0, totalPayout = 0;
+  gogRun.forEach((o) => {
+    const payout = (o.gog_cash || 0) * o.quantity;
+    totalQty += o.quantity;
+    totalPayout += payout;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(o.name)}</td>
+      <td class="muted">${escapeHtml(o.set_name || "")}</td>
+      <td>${finishHtml(o.finish)}</td>
+      <td>${o.quantity}</td>
+      <td>${formatPrice(o.gog_cash)}</td>
+      <td class="profit">${formatPrice(payout)}</td>
+    `;
+    body.appendChild(tr);
+  });
+  foot.innerHTML = `<tr><td colspan="3"><strong>Total</strong></td><td>${totalQty}</td><td></td><td class="profit">${formatPrice(totalPayout)}</td></tr>`;
+  sub.textContent = `· ${gogRun.length} card${gogRun.length !== 1 ? "s" : ""}, ${formatPrice(totalPayout)} expected`;
+}
+
+function renderSoldHistory(orders) {
+  const sold = orders.filter((o) => o.status === "sold").sort((a, b) => (b.sold_at || "").localeCompare(a.sold_at || ""));
+  const table = document.getElementById("analytics-sold-table");
+  const body = document.getElementById("analytics-sold-body");
+  const foot = document.getElementById("analytics-sold-foot");
+  const empty = document.getElementById("analytics-sold-empty");
+  empty.hidden = sold.length > 0;
+  table.hidden = sold.length === 0;
+  if (!sold.length) return;
+  body.innerHTML = "";
+  let totPaid = 0, totGog = 0, totProfit = 0;
+  sold.forEach((o) => {
+    const paid = o.purchase_price != null ? o.purchase_price * o.quantity : null;
+    const gog = o.gog_cash != null ? o.gog_cash * o.quantity : null;
+    const prof = paid != null && gog != null ? gog - paid : null;
+    if (paid != null) totPaid += paid;
+    if (gog != null) totGog += gog;
+    if (prof != null) totProfit += prof;
+    const profClass = prof == null ? "" : prof >= 0 ? "profit" : "loss";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="muted">${o.sold_at ? new Date(o.sold_at).toLocaleDateString() : "—"}</td>
+      <td>${escapeHtml(o.name)}</td>
+      <td class="muted">${escapeHtml(o.set_name || "")}</td>
+      <td>${finishHtml(o.finish)}</td>
+      <td>${o.quantity}</td>
+      <td>${paid != null ? formatPrice(paid) : "—"}</td>
+      <td>${gog != null ? formatPrice(gog) : "—"}</td>
+      <td class="${profClass}">${prof != null ? formatPrice(prof) : "—"}</td>
+      <td>${o.refused_quantity > 0 ? `<span class="loss">${o.refused_quantity} refused</span>` : '<span class="muted">—</span>'}</td>
+    `;
+    body.appendChild(tr);
+  });
+  foot.innerHTML = `<tr>
+    <td colspan="5"><strong>Total (${sold.length} deals)</strong></td>
+    <td>${formatPrice(totPaid)}</td>
+    <td>${formatPrice(totGog)}</td>
+    <td class="${totProfit >= 0 ? "profit" : "loss"}">${formatPrice(totProfit)}</td>
+    <td></td>
+  </tr>`;
+}
+
+function renderPortfolio(watchlist) {
+  const tiles = document.getElementById("analytics-portfolio-tiles");
+  const table = document.getElementById("analytics-portfolio-table");
+  const body = document.getElementById("analytics-portfolio-body");
+  const empty = document.getElementById("analytics-portfolio-empty");
+
+  const withValue = watchlist.filter((item) => item.latest_price != null);
+  empty.hidden = withValue.length > 0;
+  tiles.hidden = withValue.length === 0;
+  table.hidden = withValue.length === 0;
+  if (!withValue.length) return;
+
+  const totalValue = withValue.reduce((n, item) => n + item.latest_price * (item.quantity || 1), 0);
+  const totalCost = watchlist.reduce((n, item) =>
+    item.purchase_price != null ? n + item.purchase_price * (item.quantity || 1) : n, 0);
+  const unrealized = totalValue - totalCost;
+
+  tiles.innerHTML = "";
+  [
+    ["Tracked cards", watchlist.length.toString(), "accent"],
+    ["Market value", formatPrice(totalValue), "accent"],
+    ["Cost basis", formatPrice(totalCost), ""],
+    ["Unrealized P&L", formatPrice(unrealized), unrealized >= 0 ? "positive" : "negative"],
+  ].forEach(([label, value, cls]) => tiles.appendChild(makeTile(label, value, cls)));
+
+  const sorted = [...withValue].sort((a, b) =>
+    (b.latest_price * (b.quantity || 1)) - (a.latest_price * (a.quantity || 1))
+  ).slice(0, 20);
+  body.innerHTML = "";
+  sorted.forEach((item) => {
+    const val = item.latest_price * (item.quantity || 1);
+    const cost = item.purchase_price != null ? item.purchase_price * (item.quantity || 1) : null;
+    const unr = cost != null ? val - cost : null;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(item.name || "")}</td>
+      <td>${escapeHtml(item.printing || "")}</td>
+      <td>${item.quantity || 1}</td>
+      <td>${cost != null ? formatPrice(cost) : '<span class="muted">—</span>'}</td>
+      <td class="accent">${formatPrice(val)}</td>
+      <td class="${unr == null ? "muted" : unr >= 0 ? "profit" : "loss"}">${unr != null ? formatPrice(unr) : "—"}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function renderPriceAlerts(alerts) {
+  const table = document.getElementById("analytics-alerts-table");
+  const body = document.getElementById("analytics-alerts-body");
+  const empty = document.getElementById("analytics-alerts-empty");
+  empty.hidden = alerts.length > 0;
+  table.hidden = alerts.length === 0;
+  if (!alerts.length) return;
+  body.innerHTML = "";
+  alerts.forEach((r) => {
+    const pct = r.pct_change != null ? (r.pct_change > 0 ? "+" : "") + r.pct_change.toFixed(1) + "%" : "—";
+    const pctClass = r.pct_change == null ? "muted" : r.pct_change >= 0 ? "profit" : "loss";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="muted">${r.sent_at ? new Date(r.sent_at).toLocaleDateString() : "—"}</td>
+      <td>${escapeHtml(r.card_name || "")}</td>
+      <td class="muted">${escapeHtml(r.set_name || "")}</td>
+      <td>${formatPrice(r.price_before)}</td>
+      <td>${formatPrice(r.price_now)}</td>
+      <td class="${pctClass}">${pct}</td>
+      <td class="muted">${escapeHtml(r.feedback || "—")}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function renderLotsSummary(lots) {
+  const tiles = document.getElementById("analytics-lots-tiles");
+  const table = document.getElementById("analytics-lots-table");
+  const body = document.getElementById("analytics-lots-body");
+  const empty = document.getElementById("analytics-lots-empty");
+  empty.hidden = lots.length > 0;
+  tiles.hidden = lots.length === 0;
+  table.hidden = lots.length === 0;
+  if (!lots.length) return;
+  const totalSpend = lots.reduce((n, l) => n + (l.total_cost || 0), 0);
+  tiles.innerHTML = "";
+  [
+    ["Lots recorded", lots.length.toString(), "accent"],
+    ["Total spent", formatPrice(totalSpend), ""],
+  ].forEach(([label, value, cls]) => tiles.appendChild(makeTile(label, value, cls)));
+  body.innerHTML = "";
+  lots.forEach((l) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="muted">${escapeHtml(l.purchase_date)}</td>
+      <td>${escapeHtml(l.description)}</td>
+      <td>${formatPrice(l.total_cost)}</td>
+      <td class="muted">${escapeHtml(l.notes || "")}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+async function loadAnalytics() {
+  analyticsLoadingEl.hidden = false;
+  analyticsTilesEl.hidden = true;
+  try {
+    const [orders, lots, watchlist, alerts] = await Promise.all([
+      fetchJSON("/api/market-deal-orders?include_sold=true"),
+      fetchJSON("/api/lot-purchases"),
+      fetchJSON("/api/watchlist"),
+      fetchJSON("/api/recommendations").catch(() => []),
+    ]);
+    analyticsLoadingEl.hidden = true;
+    analyticsLoaded = true;
+    renderAnalyticsTiles(orders, lots, watchlist);
+    renderGogRun(orders);
+    renderSoldHistory(orders);
+    renderPortfolio(watchlist);
+    renderPriceAlerts(alerts);
+    renderLotsSummary(lots);
+  } catch (err) {
+    analyticsLoadingEl.textContent = `Couldn't load analytics: ${escapeHtml(err.message)}`;
+  }
+}
+
+analyticsRefreshBtn.addEventListener("click", loadAnalytics);

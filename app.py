@@ -488,6 +488,12 @@ def api_lot_purchases_delete(lot_id):
     return "", 204
 
 
+@app.route("/api/recommendations")
+def api_recommendations():
+    limit = min(int(request.args.get("limit", 50)), 200)
+    return jsonify(db.list_recent_recommendations(limit))
+
+
 @app.route("/api/refresh", methods=["POST"])
 def api_refresh():
     alerts = refresh_watchlist_prices()
