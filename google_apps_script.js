@@ -122,6 +122,13 @@ const SLOT_PATTERN = /^B(\d{2})-(\d{2})$/;
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Only reads, so they skip the lock real changes need (and the fresh list).
 const READ_ONLY = ["locations", "intakeStatus", "deckPreview", "deckSwapPreview"];
+// Changes that don't need the fresh order list in their response — they only
+// use their own return values (logged/moved/intake status/deck data), so
+// skipping freshList() saves the full inventory re-read on these calls.
+// The Telegram Worker uses all of these; the dashboard re-fetches the list
+// separately after intake and deck actions.
+const SKIP_FRESH_LIST = ["intake", "undoIntake", "refitBatch", "setBoxSlots",
+  "deckTake", "deckReturn", "deckAdd", "deckUndoAdd", "deckSwap"];
 
 const AWAITING = "Awaiting payment";
 const PAID = "Paid";
@@ -150,7 +157,10 @@ function doPost(e) {
         result = Object.assign({ ok: true }, ACTIONS[req.action](req));
         // Answer every change with the fresh list, saving the dashboard a
         // second round trip (each one costs seconds of start-up).
-        if (req.action !== "list") Object.assign(result, freshList());
+        // Intake and deck actions skip this: they only use their own return
+        // values, and re-reading the full inventory (now 5000+ rows) for
+        // freshList() was making the Cloudflare Worker time out.
+        if (req.action !== "list" && SKIP_FRESH_LIST.indexOf(req.action) < 0) Object.assign(result, freshList());
       } finally {
         lock.releaseLock();
       }

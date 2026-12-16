@@ -985,6 +985,12 @@ const marketDealsMinPct = document.getElementById("market-deals-min-pct");
 const marketDealsSort = document.getElementById("market-deals-sort");
 const MARKET_DEALS_PAGE = 40;
 const FINISH_LABELS = { nonfoil: "Normal", foil: "Foil", etched: "Etched Foil" };
+const finishHtml = (finish) => {
+  const label = FINISH_LABELS[finish] || finish || "";
+  if (finish === "etched") return `<span class="etched-tag">${escapeHtml(label)}</span>`;
+  if (finish === "foil") return `<span class="foil-tag">${escapeHtml(label)}</span>`;
+  return escapeHtml(label);
+};
 // What you buy below, and sell at: GOG Cash, or Card Kingdom's own buylist.
 const MARKET_THRESHOLDS = {
   gog: { multiplier: GOG_CASH_MULTIPLIER, label: "GOG Cash" },
@@ -1029,12 +1035,14 @@ function marketDealCardEl(deal) {
     ${deal.image_url ? `<img class="card-image" src="${escapeHtml(deal.image_url)}" alt="${escapeHtml(deal.name || "")}" loading="lazy">` : ""}
     <div class="name">${escapeHtml(deal.name)}</div>
     <div class="meta">${escapeHtml(deal.set_name || "")} #${escapeHtml(deal.collector_number || "")}</div>
-    <div class="meta">${escapeHtml(FINISH_LABELS[deal.finish] || deal.finish)} · Near Mint${deal.lang && deal.lang !== "en" ? ` · ${escapeHtml(deal.lang.toUpperCase())}` : ""}</div>
+    <div class="meta">${finishHtml(deal.finish)} · Near Mint${deal.lang && deal.lang !== "en" ? ` · ${escapeHtml(deal.lang.toUpperCase())}` : ""}</div>
     <div class="meta tcg-marketplace">TheTCGMarketplace from: ${formatPrice(deal.cheapest_price)}</div>
     <div class="meta gog-price">${label}: ${formatPrice(deal.sell_at)}</div>
     <div class="price">+${formatPrice(deal.margin)} <span class="meta">(+${deal.profit_pct.toFixed(0)}%)</span></div>
     <div class="supply">${copies} cop${copies === 1 ? "y" : "ies"} under ${label} · ${formatPrice(deal.total_profit)} total</div>
+    <div class="actions"><button type="button" class="track-purchase-btn secondary">Track purchase</button></div>
   `;
+  el.querySelector(".track-purchase-btn").addEventListener("click", () => openTrackPurchaseDialog(deal));
   return el;
 }
 
@@ -1154,7 +1162,7 @@ function auctionCardEl(a) {
     ${a.image_url ? `<img class="card-image" src="${escapeHtml(a.image_url)}" alt="${escapeHtml(a.name || "")}" loading="lazy">` : ""}
     <div class="name">${escapeHtml(a.name)}</div>
     <div class="meta">${escapeHtml(a.set_name || "")}${a.collector_number ? ` #${escapeHtml(a.collector_number)}` : ""}</div>
-    <div class="meta">${escapeHtml(FINISH_LABELS[a.finish] || a.finish)} · ${escapeHtml(a.condition || "")}${a.lang && a.lang !== "en" ? ` · ${escapeHtml(a.lang.toUpperCase())}` : ""}${a.graded ? " · Graded" : ""}${a.quantity > 1 ? ` · ×${a.quantity}` : ""}</div>
+    <div class="meta">${finishHtml(a.finish)} · ${escapeHtml(a.condition || "")}${a.lang && a.lang !== "en" ? ` · ${escapeHtml(a.lang.toUpperCase())}` : ""}${a.graded ? " · Graded" : ""}${a.quantity > 1 ? ` · ×${a.quantity}` : ""}</div>
     <div class="${a.is_deal ? "delta up" : "meta"}"><strong>${a.is_deal ? "Deal" : a.gog_cash == null ? "No CK price" : "Not a deal"}</strong> · <span class="ends" data-ends="${escapeHtml(a.ends_at || "")}">${auctionTimeLeft(a.ends_at)}</span></div>
     ${a.next_bid != null ? `<div class="meta">${a.current_bid == null ? "Starting bid" : "Next bid"}: ${formatPrice(a.next_bid)}${vsGog(a.margin)}</div>` : ""}
     ${a.buyout_price != null ? `<div class="meta">Buyout: ${formatPrice(a.buyout_price)}${vsGog(a.buyout_margin)}</div>` : ""}
@@ -1231,6 +1239,8 @@ function openSection(panelId) {
   if (panelId === "auctions-panel") loadAuctions();
   // Re-read our shop's listings every time the Sell plan is opened.
   if (panelId === "sell-plan-panel") loadSellPlan();
+  // Reload deal orders every time that panel is opened.
+  if (panelId === "deal-orders-panel") loadDealOrders();
 }
 
 sectionTabs.forEach((tab) =>
@@ -1242,3 +1252,177 @@ openSection(null);
 // the first loadWatchlist() -> loadSellPlan().
 loadOwners().then(loadWatchlist);
 const conditionsLoaded = loadConditions();
+
+// ---- Deal orders (market deal purchases pipeline) ----
+const dealOrdersBadge = document.getElementById("deal-orders-badge");
+const dealOrdersAwaitingSection = document.getElementById("deal-orders-awaiting");
+const dealOrdersAwaitingList = document.getElementById("deal-orders-awaiting-list");
+const dealOrdersReadySection = document.getElementById("deal-orders-ready");
+const dealOrdersReadyList = document.getElementById("deal-orders-ready-list");
+const dealOrdersEmpty = document.getElementById("deal-orders-empty");
+
+// Track purchase dialog
+const trackPurchaseDialog = document.getElementById("track-purchase-dialog");
+const trackPurchaseForm = document.getElementById("track-purchase-form");
+const trackPurchaseCardLabel = document.getElementById("track-purchase-card-label");
+const trackPurchaseQty = document.getElementById("track-purchase-qty");
+const trackPurchasePrice = document.getElementById("track-purchase-price");
+const trackPurchaseError = document.getElementById("track-purchase-error");
+let trackPurchaseDeal = null;
+
+function openTrackPurchaseDialog(deal) {
+  trackPurchaseDeal = deal;
+  const finishLabel = FINISH_LABELS[deal.finish] || deal.finish;
+  trackPurchaseCardLabel.textContent = `${deal.name} · ${deal.set_name || ""} · ${finishLabel} · GOG Cash ${formatPrice(deal.sell_at)}`;
+  trackPurchaseQty.value = "1";
+  trackPurchasePrice.value = deal.cheapest_price != null ? deal.cheapest_price.toFixed(2) : "";
+  trackPurchaseError.hidden = true;
+  trackPurchaseDialog.showModal();
+}
+
+document.getElementById("track-purchase-cancel").addEventListener("click", () => trackPurchaseDialog.close());
+
+trackPurchaseForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!trackPurchaseDeal) return;
+  trackPurchaseError.hidden = true;
+  const qty = parseInt(trackPurchaseQty.value, 10);
+  const price = trackPurchasePrice.value !== "" ? parseFloat(trackPurchasePrice.value) : null;
+  if (!qty || qty < 1) {
+    trackPurchaseError.textContent = "Quantity must be at least 1.";
+    trackPurchaseError.hidden = false;
+    return;
+  }
+  const btn = document.getElementById("track-purchase-submit");
+  btn.disabled = true;
+  try {
+    await fetchJSON("/api/market-deal-orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: trackPurchaseDeal.name,
+        set_name: trackPurchaseDeal.set_name,
+        set_code: trackPurchaseDeal.set_code,
+        collector_number: trackPurchaseDeal.collector_number,
+        finish: trackPurchaseDeal.finish,
+        lang: trackPurchaseDeal.lang,
+        image_url: trackPurchaseDeal.image_url,
+        purchase_price: price,
+        quantity: qty,
+        gog_cash: trackPurchaseDeal.sell_at,
+      }),
+    });
+    trackPurchaseDialog.close();
+    loadDealOrders();
+  } catch (err) {
+    trackPurchaseError.textContent = err.message || "Failed to save.";
+    trackPurchaseError.hidden = false;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function dealOrderCardEl(order) {
+  const el = document.createElement("div");
+  el.className = "card";
+  const finishLabel = FINISH_LABELS[order.finish] || order.finish || "";
+  const profit = order.gog_cash != null && order.purchase_price != null
+    ? (order.gog_cash - order.purchase_price) * order.quantity
+    : null;
+  const statusLabel = order.status === "purchased" ? "Awaiting pickup" : "Ready for GOG";
+
+  el.innerHTML = `
+    ${order.image_url ? `<img class="card-image" src="${escapeHtml(order.image_url)}" alt="${escapeHtml(order.name || "")}" loading="lazy">` : ""}
+    <div class="name">${escapeHtml(order.name)}</div>
+    <div class="meta">${escapeHtml(order.set_name || "")}${order.collector_number ? ` #${escapeHtml(order.collector_number)}` : ""}</div>
+    <div class="meta">${finishHtml(order.finish)}${order.lang && order.lang !== "en" ? ` · ${escapeHtml(order.lang.toUpperCase())}` : ""}${order.quantity > 1 ? ` · ×${order.quantity}` : ""}</div>
+    ${order.purchase_price != null ? `<div class="meta tcg-marketplace">Paid: ${formatPrice(order.purchase_price)}${order.quantity > 1 ? ` × ${order.quantity} = ${formatPrice(order.purchase_price * order.quantity)}` : ""}</div>` : ""}
+    ${order.gog_cash != null ? `<div class="meta gog-price">GOG Cash: ${formatPrice(order.gog_cash)}${order.quantity > 1 ? ` × ${order.quantity} = ${formatPrice(order.gog_cash * order.quantity)}` : ""}</div>` : ""}
+    ${profit != null ? `<div class="price">+${formatPrice(profit)} profit</div>` : ""}
+    <div class="meta" style="margin-top:4px"><span class="deal-order-status ${order.status}">${escapeHtml(statusLabel)}</span> · ${new Date(order.purchased_at).toLocaleDateString()}</div>
+    <div class="actions" id="deal-order-actions-${order.id}"></div>
+  `;
+
+  const actions = el.querySelector(`#deal-order-actions-${order.id}`);
+
+  if (order.status === "purchased") {
+    const pickupBtn = document.createElement("button");
+    pickupBtn.type = "button";
+    pickupBtn.textContent = "Confirm picked up";
+    pickupBtn.addEventListener("click", async () => {
+      pickupBtn.disabled = true;
+      try {
+        await fetchJSON(`/api/market-deal-orders/${order.id}/picked-up`, { method: "POST" });
+        loadDealOrders();
+      } catch (err) {
+        pickupBtn.disabled = false;
+        alert(err.message || "Failed to update.");
+      }
+    });
+    actions.appendChild(pickupBtn);
+  }
+
+  if (order.status === "picked_up") {
+    const soldBtn = document.createElement("button");
+    soldBtn.type = "button";
+    soldBtn.textContent = "Confirm sold to GOG";
+    soldBtn.addEventListener("click", async () => {
+      soldBtn.disabled = true;
+      try {
+        await fetchJSON(`/api/market-deal-orders/${order.id}/sold`, { method: "POST" });
+        loadDealOrders();
+      } catch (err) {
+        soldBtn.disabled = false;
+        alert(err.message || "Failed to update.");
+      }
+    });
+    actions.appendChild(soldBtn);
+  }
+
+  const cancelBtn = document.createElement("button");
+  cancelBtn.type = "button";
+  cancelBtn.className = "secondary";
+  cancelBtn.textContent = "Cancel";
+  cancelBtn.addEventListener("click", async () => {
+    if (!confirm(`Cancel this order for ${order.name}?`)) return;
+    cancelBtn.disabled = true;
+    try {
+      await fetch(`/api/market-deal-orders/${order.id}`, { method: "DELETE" });
+      loadDealOrders();
+    } catch (err) {
+      cancelBtn.disabled = false;
+      alert("Failed to cancel.");
+    }
+  });
+  actions.appendChild(cancelBtn);
+
+  return el;
+}
+
+async function loadDealOrders() {
+  try {
+    const orders = await fetchJSON("/api/market-deal-orders");
+    const awaiting = orders.filter((o) => o.status === "purchased");
+    const ready = orders.filter((o) => o.status === "picked_up");
+    const total = awaiting.length + ready.length;
+
+    dealOrdersBadge.textContent = total;
+    dealOrdersBadge.hidden = total === 0;
+
+    dealOrdersEmpty.hidden = total > 0;
+
+    dealOrdersAwaitingSection.hidden = awaiting.length === 0;
+    dealOrdersAwaitingList.innerHTML = "";
+    awaiting.forEach((o) => dealOrdersAwaitingList.appendChild(dealOrderCardEl(o)));
+
+    dealOrdersReadySection.hidden = ready.length === 0;
+    dealOrdersReadyList.innerHTML = "";
+    ready.forEach((o) => dealOrdersReadyList.appendChild(dealOrderCardEl(o)));
+  } catch (err) {
+    dealOrdersEmpty.textContent = `Couldn't load deal orders: ${escapeHtml(err.message)}`;
+    dealOrdersEmpty.hidden = false;
+  }
+}
+
+// Load on startup so the badge shows immediately.
+loadDealOrders();

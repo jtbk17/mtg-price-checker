@@ -369,6 +369,75 @@ def api_watchlist_history(watchlist_id):
     return jsonify(history)
 
 
+@app.route("/api/market-deal-orders", methods=["GET"])
+def api_market_deal_orders_list():
+    include_sold = request.args.get("include_sold") == "true"
+    return jsonify(db.list_market_deal_purchases(include_sold=include_sold))
+
+
+@app.route("/api/market-deal-orders", methods=["POST"])
+def api_market_deal_orders_create():
+    payload = request.get_json(force=True)
+    if not payload.get("name"):
+        return jsonify({"error": "Missing field: name"}), 400
+    try:
+        quantity = max(1, int(payload.get("quantity") or 1))
+    except (TypeError, ValueError):
+        quantity = 1
+    try:
+        purchase_price = float(payload["purchase_price"]) if payload.get("purchase_price") not in (None, "") else None
+    except (TypeError, ValueError):
+        purchase_price = None
+    try:
+        gog_cash = float(payload["gog_cash"]) if payload.get("gog_cash") not in (None, "") else None
+    except (TypeError, ValueError):
+        gog_cash = None
+    data = {
+        "name": payload["name"],
+        "set_name": payload.get("set_name"),
+        "set_code": payload.get("set_code"),
+        "collector_number": payload.get("collector_number"),
+        "finish": payload.get("finish"),
+        "lang": payload.get("lang"),
+        "image_url": payload.get("image_url"),
+        "purchase_price": purchase_price,
+        "quantity": quantity,
+        "gog_cash": gog_cash,
+    }
+    item = _db_sync(lambda: db.add_market_deal_purchase(data))
+    return jsonify(item), 201
+
+
+@app.route("/api/market-deal-orders/<int:purchase_id>/picked-up", methods=["POST"])
+def api_market_deal_orders_picked_up(purchase_id):
+    item = db.get_market_deal_purchase(purchase_id)
+    if not item:
+        return jsonify({"error": "Not found"}), 404
+    if item["status"] != "purchased":
+        return jsonify({"error": f"Order is {item['status']}, not purchased"}), 400
+    updated = _db_sync(lambda: db.update_market_deal_purchase_status(purchase_id, "picked_up"))
+    return jsonify(updated)
+
+
+@app.route("/api/market-deal-orders/<int:purchase_id>/sold", methods=["POST"])
+def api_market_deal_orders_sold(purchase_id):
+    item = db.get_market_deal_purchase(purchase_id)
+    if not item:
+        return jsonify({"error": "Not found"}), 404
+    if item["status"] != "picked_up":
+        return jsonify({"error": f"Order is {item['status']}, not picked_up"}), 400
+    updated = _db_sync(lambda: db.update_market_deal_purchase_status(purchase_id, "sold"))
+    return jsonify(updated)
+
+
+@app.route("/api/market-deal-orders/<int:purchase_id>", methods=["DELETE"])
+def api_market_deal_orders_delete(purchase_id):
+    item = db.get_market_deal_purchase(purchase_id)
+    if item:
+        _db_sync(lambda: db.delete_market_deal_purchase(purchase_id))
+    return "", 204
+
+
 @app.route("/api/refresh", methods=["POST"])
 def api_refresh():
     alerts = refresh_watchlist_prices()

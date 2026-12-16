@@ -86,6 +86,29 @@ CREATE TABLE IF NOT EXISTS news_signals (
     telegram_sent_at TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
+
+-- market_deal_purchases: tracks the pipeline for deals bought on
+-- TheTCGMarketplace to sell to GOG.
+-- status: 'purchased' (bought, awaiting pickup) →
+--         'picked_up'  (physically have it, ready to sell to GOG) →
+--         'sold'       (dropped off and paid by GOG)
+CREATE TABLE IF NOT EXISTS market_deal_purchases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    set_name TEXT,
+    set_code TEXT,
+    collector_number TEXT,
+    finish TEXT,
+    lang TEXT,
+    image_url TEXT,
+    purchase_price REAL,
+    quantity INTEGER NOT NULL DEFAULT 1,
+    gog_cash REAL,
+    status TEXT NOT NULL DEFAULT 'purchased',
+    purchased_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    picked_up_at TEXT,
+    sold_at TEXT
+);
 """
 
 
@@ -650,6 +673,80 @@ def had_recent_early_warning(card_name, signal_type, window_days=7):
             (card_name, signal_type, window_days),
         ).fetchone()
         return row is not None
+    finally:
+        conn.close()
+
+
+def add_market_deal_purchase(data):
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            """
+            INSERT INTO market_deal_purchases
+                (name, set_name, set_code, collector_number, finish, lang, image_url,
+                 purchase_price, quantity, gog_cash, status)
+            VALUES (:name, :set_name, :set_code, :collector_number, :finish, :lang, :image_url,
+                    :purchase_price, :quantity, :gog_cash, 'purchased')
+            """,
+            data,
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM market_deal_purchases WHERE id = ?", (cur.lastrowid,)).fetchone()
+        return dict(row)
+    finally:
+        conn.close()
+
+
+def list_market_deal_purchases(include_sold=False):
+    conn = get_connection()
+    try:
+        if include_sold:
+            rows = conn.execute(
+                "SELECT * FROM market_deal_purchases ORDER BY purchased_at DESC"
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM market_deal_purchases WHERE status != 'sold' ORDER BY purchased_at DESC"
+            ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def get_market_deal_purchase(purchase_id):
+    conn = get_connection()
+    try:
+        row = conn.execute("SELECT * FROM market_deal_purchases WHERE id = ?", (purchase_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def update_market_deal_purchase_status(purchase_id, status):
+    conn = get_connection()
+    try:
+        if status == "picked_up":
+            conn.execute(
+                "UPDATE market_deal_purchases SET status = 'picked_up', picked_up_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (purchase_id,),
+            )
+        elif status == "sold":
+            conn.execute(
+                "UPDATE market_deal_purchases SET status = 'sold', sold_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (purchase_id,),
+            )
+        conn.commit()
+        row = conn.execute("SELECT * FROM market_deal_purchases WHERE id = ?", (purchase_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def delete_market_deal_purchase(purchase_id):
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM market_deal_purchases WHERE id = ?", (purchase_id,))
+        conn.commit()
     finally:
         conn.close()
 

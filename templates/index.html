@@ -21,6 +21,7 @@
       <button type="button" class="tab" data-panel="good-deals-panel" aria-expanded="false">Good Deals</button>
       <button type="button" class="tab" data-panel="market-deals-panel" aria-expanded="false">Market deals</button>
       <button type="button" class="tab" data-panel="auctions-panel" aria-expanded="false">Auctions</button>
+      <button type="button" class="tab" data-panel="deal-orders-panel" aria-expanded="false">Deal orders <span id="deal-orders-badge" class="badge" hidden></span></button>
       <button type="button" class="tab" data-panel="watchlist-panel" aria-expanded="false">Watchlist</button>
     </nav>
   </header>
@@ -125,6 +126,27 @@
       <div id="auctions" class="card-grid"></div>
     </section>
 
+    <section class="panel" id="deal-orders-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Deal orders</h2>
+          <p class="section-sub">Market deals you've purchased on TheTCGMarketplace to sell to GOG</p>
+        </div>
+      </div>
+
+      <div id="deal-orders-awaiting" hidden>
+        <h3 class="pipeline-heading">Awaiting pickup</h3>
+        <div id="deal-orders-awaiting-list" class="card-grid"></div>
+      </div>
+
+      <div id="deal-orders-ready" hidden>
+        <h3 class="pipeline-heading">Sell to GOG</h3>
+        <div id="deal-orders-ready-list" class="card-grid"></div>
+      </div>
+
+      <p id="deal-orders-empty" class="empty" hidden>No active deal orders. Use the "Track purchase" button on a market deal to log one.</p>
+    </section>
+
     <section class="panel" id="watchlist-panel">
       <div class="panel-header">
         <div>
@@ -183,6 +205,26 @@
       <div class="actions">
         <button type="submit">Add</button>
         <button type="button" id="close-add-copies" class="secondary">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="track-purchase-dialog" aria-labelledby="track-purchase-title">
+    <form class="dialog-form" id="track-purchase-form" method="dialog">
+      <h3 id="track-purchase-title" style="margin:0 0 4px">Track purchase</h3>
+      <p id="track-purchase-card-label" class="meta" style="margin:0 0 8px"></p>
+      <label>
+        Quantity
+        <input type="number" id="track-purchase-qty" min="1" step="1" value="1" required>
+      </label>
+      <label>
+        Price paid per copy (USD)
+        <input type="number" id="track-purchase-price" min="0" step="0.01" placeholder="What you paid on TCGMP">
+      </label>
+      <div id="track-purchase-error" class="error" hidden></div>
+      <div class="actions">
+        <button type="submit" id="track-purchase-submit">Confirm purchase</button>
+        <button type="button" id="track-purchase-cancel" class="secondary">Cancel</button>
       </div>
     </form>
   </dialog>

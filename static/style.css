@@ -279,6 +279,8 @@ button.secondary {
 .card .name { font-weight: 700; }
 .card .meta { color: var(--muted); font-size: 0.85em; }
 .card .ck-buylist { color: #d4a24c; }
+.foil-tag { color: #d4a24c; font-weight: 600; }
+.etched-tag { color: #a8c4d4; font-weight: 600; }
 .card .tcg-marketplace { color: #6bb0ff; }
 .card .tcg-wtb { color: #c792ea; }
 .card .gog-price { color: #8fd19e; }
@@ -374,3 +376,70 @@ dialog::backdrop {
 .dialog-form .actions button {
   flex: 1;
 }
+
+.badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.75em;
+  font-weight: 700;
+  min-width: 18px;
+  height: 18px;
+  line-height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.pipeline-heading {
+  font-size: 1em;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 20px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.deal-order-status {
+  display: inline-block;
+  font-size: 0.75em;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.deal-order-status.purchased { background: #2a2e38; color: var(--muted); }
+.deal-order-status.picked_up { background: #1a2d1a; color: #8fd19e; }
+
+.track-purchase-form {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.track-purchase-form label {
+  font-size: 0.85em;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.track-purchase-form .form-row {
+  display: flex;
+  gap: 8px;
+}
+.track-purchase-form .form-row label { flex: 1; }
+.track-purchase-form .form-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.track-purchase-form .form-actions button { flex: 1; }
