@@ -608,6 +608,66 @@ const SCHEDULES = {
   "0 14 * * *": ["nightly-refresh.yml"],
 };
 
+
+async function handleListingSaleTap(callback, env) {
+  const data = callback.data || "";
+  const colonIdx = data.indexOf(":");
+  const kind = data.slice(0, colonIdx);        // "ls_y" or "ls_n"
+  const listingKey = data.slice(colonIdx + 1); // the TCGMP listing key
+  const chatId = callback.message?.chat?.id;
+  const messageId = callback.message?.message_id;
+  const originalText = callback.message?.text || "";
+  const telegramApi = `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}`;
+
+  const answer = (text) => fetch(`${telegramApi}/answerCallbackQuery`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ callback_query_id: callback.id, ...(text ? { text, show_alert: true } : {}) }),
+  });
+  const editText = (text) => fetch(`${telegramApi}/editMessageText`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, message_id: messageId, text, parse_mode: "HTML", reply_markup: { inline_keyboard: [] } }),
+  });
+
+  // Fetch listing_sales.json from GitHub Pages to get the full drop record.
+  let drop;
+  try {
+    const r = await fetch("https://jtbk17.github.io/mtg-price-checker/listing_sales.json", { cf: { cacheEverything: false } });
+    const json = await r.json();
+    drop = (json.drops || []).find((d) => d.key === listingKey);
+  } catch (err) {
+    await answer("Couldn't fetch listing data — check the dashboard");
+    return;
+  }
+  if (!drop) {
+    await answer("Drop not found — may have expired. Use the dashboard.");
+    return;
+  }
+
+  if (kind === "ls_n") {
+    await sheets(env, "dismiss", { source: drop.id });
+    await Promise.allSettled([answer(), editText(`${originalText}\n\n❌ Marked: not a sale`)]);
+  } else {
+    const card = (drop.cards || [])[0];
+    if (!card) {
+      await answer("Unmatched listing — no card data. Record it on the dashboard.");
+      return;
+    }
+    const SHEET_FINISHES = { Normal: "normal", Foil: "foil", "Etched Foil": "etched" };
+    await sheets(env, "offer", {
+      owner: card.owner,
+      scryfallId: card.card_id,
+      finish: SHEET_FINISHES[card.printing] || "normal",
+      name: card.name,
+      set: card.set_name,
+      qty: drop.qty_before - drop.qty_after,
+      price: drop.price,
+      type: "Listing",
+      source: drop.id,
+    });
+    await Promise.allSettled([answer(), editText(`${originalText}\n\n✅ Recorded as sold`)]);
+  }
+}
+
 export default {
   async scheduled(event, env, ctx) {
     const workflows = SCHEDULES[event.cron] || [];
@@ -666,6 +726,10 @@ export default {
     }
     if (/^(in|inf|inx|iu|ik|iy|mv|bx)(:|$)/.test(callback.data || "")) {
       ctx.waitUntil(handleIntakeTap(callback, env).catch((err) => console.log(`Add cards failed: ${err}`)));
+      return new Response("OK");
+    }
+    if (/^ls_[yn]:/.test(callback.data || "")) {
+      ctx.waitUntil(handleListingSaleTap(callback, env).catch((err) => console.log(`Listing sale failed: ${err}`)));
       return new Response("OK");
     }
 

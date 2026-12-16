@@ -33,24 +33,28 @@ DASHBOARD_ORDERS_URL = "https://jtbk17.github.io/mtg-price-checker/#orders-secti
 
 
 def notify(drops):
-    """One Telegram message for this run's new drops (a no-op without
-    Telegram set up). Sent once: record_drops only returns a drop the
-    first time it's seen."""
+    """One Telegram message per drop with Yes/No inline buttons.
+    Sent once: record_drops only returns a drop the first time it's seen."""
     import html
 
     import telegram_notify
 
-    if not drops:
-        return
-    lines = []
     for d in drops:
         card = d["cards"][0] if d["cards"] else None
-        name = f"{card['name']} ({card['set_name']}, {card['printing']})" if card else f"listing {d['key']}"
-        lines.append(f"• {html.escape(name)}: {d['qty_before']} → {d['qty_after']} at ${d['price']:.2f}")
-    telegram_notify.send_message(
-        "<b>🛒 Looks sold on TCGMP?</b>\n" + "\n".join(lines)
-        + f'\n\n<a href="{DASHBOARD_ORDERS_URL}">Record or dismiss on the dashboard</a>'
-    )
+        name = html.escape(
+            f"{card['name']} ({card['set_name']}, {card['printing']})"
+            if card else f"listing {d['key']}"
+        )
+        qty_change = f"{d['qty_before']} → {d['qty_after']}"
+        text = (
+            f"<b>🛒 Looks sold on TCGMP?</b>\n"
+            f"• {name}: {qty_change} at ${d['price']:.2f}"
+        )
+        # Callback key is just the listing key (no timestamp) so it fits in
+        # Telegram's 64-byte callback_data limit and the Worker can find the
+        # drop in listing_sales.json by key.
+        buttons = [("✅ Sold", f"ls_y:{d['key']}"), ("❌ Not a sale", f"ls_n:{d['key']}")]
+        telegram_notify.send_message_with_buttons(text, buttons)
 
 
 def find_drops(previous, current):
