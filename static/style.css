@@ -415,6 +415,13 @@ dialog::backdrop {
 .deal-order-status.purchased { background: #2a2e38; color: var(--muted); }
 .deal-order-status.picked_up { background: #1a2d1a; color: #8fd19e; }
 
+.card.intent-sell-gog { border-color: #8fd19e; }
+.card.intent-hold { opacity: 0.6; }
+
+.intent-toggle { display: flex; gap: 6px; margin-bottom: 6px; }
+.intent-toggle button { flex: 1; font-size: 0.8em; padding: 4px 8px; }
+.intent-toggle button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
 .track-purchase-form {
   margin-top: 10px;
   display: flex;

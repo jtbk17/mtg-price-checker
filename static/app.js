@@ -1324,8 +1324,7 @@ trackPurchaseForm.addEventListener("submit", async (e) => {
 
 function dealOrderCardEl(order) {
   const el = document.createElement("div");
-  el.className = "card";
-  const finishLabel = FINISH_LABELS[order.finish] || order.finish || "";
+  el.className = "card" + (order.intent === "sell_gog" ? " intent-sell-gog" : order.intent === "hold" ? " intent-hold" : "");
   const profit = order.gog_cash != null && order.purchase_price != null
     ? (order.gog_cash - order.purchase_price) * order.quantity
     : null;
@@ -1344,6 +1343,44 @@ function dealOrderCardEl(order) {
   `;
 
   const actions = el.querySelector(`#deal-order-actions-${order.id}`);
+
+  if (order.status === "picked_up") {
+    const intentToggle = document.createElement("div");
+    intentToggle.className = "intent-toggle";
+
+    const sellBtn = document.createElement("button");
+    sellBtn.type = "button";
+    sellBtn.textContent = "Sell to GOG";
+    if (order.intent === "sell_gog") sellBtn.className = "active";
+
+    const holdBtn = document.createElement("button");
+    holdBtn.type = "button";
+    holdBtn.textContent = "Hold";
+    if (order.intent === "hold") holdBtn.className = "active";
+
+    const setIntent = async (intent) => {
+      const newIntent = order.intent === intent ? null : intent;
+      try {
+        const updated = await fetchJSON(`/api/market-deal-orders/${order.id}/intent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ intent: newIntent }),
+        });
+        order.intent = updated.intent;
+        sellBtn.className = updated.intent === "sell_gog" ? "active" : "";
+        holdBtn.className = updated.intent === "hold" ? "active" : "";
+        el.className = "card" + (updated.intent === "sell_gog" ? " intent-sell-gog" : updated.intent === "hold" ? " intent-hold" : "");
+      } catch (err) {
+        alert(err.message || "Failed to update intent.");
+      }
+    };
+
+    sellBtn.addEventListener("click", () => setIntent("sell_gog"));
+    holdBtn.addEventListener("click", () => setIntent("hold"));
+    intentToggle.appendChild(sellBtn);
+    intentToggle.appendChild(holdBtn);
+    actions.appendChild(intentToggle);
+  }
 
   if (order.status === "purchased") {
     const pickupBtn = document.createElement("button");

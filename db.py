@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS market_deal_purchases (
     quantity INTEGER NOT NULL DEFAULT 1,
     gog_cash REAL,
     status TEXT NOT NULL DEFAULT 'purchased',
+    intent TEXT,
     purchased_at TEXT DEFAULT CURRENT_TIMESTAMP,
     picked_up_at TEXT,
     sold_at TEXT
@@ -230,6 +231,10 @@ def init_db():
                 ALTER TABLE watchlist_new RENAME TO watchlist;
                 """
             )
+        deal_columns = {row["name"] for row in conn.execute("PRAGMA table_info(market_deal_purchases)")}
+        if "intent" not in deal_columns:
+            conn.execute("ALTER TABLE market_deal_purchases ADD COLUMN intent TEXT")
+
         conn.commit()
     finally:
         conn.close()
@@ -735,6 +740,21 @@ def update_market_deal_purchase_status(purchase_id, status):
                 "UPDATE market_deal_purchases SET status = 'sold', sold_at = CURRENT_TIMESTAMP WHERE id = ?",
                 (purchase_id,),
             )
+        conn.commit()
+        row = conn.execute("SELECT * FROM market_deal_purchases WHERE id = ?", (purchase_id,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def update_market_deal_purchase_intent(purchase_id, intent):
+    """Set intent to 'sell_gog', 'hold', or None to clear."""
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE market_deal_purchases SET intent = ? WHERE id = ?",
+            (intent, purchase_id),
+        )
         conn.commit()
         row = conn.execute("SELECT * FROM market_deal_purchases WHERE id = ?", (purchase_id,)).fetchone()
         return dict(row) if row else None

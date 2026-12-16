@@ -430,6 +430,18 @@ def api_market_deal_orders_sold(purchase_id):
     return jsonify(updated)
 
 
+@app.route("/api/market-deal-orders/<int:purchase_id>/intent", methods=["POST"])
+def api_market_deal_orders_intent(purchase_id):
+    item = db.get_market_deal_purchase(purchase_id)
+    if not item:
+        return jsonify({"error": "Not found"}), 404
+    intent = request.json.get("intent")  # 'sell_gog', 'hold', or None to clear
+    if intent not in ("sell_gog", "hold", None):
+        return jsonify({"error": "intent must be 'sell_gog', 'hold', or null"}), 400
+    updated = _db_sync(lambda: db.update_market_deal_purchase_intent(purchase_id, intent))
+    return jsonify(updated)
+
+
 @app.route("/api/market-deal-orders/<int:purchase_id>", methods=["DELETE"])
 def api_market_deal_orders_delete(purchase_id):
     item = db.get_market_deal_purchase(purchase_id)
