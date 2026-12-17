@@ -37,14 +37,24 @@ jobs:
                   if ref and ref not in seen:
                       seen.add(ref); order_ids.append(ref)
 
-          STATUS = {1: "Pending drop-off", 2: "Completed", 3: "Cancelled"}
+          STATUS = {1: "Pending drop-off", 2: "Completed", 3: "Cancelled", 4: "Status 4", 5: "Status 5", 6: "Status 6", 7: "Status 7", 8: "Status 8", 9: "Status 9"}
           print(f"{'Order ID':<20} {'Status':<20} {'Date':<18} {'Buyer':<26} {'Amount':>8}  Items")
           print("-" * 110)
           for oid in order_ids:
-              d = requests.get(f"{BASE}/order/{oid}", headers=h, timeout=10).json().get("data", {}).get("data") or []
-              if not d: continue
+              raw = requests.get(f"{BASE}/order/{oid}", headers=h, timeout=10).json()
+              d = raw.get("data", {}).get("data") or []
+              if not d:
+                  print(f"{oid:<20} {'no data':<20}")
+                  continue
               o = d[0]
               items = o.get("items", [])
               name = (items[0]["name"].strip() if items else "?") + (f" (+{len(items)-1} more)" if len(items) > 1 else "")
-              print(f"{oid:<20} {STATUS.get(o.get('status'), str(o.get('status'))):<20} {o.get('created_date',''):<18} {o.get('customer_username',''):<26} ${float(o.get('amount_to_receive',0)):>7.2f}  {name}")
+              amt = o.get("amount_to_receive")
+              amt_str = f"${float(amt):>7.2f}" if amt is not None else "    None"
+              status_code = o.get("status")
+              print(f"{oid:<20} {STATUS.get(status_code, f'status={status_code}'):<20} {o.get('created_date',''):<18} {o.get('customer_username',''):<26} {amt_str}  {name}")
+              # For unknown statuses, dump raw keys to help decode them
+              if status_code not in (1, 2, 3):
+                  interesting = {k: v for k, v in o.items() if k not in ("items",) and v not in (None, "", [], {})}
+                  print(f"  raw: {json.dumps(interesting, default=str)[:300]}")
           EOF
