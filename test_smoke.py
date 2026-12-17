@@ -2853,6 +2853,25 @@ class TestDoubtfulPricesAreNotAutoListed(unittest.TestCase):
         bulk_list.assert_not_called()
 
 class TestListOneCardChecksLiveListings(unittest.TestCase):
+    def test_second_tap_does_not_list_a_foil_again(self):
+        import list_one_card
+        tm = list_one_card.tcgmarketplace
+        item = {"variant_id": "v", "name": "X", "set_name": "Set", "printing": "Foil", "owner": "Shared",
+                "quantity": 1, "latest_price": 5.0, "tcgmarketplace_price": 5.0, "condition": "Near Mint"}
+        with tempfile.TemporaryDirectory() as d:
+            watchlist = Path(d) / "watchlist.json"
+            watchlist.write_text(json.dumps({"items": [item]}))
+            with mock.patch.object(list_one_card, "WATCHLIST_FILE", watchlist), \
+                 mock.patch.object(tm, "find_id", return_value=7), \
+                 mock.patch.object(tm, "get_my_listings", return_value={"7|1|en|NM": {"quantity": 1, "price": 5}}), \
+                 mock.patch.object(tm, "bulk_list") as bulk_list, \
+                 mock.patch("sys.argv", ["list_one_card.py", "v"]):
+                try:
+                    list_one_card.main()
+                except SystemExit:
+                    pass
+        bulk_list.assert_not_called()
+
     def test_second_tap_does_not_list_again(self):
         import list_one_card
         tm = list_one_card.tcgmarketplace

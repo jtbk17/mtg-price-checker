@@ -25,7 +25,10 @@ def main():
         if not pid:
             missing.append(f"{c['name']} ({c['set_name']}, {c['printing']})")
             continue
-        key = tcgmarketplace.card_listing_key(pid, c["printing"], c.get("lang"), c.get("condition"))
+        # printing is "Foil"/"Normal" here, which card_listing_key() doesn't read.
+        key = tcgmarketplace.listing_key(
+            pid, FINISH_TO_FOIL.get(c["printing"], 0), c.get("lang"),
+            tcgmarketplace.CONDITION_CODES.get(c.get("condition") or "Near Mint", "NM"))
         entry = wanted.setdefault(key, {
             "product_id": pid, "quantity": 0, "price": c["price"], "language": (c.get("lang") or "en").upper(),
             "condition": c.get("condition") or "NM", "foil": FINISH_TO_FOIL.get(c["printing"], 0)})

@@ -79,7 +79,9 @@ def main():
     if mine is None:
         print("Error: couldn't read the shop's live listings, so nothing was listed")
         sys.exit(1)
-    live = tcgmarketplace.my_listing_for(mine, product_id, finish, item.get("lang"), item.get("condition"))
+    key = tcgmarketplace.listing_key(
+        product_id, foil, item.get("lang"), tcgmarketplace.CONDITION_CODES.get(item.get("condition") or "Near Mint", "NM"))
+    live = mine.get(key)
     listed = live["quantity"] if live else 0
     to_list = listable - listed
     if to_list <= 0:

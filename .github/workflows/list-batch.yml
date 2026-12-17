@@ -7,6 +7,10 @@ on:
         description: "Preview only (true/false)"
         required: false
         default: "true"
+      repair:
+        description: "Replace the foil/non-foil mix-up (true/false)"
+        required: false
+        default: "false"
 
 concurrency:
   group: list-batch
@@ -32,7 +36,15 @@ jobs:
         run: gh release download data --pattern "tcgmarketplace_id_cache.json" --clobber || true
 
       - name: List the batch
+        if: ${{ github.event.inputs.repair != 'true' }}
         env:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
         run: python -u list_batch.py backups/joel-cheap-list.json ${{ github.event.inputs.dry_run != 'false' && '--dry-run' || '' }}
+
+      - name: Repair
+        if: ${{ github.event.inputs.repair == 'true' }}
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+        run: python -u repair_batch.py ${{ github.event.inputs.dry_run != 'false' && '--dry-run' || '' }}
