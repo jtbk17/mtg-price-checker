@@ -16,7 +16,7 @@ on:
 
 permissions:
   contents: write
-  actions: read  # the check job looks up tonight's earlier run
+  actions: write  # check job looks up tonight's earlier run; list job triggers refresh-marketplace
 
 # tcg_prices.db is NOT a git-tracked file (see below) — it's shared with
 # telegram-webhook-feedback.yml, which downloads/edits/uploads the same
@@ -237,3 +237,40 @@ jobs:
         run: |
           echo "market_alerts.py, news_signals.py --early-warnings or order_reminders.py threw an error earlier in this run (see 'Send market alerts and early warnings' step above) — database upload still ran regardless." >&2
           exit 1
+
+  # List all unlisted inventory on TCGMP immediately after tonight's fresh
+  # prices land. Runs only when the refresh job succeeded (pushed new data),
+  # so a failed refresh doesn't re-list at stale prices.
+  list:
+    needs: [refresh]
+    if: needs.refresh.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main  # get the watchlist.json written by the refresh job above
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Download TCGMP ID cache
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download data --pattern "tcgmarketplace_id_cache.json" --clobber || true
+
+      - name: List inventory on TCGMP
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -u list_on_tcgmp.py
+
+      - name: Upload updated TCGMP ID cache
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f tcgmarketplace_id_cache.json ]; then gh release upload data tcgmarketplace_id_cache.json --clobber; fi

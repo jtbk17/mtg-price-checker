@@ -88,8 +88,12 @@ def main():
 
     token = os.environ.get("TCGMP_TOKEN")
     if not token and not args.dry_run:
-        print("Error: TCGMP_TOKEN environment variable not set")
-        sys.exit(1)
+        try:
+            token = tcgmarketplace.get_token()
+            print("Obtained fresh TCGMP token via login.")
+        except Exception as exc:
+            print(f"Error: could not obtain TCGMP token: {exc}")
+            sys.exit(1)
 
     if not WATCHLIST_FILE.exists():
         print(f"Error: {WATCHLIST_FILE} not found — run the nightly refresh first")

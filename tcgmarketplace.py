@@ -510,6 +510,41 @@ def prefetch_prices(lookups, max_workers=10, on_progress=None, include_wtb=False
                 on_progress("Fetching TheTCGMarketplace prices", completed, total)
 
 
+def get_token():
+    """Obtain a fresh TCGMP JWT by logging in with TCGMP_EMAIL + TCGMP_PASSWORD env vars."""
+    email = os.environ.get("TCGMP_EMAIL")
+    password = os.environ.get("TCGMP_PASSWORD")
+    if not email or not password:
+        raise RuntimeError("Set TCGMP_EMAIL and TCGMP_PASSWORD to auto-login")
+    resp = _session.post(
+        f"{BASE_URL}/auth/login",
+        json={"email": email, "password": password},
+        timeout=15,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+
+    def _find_jwt(obj):
+        if isinstance(obj, str) and obj.startswith("eyJ"):
+            return obj
+        if isinstance(obj, dict):
+            for v in obj.values():
+                found = _find_jwt(v)
+                if found:
+                    return found
+        if isinstance(obj, list):
+            for v in obj:
+                found = _find_jwt(v)
+                if found:
+                    return found
+        return None
+
+    token = _find_jwt(data)
+    if not token:
+        raise RuntimeError(f"Login response contained no JWT: {data}")
+    return token
+
+
 def bulk_list(items, token):
     """Create sell listings on TCGMP via the add-bulk endpoint.
 
