@@ -8,6 +8,7 @@ Usage:
     python list_on_tcgmp.py                        # list at current market price
     python list_on_tcgmp.py --dry-run              # preview without actually listing
     python list_on_tcgmp.py --owner Joel           # filter to one owner
+    python list_on_tcgmp.py --owner Joel --owner Shared  # multiple owners
     python list_on_tcgmp.py --price-below 0.01     # undercut cheapest by $0.01
 
 The TCGMP bearer token must be in the TCGMP_TOKEN environment variable.
@@ -37,7 +38,8 @@ FINISH_TO_FOIL = {"Normal": 0, "Foil": 1, "Etched Foil": 1}
 def main():
     parser = argparse.ArgumentParser(description="Bulk-list inventory cards on TCGMP")
     parser.add_argument("--dry-run", action="store_true", help="Preview without listing")
-    parser.add_argument("--owner", help="Only list cards belonging to this owner")
+    parser.add_argument("--owner", action="append", metavar="NAME",
+                        help="Only list cards belonging to this owner (repeat for multiple)")
     parser.add_argument("--price-below", type=float, default=0.0, metavar="AMOUNT",
                         help="Undercut cheapest competitor by this amount (e.g. 0.01)")
     args = parser.parse_args()
@@ -54,8 +56,16 @@ def main():
     data = json.loads(WATCHLIST_FILE.read_text())
     items = data.get("items", [])
 
+    all_owners = sorted({i.get("owner") for i in items if i.get("owner")})
     if args.owner:
-        items = [i for i in items if i.get("owner") == args.owner]
+        owners = set(args.owner)
+        items = [i for i in items if i.get("owner") in owners]
+        if not items:
+            data = json.loads(WATCHLIST_FILE.read_text())
+            all_owners = sorted({i.get("owner") for i in data.get("items", []) if i.get("owner")})
+            print(f"No cards found for owner(s): {', '.join(args.owner)}")
+            print(f"Available owners: {', '.join(all_owners)}")
+            return
 
     to_list = [
         i for i in items
@@ -66,7 +76,7 @@ def main():
         print("No unlisted cards found.")
         return
 
-    print(f"Found {len(to_list)} card(s) with unlisted quantity:\n")
+    print(f"Found {len(to_list)} card(s) with unlisted quantity (owners: {', '.join(all_owners)}):\n")
 
     payload = []
     for item in to_list:
