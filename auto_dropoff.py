@@ -18,8 +18,9 @@ logger = logging.getLogger("tcg-price-checker")
 
 SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyHzEPynfBNbjd6_ZawrW47MmlicWc0BZuznQYO-wJmZ5l49v0enPtAK6tbz0EUzXyT/exec"
 
-# TCGMP statuses that mean the order was physically dropped off and settled.
-COMPLETED_STATUSES = {2, 9}
+# TCGMP statuses that mean the order was physically dropped off.
+# 7 = Arrived at branch, 9 = In transit, 2 = Completed/settled.
+COMPLETED_STATUSES = {2, 7, 9}
 
 
 def sheets_post(passcode, payload):
