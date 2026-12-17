@@ -79,7 +79,7 @@ const RECENT_DAYS = 14;
 // exactly the same cards as an earlier one asks before logging; 11: slots
 // per box, and moving the latest batch between boxes; 12: a summary per
 // drop-off day for each sheet; 13: decks; 14: TCGMP order sync).
-const VERSION = 14;
+const VERSION = 15;
 const BOXES_TAB = "Boxes";
 const BOXES_HEADERS = ["Box", "Slots", "Set"];
 const BOX_PATTERN = /^B\d{2}$/;
@@ -291,6 +291,27 @@ const ACTIONS = {
     if (at > 0) sheet.getRange(at + 1, 1, 1, line.length).setValues([line]);
     else sheet.appendRow(line);
     return {};
+  },
+
+  // Fixes a card logged as foil that isn't, or the other way round: flips the
+  // Foil cell on every row of this printing. Refused once any copy has a sale
+  // against it, since that sale was recorded under the old finish.
+  changeFinish(req) {
+    const from = String(req.from);
+    if (from !== "foil" && from !== "normal") throw new Error("Only foil and non-foil can be swapped");
+    const to = from === "foil" ? "normal" : "foil";
+    const inv = readInventory(req.owner);
+    const rows = inv.rows.filter((r) => r.scryfallId === String(req.scryfallId) && r.finish === from);
+    if (!rows.length) throw new Error(`No ${from} copy of that printing in ${req.owner}'s Inventory`);
+    if (rows.some((r) => r.sold || r.pulled)) throw new Error("Some copies are already sold or pulled — edit the sheet by hand");
+    const open = readOrders(req.owner).orders.some((o) =>
+      o.scryfallId === String(req.scryfallId) && o.finish === from && (o.status === AWAITING || o.status === PAID));
+    if (open) throw new Error("This card has an open order — finish or cancel it first");
+    if (new Set(rows.map((r) => r.condition)).size > 1) throw new Error("Copies are in different conditions — edit the sheet by hand");
+    const table = inventoryTable(req.owner);
+    const col = columnsOf(table.headers, ["Foil"], INVENTORY_TAB)["Foil"];
+    rows.forEach((r) => table.sheet.getRange(r.row, col + 1).setValue(to));
+    return { changed: rows.reduce((n, r) => n + (r.inBox || 0), 0), to };
   },
 
   // Inventory rows holding this printing with copies still in the box.

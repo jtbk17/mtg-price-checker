@@ -151,7 +151,7 @@ with sync_playwright() as p:
     check("WTB button only on cards with an offer",
           frog().locator("text=Sold to WTB buyer").count() == 1 and sell("Psychic Frog").locator("text=Sold to WTB buyer").count() == 1
           and sell("No Offer").locator("text=Sold to WTB buyer").count() == 0
-          and [b.strip() for b in sell("No Offer").locator("button:not(.copy-name)").all_inner_texts()] == ["Sold to GOG"])
+          and [b.strip() for b in sell("No Offer").locator("button:not(.copy-name):not(.finish-swap)").all_inner_texts()] == ["Sold to GOG"])
     check("listed card gets Sold on TCGMP instead",
           sell("Sol Ring").locator("text=Sold on TCGMP").count() == 1 and sell("Sol Ring").locator("text=Sold to WTB buyer").count() == 0)
 
@@ -720,14 +720,14 @@ with sync_playwright() as p:
 
     snap = sell("Snap")
     check("Joel's only copy: Keep, nothing to sell", "Keep" in snap.inner_text() and "Joel's play copy" in snap.inner_text()
-          and snap.locator("button:not(.copy-name)").count() == 0, snap.inner_text())
+          and snap.locator("button:not(.copy-name):not(.finish-swap)").count() == 0, snap.inner_text())
     alpha, beta = plan("Lightning Bolt", "Alpha"), plan("Lightning Bolt", "Beta")
     check("two printings: the cheapest is kept by default", "Joel's play copy (cheapest printing)" in alpha.inner_text()
           and alpha.locator("text=Sold to WTB buyer").count() == 0, alpha.inner_text())
     check("...and the other can be sold, saying which is kept", beta.locator("text=Sold to WTB buyer").count() == 1
           and "play copy is Alpha · Normal" in beta.inner_text(), beta.inner_text())
     sword = plan("Galaxy Sword", "Secret Lair Drop")
-    check("Secret Lair: always kept", "Secret Lair — Joel keeps every copy" in sword.inner_text() and sword.locator("button:not(.copy-name)").count() == 0)
+    check("Secret Lair: always kept", "Secret Lair — Joel keeps every copy" in sword.inner_text() and sword.locator("button:not(.copy-name):not(.finish-swap)").count() == 0)
     sig = plan("Arcane Signet", "Commander Legends")
     check("Secret Lair copies don't count as the play copy: a regular one is kept too",
           "Joel's play copy" in sig.inner_text() and "1 kept, 1 to sell" in sig.inner_text()
@@ -999,6 +999,13 @@ with sync_playwright() as p:
     paid = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "OFF", "items": [{"name": "[X] Offered Card", "quantity": 1}]}])
     mine = [o for o in paid["orders"] if o["name"] == "Offered Card"]
     check("tcgmp: an open offer becomes Paid, once", paid["tcgmp"][0]["action"] == "pay" and len(mine) == 1 and mine[0]["status"] == "Paid", (paid["tcgmp"], mine))
+    # swapping a wrongly logged finish
+    gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-07', 'Swap Card', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 2, '$1', 'swap', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
+    swapped = intake_api(action="changeFinish", owner="Joel", scryfallId="swap", **{"from": "normal"})
+    check("finish: the Foil cell flips", swapped.get("to") == "foil" and [r[5] for r in inv_rows("J") if r[1] == "Swap Card"] == ["foil"], swapped)
+    intake_api(action="offer", owner="Joel", name="Swap Card", set="Set", finish="foil", scryfallId="swap", qty=1, type="Listing", source="e2e-swap")
+    held = intake_api(action="changeFinish", owner="Joel", scryfallId="swap", **{"from": "foil"})
+    check("finish: refused while an order is open", "open order" in str(held.get("error")), held)
     b.close()
 srv.shutdown()
 print(f"{sum(results)}/{len(results)} passed (screenshots in {SHOTS})")

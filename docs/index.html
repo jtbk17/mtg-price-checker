@@ -1031,6 +1031,7 @@
       const orig = button.textContent;
       button.disabled = true;
       button.textContent = "Dispatching…";
+      let sent = false;
       try {
         const resp = await fetch(
           `https://api.github.com/repos/${GH_REPO}/actions/workflows/${workflowFile}/dispatches`,
@@ -1042,11 +1043,12 @@
         );
         if (resp.status === 401) { localStorage.removeItem("ghPat"); button.textContent = "Bad token — try again"; }
         else if (!resp.ok) { button.textContent = `Error ${resp.status}`; }
-        else { button.textContent = "✓ Dispatched"; }
+        else { button.textContent = "✓ Dispatched"; sent = true; }
       } catch (err) {
         button.textContent = "Network error";
       }
       setTimeout(() => { button.textContent = orig; button.disabled = false; }, 3000);
+      return sent;
     }
 
     document.addEventListener("click", async (event) => {
@@ -1099,9 +1101,42 @@
         ${priceLinesHtml(item, { ckPrice: true })}
       `;
       if (keep) addPlayCopyNote(el, item, keep);
+      if (saleOrders && scriptVersion >= 15 && item.card_id && item.printing !== "Etched Foil") addFinishSwap(el, item);
       const kinds = rec.route !== "keep" && saleOrders && item.card_id ? saleKindsFor(item, rec) : [];
       if (kinds.length) addSaleControls(el, item, rec, kinds, (keep && keep.kept) || 0);
       return el;
+    }
+
+    // For a card logged with the wrong finish (Apps Script v15+): flips it in
+    // the sheet, then takes down the listing made under the old finish.
+    function addFinishSwap(el, item) {
+      const to = item.printing === "Foil" ? "non-foil" : "foil";
+      const box = document.createElement("div");
+      box.innerHTML = `<div class="card-actions"></div><div class="order-error"></div>`;
+      el.appendChild(box);
+      const actions = box.querySelector(".card-actions");
+      const note = box.querySelector(".order-error");
+      const swap = actionButton(actions, `Change to ${to}`, async () => {
+        // Asked for first: without it the old listing couldn't be taken down.
+        if (!getGhToken()) return;
+        if (!confirm(`Change every copy of ${item.name} (${item.set_name}) in ${item.owner}'s sheet to ${to}?`)) return;
+        const failed = busy(actions, note);
+        try {
+          const data = await sheetsApi("changeFinish", { owner: item.owner, scryfallId: item.card_id, from: SHEET_FINISHES[item.printing] || "normal" });
+          const key = item.tcgmarketplace_listing_key;
+          let listed = "";
+          if (key) {
+            const same = watchlistItems.filter((i) => i.tcgmarketplace_listing_key === key).reduce((n, i) => n + (i.quantity || 0), 0);
+            const sent = await dispatchWorkflow("change-finish.yml", { listing_key: key, keep: String(Math.max(same - data.changed, 0)) }, swap);
+            listed = sent ? " Any old listing is being taken down." : " Couldn't take down the old listing, so do that by hand.";
+          }
+          await dispatchWorkflow("sheet-sync.yml", {}, swap);
+          note.textContent = `Changed ${data.changed} to ${to}.${listed} The card updates here in a few minutes.`;
+        } catch (err) {
+          failed(err);
+        }
+      });
+      swap.className = "finish-swap";
     }
 
     // ---- Joel keeps one copy of every card for play (by card name, across

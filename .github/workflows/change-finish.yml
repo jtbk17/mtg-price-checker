@@ -1,0 +1,57 @@
+name: Take down old-finish listing
+
+on:
+  workflow_dispatch:
+    inputs:
+      listing_key:
+        description: "product|foil|lang|condition of the old listing"
+        required: true
+      keep:
+        description: "Copies still that finish"
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: change-finish-${{ github.event.inputs.listing_key }}
+  cancel-in-progress: false
+
+jobs:
+  change-finish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Take down the old listing
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          KEY: ${{ github.event.inputs.listing_key }}
+          KEEP: ${{ github.event.inputs.keep }}
+        run: python -u change_finish.py "$KEY" --keep "$KEEP"
+
+      - name: Commit the new listings baseline
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          cp docs/my_listings.json /tmp/my_listings.json
+          for attempt in 1 2 3 4 5; do
+            git add docs/my_listings.json
+            git diff --cached --quiet && exit 0
+            git commit -m "Change finish: update listings"
+            git push && exit 0
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/my_listings.json docs/my_listings.json
+          done
+          exit 1
