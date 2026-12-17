@@ -5,14 +5,16 @@ card where quantity > tcgmarketplace_listed_qty, looks up the TCGMP product
 id from the local cache, and calls the add-bulk endpoint.
 
 Usage:
-    python list_on_tcgmp.py              # list all unlisted cards
-    python list_on_tcgmp.py --dry-run    # preview without actually listing
-    python list_on_tcgmp.py --owner Joel # filter to one owner
+    python list_on_tcgmp.py                        # list at current market price
+    python list_on_tcgmp.py --dry-run              # preview without actually listing
+    python list_on_tcgmp.py --owner Joel           # filter to one owner
+    python list_on_tcgmp.py --price-below 0.01     # undercut cheapest by $0.01
 
 The TCGMP bearer token must be in the TCGMP_TOKEN environment variable.
-Price defaults to tcgmarketplace_price (the current market price for the
-card's condition/finish). Cards with no TCGMP price are skipped with a
-warning — list those manually or add a price override.
+Price defaults to tcgmarketplace_price (the current cheapest competitor for
+the card's condition/finish, excluding your own listings). --price-below
+subtracts that amount and rounds to 2 decimal places (minimum $0.01).
+Cards with no TCGMP price are skipped — list those manually.
 """
 
 import argparse
@@ -35,6 +37,8 @@ def main():
     parser = argparse.ArgumentParser(description="Bulk-list inventory cards on TCGMP")
     parser.add_argument("--dry-run", action="store_true", help="Preview without listing")
     parser.add_argument("--owner", help="Only list cards belonging to this owner")
+    parser.add_argument("--price-below", type=float, default=0.0, metavar="AMOUNT",
+                        help="Undercut cheapest competitor by this amount (e.g. 0.01)")
     args = parser.parse_args()
 
     token = os.environ.get("TCGMP_TOKEN")
@@ -76,6 +80,8 @@ def main():
         if price is None:
             print(f"  SKIP  {name} ({set_name}, {finish}) — no TCGMP price, list manually")
             continue
+
+        price = max(0.01, round(price - args.price_below, 2))
 
         product_id = tcgmarketplace.find_id(
             name, set_name,
