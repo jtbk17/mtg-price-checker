@@ -1,24 +1,110 @@
-# MTG Price Checker
+# MTG Opportunity
 
-Tracks Magic: The Gathering card prices from Card Kingdom (market + buylist),
-with search and card art from Scryfall. No API keys or paid accounts needed —
-every data source is free and keyless, and nightly tracking runs entirely on
-GitHub's infrastructure, not your machine.
+Personal Magic: The Gathering collection management and selling tool. Tracks
+inventory across owners and boxes, manages TCGMP listings, records sales, and
+surfaces deals — all from a GitHub Pages dashboard backed by a Google Apps
+Script web app.
 
-## Parts
+## Overview
 
-1. **Local app** (`app.py`) — search for cards and add them to your watchlist.
-   Only needed when you want to add a *new* card to track.
-2. **GitHub Actions** (`.github/workflows/nightly-refresh.yml`) — runs daily
-   at 10pm SGT (14:00 UTC — after MTGJSON's price feed refreshes for
-   the day, ~06:00-06:10 UTC), with no laptop required:
-   - refreshes prices for every watchlist card
-   - snapshots today's market price for **every** Card Kingdom-priced card
-     (~85,000+), building indefinite price history over time
-3. **GitHub Pages dashboard** (`docs/index.html`) — a read-only page showing
-   your watchlist's current prices/history and a **market movers** section
-   (biggest daily/weekly gainers and losers across every card), updated
-   nightly.
+```
+Google Sheets ←→ Apps Script web app ←→ GitHub Pages dashboard
+                                     ←→ GitHub Actions workflows
+Cloudflare Worker ←→ Telegram bot (@MTGopportunitybot)
+TCGMP API ←→ tcgmarketplace.py (list, delist, orders)
+```
+
+## Dashboard (docs/index.html)
+
+GitHub Pages static page — no server, reads JSON files and calls the Apps
+Script endpoint. Sections:
+
+- **Sell plan** — cards recommended for listing, with 1-click List / Keep / Delist buttons
+- **Market deals** — CK buylist ≥ GOG Cash value; auction snipes
+- **Watchlist** — price history for tracked cards (Card Kingdom market + buylist)
+- **Marketplace** — live TCGMP listings, undercut alerts, foil/finish flip
+- **Orders** — TCGMP paid orders to pull and drop off; copy picker for ambiguous matches
+- **Card intake** — log a ManaBox CSV batch to a box slot
+- **Decks** — track cards checked out into decks
+
+## Apps Script (google_apps_script.js)
+
+Google Apps Script web app (deployed as a URL — not committed secrets). Owns
+all writes to the Google Sheet (inventory, orders, listings). Actions called by
+the dashboard:
+
+- `list` / `delist` / `changeFinish` — record listing state changes
+- `tcgmpSync` — match TCGMP paid orders to inventory copies; supports a copy
+  picker (`userPicks`) for ambiguous multi-copy matches
+- `intake` / `intakeDeck` / `returnDeck` — card intake and deck management
+- `keepCard`, `sellPlan`, `watchlist`, `marketDeals`, `auctionDeals`
+
+Redeploy after any change: paste `google_apps_script.js` into the Apps Script
+editor and deploy as a **new version of the existing deployment** (URL must not
+change). Current version: `VERSION = 15`.
+
+## Telegram bot (@MTGopportunitybot)
+
+Cloudflare Worker handles the webhook. Features:
+
+- Share a ManaBox CSV → bot asks Shared/Joel, logs to next box slot, supports Undo
+- Sold / Not-a-sale inline buttons on listing-drop alerts
+- Swap a single card in a deck
+- Card intake commands
+
+## Cloudflare Worker (cloudflare_worker.js)
+
+Runs scheduled jobs (cron every 30 min, hourly marketplace refresh) and handles
+the Telegram webhook. Dispatches GitHub Actions workflows via the GitHub API.
+Deploy via the Cloudflare dashboard. Worker secrets: `GITHUB_TOKEN`,
+`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `SHEETS_PASSCODE`,
+`TELEGRAM_CHAT_ID`, `GITHUB_REPO`.
+
+## GitHub Actions workflows
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `nightly-refresh.yml` | Nightly (Cloudflare cron) | Refresh CK prices, movers, watchlist snapshot |
+| `refresh-marketplace.yml` | Hourly (Cloudflare cron) | Pull live TCGMP listings + orders into `docs/` |
+| `list-card.yml` | Dashboard button | List one card on TCGMP |
+| `list-batch.yml` | Dashboard button | List a saved batch |
+| `delist-review.yml` | Dashboard button | Delist doubtful listings |
+| `change-finish.yml` | Dashboard button | Take down old-finish listing when flipping foil/non-foil |
+| `keep-card.yml` | Dashboard button | Delist + flag a card as kept |
+| `auction-deals.yml` | Nightly (Cloudflare cron) | Find MTG auction deals below GOG Cash value |
+| `sheet-sync.yml` | Nightly | Sync inventory sheet → `docs/` JSON |
+| `weekly-backup.yml` | Weekly | Back up the SQLite database |
+| `tests.yml` | Every push | Smoke tests + e2e Playwright orders tests |
+| `telegram-check.yml` | Manual | Print Telegram webhook status |
+
+## Data storage
+
+- **Google Sheet** — primary inventory: cards, owners, locations, listings, orders, decks
+- **SQLite DB** (`tcg_prices.db`) — watchlist + CK price history; stored as a
+  GitHub Release asset (`data` release), not committed to git
+- **All-cards history** (`all_cards_<year>.db`) — daily CK price snapshot for
+  every card (~85k+); also a Release asset, new file each calendar year
+- **`docs/*.json`** — JSON snapshots committed to git for the dashboard:
+  `watchlist.json`, `movers.json`, `my_listings.json`, `tcgmp_orders.json`,
+  `market_deals.json`, `auction_deals.json`, `good_deals.json`
+
+## Local scripts
+
+- `app.py` — Flask local app for searching cards and managing the watchlist
+- `tcgmarketplace.py` — TCGMP API client (list, delist, orders, prices)
+- `list_on_tcgmp.py` / `list_one_card.py` / `list_batch.py` — listing helpers
+- `delist_all.py` / `delist_joel.py` / `delist_review.py` — delist helpers
+- `export_orders.py` — export TCGMP paid orders to `docs/tcgmp_orders.json`
+- `change_finish.py` — take down an old-finish listing (foil ↔ non-foil flip)
+- `refresh_job.py` — nightly price refresh + snapshot export
+- `refresh_marketplace.py` — hourly marketplace snapshot
+- `all_cards_history.py` — full-catalog daily snapshot + movers
+- `manabox_import.py` — bulk-import a ManaBox CSV into the watchlist
+- `market_deals.py` / `auction_deals.py` — deal-finding logic
+- `cardkingdom.py` — CK market/buylist prices via MTGJSON
+- `scryfall.py` — card search + images
+- `db.py` — SQLite schema and queries
+- `release_sync.py` — compare-and-swap sync of DB against GitHub Release asset
 
 ## Running the local app
 
@@ -26,68 +112,5 @@ GitHub's infrastructure, not your machine.
 py -m pip install -r requirements.txt
 py app.py
 ```
-Open http://127.0.0.1:5000, search, and hit **Track** (or use **Import
-ManaBox CSV** to bulk-add a whole collection export at once — matched by
-its `Scryfall ID` column). Tracking, untracking, or importing automatically
-syncs `tcg_prices.db` to the GitHub Release asset the nightly job and
-dashboard also read from (see `release_sync.py`), so changes show up there
-without a manual step. If the sync fails (e.g. you're offline), it's logged
-to the console and your local change is still saved — it'll sync next time
-you make an edit while online.
 
-## How pricing works
-
-- **Search** hits [Scryfall's](https://scryfall.com) free card search API —
-  the standard Magic card database. Each result shows every printing/set,
-  with a dropdown for Normal/Foil/Etched when a printing has more than one
-  finish.
-- **Prices** come from Card Kingdom, via [MTGJSON's](https://mtgjson.com)
-  daily price feed. A card is linked to its Card Kingdom price by looking up
-  its MTGJSON uuid through a small per-set crosswalk file (fetched and
-  cached the first time a set is seen).
-- Card Kingdom doesn't stock or buy back every printing — a blank price means
-  they don't currently offer it, not a bug.
-
-## Where the data lives
-
-- **Watchlist + price history** (`tcg_prices.db`): **not** committed to git —
-  it grew past GitHub's 100MB-per-file push limit once price history built
-  up, so like the all-cards database below, it's stored as an asset on a
-  GitHub Release named `data` instead. The nightly job, the Telegram-feedback
-  webhook, and the local app (`release_sync.py`) all download/edit/upload it
-  against that same asset, using a compare-and-swap check (the asset's
-  content digest) so two of them writing around the same time can't silently
-  clobber each other — whichever one detects the asset changed underneath it
-  just re-downloads and redoes its edit.
-- **All-cards history** (`all_cards_<year>.db`, e.g. `all_cards_2026.db`):
-  one row per card per day, for every card Card Kingdom prices. Also a
-  GitHub Release asset (same `data` release), downloaded and re-uploaded by
-  the nightly workflow each run. A fresh file starts each calendar year (to
-  stay under GitHub's 2GB-per-file limit) and is automatically seeded with
-  MTGJSON's own ~88-day rolling history the first time it's created, so
-  there's no cold-start gap.
-- **Pages snapshot** (`docs/watchlist.json`, `docs/movers.json`): plain JSON
-  exports of the watchlist + its history, and the day/week's biggest movers,
-  regenerated every run for the dashboard to read. Committed to git since
-  they're small.
-
-## Notes
-
-- The first search for a card whose set hasn't been seen before will fetch
-  and cache that set's MTGJSON file (a few MB); later lookups for cards in
-  the same set are instant.
-
-## Project structure
-
-- `app.py` — Flask routes for the local app
-- `scryfall.py` — card search + images (Scryfall API)
-- `mtgjson_crosswalk.py` — Scryfall id → MTGJSON uuid lookup, per set
-- `cardkingdom.py` — Card Kingdom market/buylist prices (MTGJSON price feed)
-- `db.py` — watchlist SQLite schema and queries
-- `release_sync.py` — compare-and-swap sync of `tcg_prices.db` against its GitHub Release asset
-- `refresh_job.py` — nightly watchlist refresh + dashboard snapshot export
-- `all_cards_history.py` — nightly full-catalog snapshot, card-name backfill, and movers computation (needs `ijson`, only used in CI)
-- `manabox_import.py` — bulk-import a ManaBox CSV export into the watchlist
-- `templates/`, `static/` — local app frontend
-- `docs/` — GitHub Pages dashboard
-- `.github/workflows/` — the nightly GitHub Actions job
+Open http://127.0.0.1:5000 to search and manage the watchlist.
