@@ -12,6 +12,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -2818,6 +2819,18 @@ class AppRouteTests(unittest.TestCase):
         finally:
             db.remove_from_watchlist(item["id"])
 
+
+class TestBulkListConditionCodes(unittest.TestCase):
+    """TCGMP wants grade codes; the watchlist holds the app's full names."""
+
+    def test_app_names_are_sent_as_codes(self):
+        import tcgmarketplace
+        item = {"product_id": 1, "quantity": 1, "price": 1}
+        names = ["Near Mint", "Lightly Played", "Damaged", "NM", None]
+        with mock.patch.object(tcgmarketplace._session, "post") as post:
+            tcgmarketplace.bulk_list([dict(item, condition=c) for c in names], "token")
+        self.assertEqual([p["condition"] for p in post.call_args.kwargs["json"]],
+                         ["NM", "SP", "DMG", "NM", "NM"])
 
 if __name__ == "__main__":
     unittest.main()

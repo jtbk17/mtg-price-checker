@@ -568,7 +568,8 @@ def bulk_list(items, token):
             "quantity": item["quantity"],
             "price": round(float(item["price"]), 2),
             "language": item.get("language", "EN"),
-            "condition": item.get("condition", "NM"),
+            # Callers pass the app's names ("Near Mint"); TCGMP takes grade codes.
+            "condition": CONDITION_CODES.get(item.get("condition") or "NM", item.get("condition") or "NM"),
             "foil": item.get("foil", 0),
             "signed": 0,
             "first": 0,
