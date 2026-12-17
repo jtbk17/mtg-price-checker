@@ -13,11 +13,13 @@ day's alerts.)
 
 import logging
 from datetime import date
+from pathlib import Path
 
 import all_cards_history
 import db
 import market_deals
 import refresh_job
+import tcgmarketplace
 
 logger = logging.getLogger("tcg-price-checker")
 
@@ -30,3 +32,4 @@ if __name__ == "__main__":
     refresh_job.refresh_tcgmarketplace_prices(items)
     refresh_job.export_snapshot()
     market_deals.export_deals(all_cards_history.db_path_for_year(date.today().year))
+    tcgmarketplace.export_my_listings(Path(__file__).parent / "docs" / "my_listings.json")

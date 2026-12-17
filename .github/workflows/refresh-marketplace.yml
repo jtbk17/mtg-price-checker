@@ -51,12 +51,12 @@ jobs:
           # Both files are regenerated wholesale, so on a push conflict just
           # re-apply them on top of whatever landed meanwhile.
           mkdir -p /tmp/docs-out
-          cp docs/watchlist.json docs/deals.json /tmp/docs-out/
+          cp docs/watchlist.json docs/deals.json docs/my_listings.json /tmp/docs-out/
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
-            cp /tmp/docs-out/watchlist.json /tmp/docs-out/deals.json docs/
-            git add docs/watchlist.json docs/deals.json
+            cp /tmp/docs-out/watchlist.json /tmp/docs-out/deals.json /tmp/docs-out/my_listings.json docs/
+            git add docs/watchlist.json docs/deals.json docs/my_listings.json
             git diff --cached --quiet && exit 0
             git commit -m "Refresh marketplace data"
             if git push; then
