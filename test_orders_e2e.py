@@ -784,7 +784,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(1500)
     clip = lambda: pg.evaluate("() => navigator.clipboard.readText()")
     two = sell("Jwari Disruption")
-    check("a card to list has a tappable name", "List on TCGMP" in two.inner_text() and two.locator(".copy-name").count() == 1, two.inner_text())
+    check("a card to list has a tappable name", "Not yet listed" in two.inner_text() and two.locator(".copy-name").count() == 1, two.inner_text())
     two.locator(".copy-name").click(); pg.wait_for_timeout(300)
     check("copies only the front name", clip() == "Jwari Disruption", clip())
     check("...and says so", pg.locator("#sell-plan .copy-name", has_text="Copied ✓").count() == 1)

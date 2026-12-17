@@ -1,0 +1,38 @@
+name: List a saved batch on TCGMP
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview only (true/false)"
+        required: false
+        default: "true"
+
+concurrency:
+  group: list-batch
+  cancel-in-progress: false
+
+jobs:
+  list-batch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Download TCGMP ID cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download data --pattern "tcgmarketplace_id_cache.json" --clobber || true
+
+      - name: List the batch
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+        run: python -u list_batch.py backups/joel-cheap-list.json ${{ github.event.inputs.dry_run != 'false' && '--dry-run' || '' }}

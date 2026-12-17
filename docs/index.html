@@ -350,9 +350,9 @@
           <select id="sell-plan-owner" aria-label="Whose cards"></select>
           <select id="sell-plan-route" aria-label="Show">
             <option value="">All recommendations</option>
-            <option value="pending">Sell to TCGMP (pending)</option>
+            <option value="pending">Needs approval</option>
             <option value="listed">Listed on TCGMP</option>
-            <option value="list">List on TCGMP</option>
+            <option value="list">Not yet listed</option>
             <option value="wtb">Sell to WTB buyer</option>
             <option value="gog">Sell to GOG</option>
             <option value="review">Manual review</option>
@@ -919,9 +919,9 @@
       sanityFactor: 3,      // cheapest listing vs CK price beyond 3x either way: likely a data error
     };
     const ROUTES = {
-      pending: { label: "Sell to TCGMP", className: "tcg-marketplace" },
+      pending: { label: "Needs approval", className: "tcg-marketplace" },
       listed: { label: "Listed on TCGMP", className: "margin" },
-      list: { label: "List on TCGMP", className: "tcg-marketplace" },
+      list: { label: "Not yet listed", className: "tcg-marketplace" },
       wtb: { label: "Sell to WTB buyer", className: "tcg-wtb" },
       gog: { label: "Sell to GOG", className: "gog-price" },
       review: { label: "Manual review", className: "meta" },
