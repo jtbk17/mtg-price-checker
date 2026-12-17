@@ -3,6 +3,9 @@ name: Market alerts
 on:
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
 concurrency:
   group: tcg-prices-db
   cancel-in-progress: false
