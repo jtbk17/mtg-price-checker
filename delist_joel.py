@@ -96,7 +96,7 @@ def main():
     elif args.dry_run:
         print(f"[DRY RUN] Would delete {len(joel_ids)} listing(s).")
     else:
-        token = tcgmarketplace.get_token()
+        token = os.environ.get("TCGMP_TOKEN") or tcgmarketplace.get_token()
         print("Logged in to TCGMP.")
 
         total_batches = (len(joel_ids) + BATCH - 1) // BATCH

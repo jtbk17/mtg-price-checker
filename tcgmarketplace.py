@@ -519,11 +519,30 @@ def get_token():
     password = os.environ.get("TCGMP_PASSWORD")
     if not email or not password:
         raise RuntimeError("Set TCGMP_EMAIL and TCGMP_PASSWORD to auto-login")
+    # Include browser-like headers — the TCGMP API checks Origin/Referer.
+    login_headers = {
+        "Origin": "https://thetcgmarketplace.com",
+        "Referer": "https://thetcgmarketplace.com/",
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
     resp = _session.post(
         f"{BASE_URL}/auth/login",
         json={"email": email, "password": password},
+        headers=login_headers,
         timeout=15,
     )
+    if resp.status_code == 400:
+        # Some accounts were created before password auth was added and need
+        # a fresh token from the browser. Provide a clear message.
+        try:
+            msg = resp.json().get("message", "")
+        except Exception:
+            msg = resp.text[:200]
+        raise RuntimeError(
+            f"TCGMP login failed ({msg}). If you use Google login, set TCGMP_TOKEN "
+            f"instead of TCGMP_EMAIL/TCGMP_PASSWORD."
+        )
     resp.raise_for_status()
     data = resp.json()
 

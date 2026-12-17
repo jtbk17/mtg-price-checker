@@ -265,6 +265,7 @@ jobs:
         env:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          TCGMP_TOKEN: ${{ secrets.TCGMP_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python -u list_on_tcgmp.py
 
