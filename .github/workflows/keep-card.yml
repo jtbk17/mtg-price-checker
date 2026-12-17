@@ -1,0 +1,58 @@
+name: Keep card (delist + flag)
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant_id:
+        description: "variant_id from watchlist.json"
+        required: true
+      dry_run:
+        description: "Preview only (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tcg-prices-db
+  cancel-in-progress: false
+
+jobs:
+  keep-card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Download watchlist.json (latest published snapshot)
+        run: |
+          curl -sf "https://jtbk17.github.io/mtg-price-checker/watchlist.json" -o docs/watchlist.json || true
+
+      - name: Mark card as keep and delist from TCGMP
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+        run: |
+          DRY="${{ github.event.inputs.dry_run }}"
+          if [ "$DRY" = "true" ]; then
+            python -u keep_card.py "${{ github.event.inputs.variant_id }}" --dry-run
+          else
+            python -u keep_card.py "${{ github.event.inputs.variant_id }}"
+          fi
+
+      - name: Commit keep_flags.json and my_listings.json
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/keep_flags.json docs/my_listings.json
+          git diff --cached --quiet || git commit -m "Keep card: ${{ github.event.inputs.variant_id }}"
+          git push

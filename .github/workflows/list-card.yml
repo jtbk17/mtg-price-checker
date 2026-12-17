@@ -1,0 +1,70 @@
+name: List single card on TCGMP
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant_id:
+        description: "variant_id from watchlist.json (e.g. abc123:Normal:nm)"
+        required: true
+      dry_run:
+        description: "Preview only (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tcg-prices-db
+  cancel-in-progress: false
+
+jobs:
+  list-card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Download watchlist.json (latest published snapshot)
+        run: |
+          # Use the GitHub Pages version so we have an up-to-date snapshot.
+          curl -sf "https://jtbk17.github.io/mtg-price-checker/watchlist.json" -o docs/watchlist.json || true
+
+      - name: Download TCGMP ID cache
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download data --pattern "tcgmarketplace_id_cache.json" --clobber || true
+
+      - name: List the card on TCGMP
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+        run: |
+          DRY="${{ github.event.inputs.dry_run }}"
+          if [ "$DRY" = "true" ]; then
+            python -u list_one_card.py "${{ github.event.inputs.variant_id }}" --dry-run
+          else
+            python -u list_one_card.py "${{ github.event.inputs.variant_id }}"
+          fi
+
+      - name: Upload updated TCGMP ID cache
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f tcgmarketplace_id_cache.json ]; then
+            gh release upload data tcgmarketplace_id_cache.json --clobber
+          fi
+
+      - name: Trigger marketplace refresh
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run refresh-marketplace.yml || true

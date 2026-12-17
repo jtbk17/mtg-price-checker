@@ -222,6 +222,10 @@
     .copy-name[data-busy]::after { content: ""; }
     .keep-route { color: #c792ea; }
     .keep-note { color: #c792ea; font-size: 0.85em; margin-top: 4px; }
+    .list-on-tcgmp-btn, .keep-card-btn { margin-top: 6px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: inherit; font-size: 0.85em; cursor: pointer; }
+    .list-on-tcgmp-btn:hover { border-color: var(--tcg); }
+    .keep-card-btn:hover { border-color: #c792ea; }
+    .list-on-tcgmp-btn:disabled, .keep-card-btn:disabled { opacity: 0.5; cursor: default; }
     .finish-tag { font-size: 0.85em; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
     .finish-tag.shiny { color: #c792ea; border-color: #c792ea; font-weight: 600; }
     .pick-box { margin: 4px 0 0 0; }
@@ -340,6 +344,7 @@
           <select id="sell-plan-owner" aria-label="Whose cards"></select>
           <select id="sell-plan-route" aria-label="Show">
             <option value="">All recommendations</option>
+            <option value="pending">Sell to TCGMP (pending)</option>
             <option value="listed">Listed on TCGMP</option>
             <option value="list">List on TCGMP</option>
             <option value="wtb">Sell to WTB buyer</option>
@@ -908,6 +913,7 @@
       sanityFactor: 3,      // cheapest listing vs CK price beyond 3x either way: likely a data error
     };
     const ROUTES = {
+      pending: { label: "Sell to TCGMP", className: "tcg-marketplace" },
       listed: { label: "Listed on TCGMP", className: "margin" },
       list: { label: "List on TCGMP", className: "tcg-marketplace" },
       wtb: { label: "Sell to WTB buyer", className: "tcg-wtb" },
@@ -915,6 +921,9 @@
       review: { label: "Manual review", className: "meta" },
       keep: { label: "Keep", className: "keep-route" },
     };
+    // Threshold below which Joel's extras are auto-listed by the nightly job.
+    // At or above this, the card shows as "pending" for manual approval here.
+    const JOEL_AUTO_LIST_THRESHOLD = 1.00;
 
     function sellRecommendation(item) {
       const cheapest = item.tcgmarketplace_price;
@@ -994,6 +1003,67 @@
       copyName(button, button.dataset.name);
     });
 
+    // ---- GitHub Actions dispatch for "List on TCGMP" and "Keep this" buttons ----
+    const GH_REPO = "jtbk17/mtg-price-checker";
+
+    function getGhToken() {
+      let t = localStorage.getItem("ghPat");
+      if (!t) {
+        t = prompt(
+          "Enter a GitHub personal access token with the 'workflow' scope.\n" +
+          "It's stored only in your browser (localStorage) and sent only to api.github.com.\n\n" +
+          "Create one at: github.com/settings/tokens → Fine-grained or Classic → scope: workflow"
+        );
+        if (t) localStorage.setItem("ghPat", t.trim());
+      }
+      return t ? t.trim() : null;
+    }
+
+    async function dispatchWorkflow(workflowFile, inputs, button) {
+      const token = getGhToken();
+      if (!token) return;
+      const orig = button.textContent;
+      button.disabled = true;
+      button.textContent = "Dispatching…";
+      try {
+        const resp = await fetch(
+          `https://api.github.com/repos/${GH_REPO}/actions/workflows/${workflowFile}/dispatches`,
+          {
+            method: "POST",
+            headers: { Authorization: `token ${token}`, Accept: "application/vnd.github.v3+json", "Content-Type": "application/json" },
+            body: JSON.stringify({ ref: "main", inputs }),
+          }
+        );
+        if (resp.status === 401) { localStorage.removeItem("ghPat"); button.textContent = "Bad token — try again"; }
+        else if (!resp.ok) { button.textContent = `Error ${resp.status}`; }
+        else { button.textContent = "✓ Dispatched"; }
+      } catch (err) {
+        button.textContent = "Network error";
+      }
+      setTimeout(() => { button.textContent = orig; button.disabled = false; }, 3000);
+    }
+
+    document.addEventListener("click", async (event) => {
+      const listBtn = event.target.closest(".list-on-tcgmp-btn");
+      if (listBtn) {
+        event.preventDefault();
+        const variantId = listBtn.dataset.variantId;
+        await dispatchWorkflow("list-card.yml", { variant_id: variantId }, listBtn);
+        return;
+      }
+      const keepBtn = event.target.closest(".keep-card-btn");
+      if (keepBtn) {
+        event.preventDefault();
+        const variantId = keepBtn.dataset.variantId;
+        const name = keepBtn.dataset.name || variantId;
+        // Mark in localStorage immediately so the UI updates on next render.
+        keptCards.add(variantId);
+        localStorage.setItem("keptCards", JSON.stringify([...keptCards]));
+        renderSellPlan();
+        await dispatchWorkflow("keep-card.yml", { variant_id: variantId }, keepBtn);
+      }
+    });
+
     function sellPlanCard({ item, rec, keep }) {
       const el = document.createElement("div");
       el.className = "card";
@@ -1003,6 +1073,9 @@
       const action =
         rec.route === "keep"
           ? (rec.listed ? `<div class="delta down">⚠ It's listed on TCGMP — take that listing down</div>` : "")
+          : rec.route === "pending"
+          ? `${rec.price != null ? `<div class="price">List at ${formatPrice(rec.price)}${qty > 1 ? ` <span class="meta">×${qty} = ${formatPrice(rec.price * qty)}</span>` : ""}</div>` : `<div class="meta">No auto-price — manual review needed</div>`}` +
+            `<div class="card-actions"><button class="list-on-tcgmp-btn" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">📋 List on TCGMP</button> <button class="keep-card-btn" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">🔒 Keep this</button></div>`
           : rec.route === "review"
           ? `<div class="meta">${escapeHtml(rec.reason)}</div>`
           : rec.route === "listed"
@@ -1033,6 +1106,9 @@
     // it's the cheapest. Keep in step with google_apps_script.js. ----
     const KEEP_ONE_OWNERS = ["Joel"];
     let playKeeps = {};  // owner -> {card name, lower case: "scryfall id:finish"}
+    // Cards the user has clicked "Keep this" on; stored locally so the UI
+    // reflects it instantly without waiting for the next refresh.
+    const keptCards = new Set(JSON.parse(localStorage.getItem("keptCards") || "[]"));
     const isSecretLair = (item) => /^secret lair/i.test(String(item.set_name || "").trim());
     const cardKey = (name) => String(name || "").trim().toLowerCase();
     const variantOf = (item) => `${item.card_id}:${SHEET_FINISHES[item.printing] || "normal"}`;
@@ -2246,9 +2322,23 @@
         .map((item) => {
           const keep = keeps.get(itemKey(item));
           const rec = sellRecommendation(item);
+          const qty = item.quantity || 1;
+          const keptCount = (keep && keep.kept) || 0;
+          const sellQty = qty - keptCount;
           // Nothing left to sell once the kept copies are held back.
-          if (keep && keep.kept >= (item.quantity || 1)) return { item, keep, sellQty: 0, rec: { route: "keep", listed: rec.route === "listed" } };
-          return { item, keep, rec, sellQty: (item.quantity || 1) - ((keep && keep.kept) || 0) };
+          if (keep && keptCount >= qty) return { item, keep, sellQty: 0, rec: { route: "keep", listed: rec.route === "listed" } };
+          // User clicked "Keep this" button (stored in localStorage).
+          if (keptCards.has(item.variant_id)) return { item, keep, sellQty: 0, rec: { route: "keep", listed: rec.route === "listed" } };
+          // Joel's extras at ≥$1 (or no auto-price) need manual approval.
+          if (item.owner === "Joel" && sellQty > 0) {
+            if (rec.route === "list" && (rec.price || 0) >= JOEL_AUTO_LIST_THRESHOLD) {
+              return { item, keep, rec: { route: "pending", price: rec.price, cheapest: rec.cheapest }, sellQty };
+            }
+            if (rec.route === "review") {
+              return { item, keep, rec: { route: "pending", price: null, cheapest: rec.cheapest }, sellQty };
+            }
+          }
+          return { item, keep, rec, sellQty };
         });
 
       // Totals per route for the whole selection, regardless of the route filter.

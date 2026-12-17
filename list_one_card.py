@@ -1,0 +1,99 @@
+"""List a single card on TCGMP by its variant_id.
+
+Used by the sell plan dashboard's "List on TCGMP" button, dispatched via
+the list-card.yml GitHub Actions workflow.
+
+Usage:
+    python list_one_card.py <variant_id>
+    python list_one_card.py <variant_id> --dry-run
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import tcgmarketplace
+from list_on_tcgmp import FINISH_TO_FOIL, KEEP_ONE_OWNERS, _sell_route
+
+WATCHLIST_FILE = Path(__file__).parent / "docs" / "watchlist.json"
+
+
+def main():
+    parser = argparse.ArgumentParser(description="List a single card on TCGMP")
+    parser.add_argument("variant_id", help="The card's variant_id from watchlist.json")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+
+    if not WATCHLIST_FILE.exists():
+        print(f"Error: {WATCHLIST_FILE} not found — run the nightly refresh first")
+        sys.exit(1)
+
+    data = json.loads(WATCHLIST_FILE.read_text())
+    item = next(
+        (i for i in data.get("items", []) if i.get("variant_id") == args.variant_id),
+        None,
+    )
+    if item is None:
+        print(f"Error: variant_id '{args.variant_id}' not found in watchlist.json")
+        sys.exit(1)
+
+    name     = item.get("name", "?")
+    set_name = item.get("set_name", "")
+    finish   = item.get("printing", "Normal")
+    foil     = FINISH_TO_FOIL.get(finish, 0)
+    lang     = (item.get("lang") or "en").upper()
+    qty      = item.get("quantity") or 0
+    listed   = item.get("tcgmarketplace_listed_qty") or 0
+
+    # Reserve one play copy for KEEP_ONE_OWNERS.
+    if item.get("owner") in KEEP_ONE_OWNERS:
+        listable = max(0, qty - 1)
+    else:
+        listable = qty
+
+    to_list = listable - listed
+    if to_list <= 0:
+        print(f"{name} ({set_name}): nothing unlisted to list (listable={listable}, already listed={listed})")
+        sys.exit(0)
+
+    route, price = _sell_route(item)
+    if route in ("wtb", "gog"):
+        print(f"{name} ({set_name}): route is {route} — not listing on TCGMP")
+        sys.exit(0)
+
+    if price is None:
+        ck_price = item.get("latest_price")
+        if ck_price is None:
+            print(f"{name} ({set_name}): no price available — cannot list")
+            sys.exit(1)
+        price = round(max(ck_price - 0.01, 0.01), 2)
+
+    product_id = tcgmarketplace.find_id(
+        name, set_name,
+        set_code=item.get("set_code"),
+        collector_number=item.get("collector_number"),
+        finish=finish,
+        lang=item.get("lang"),
+    )
+    if not product_id:
+        print(f"{name} ({set_name}): product not found on TCGMP")
+        sys.exit(1)
+
+    print(f"Listing {to_list}× {name} ({set_name}, {finish}) @ ${price:.2f} [product_id={product_id}]")
+
+    if args.dry_run:
+        print("[DRY RUN] Would list — rerun without --dry-run to execute.")
+        return
+
+    token = tcgmarketplace.get_token()
+    tcgmarketplace.bulk_list(
+        [{"product_id": product_id, "quantity": to_list, "price": price,
+          "language": lang, "condition": item.get("condition", "NM"), "foil": foil}],
+        token,
+    )
+    print("Done.")
+
+
+if __name__ == "__main__":
+    main()

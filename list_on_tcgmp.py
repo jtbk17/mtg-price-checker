@@ -26,9 +26,17 @@ from pathlib import Path
 
 import tcgmarketplace
 
-WATCHLIST_FILE = Path(__file__).parent / "docs" / "watchlist.json"
+WATCHLIST_FILE  = Path(__file__).parent / "docs" / "watchlist.json"
+KEEP_FLAGS_FILE = Path(__file__).parent / "docs" / "keep_flags.json"
 
 FINISH_TO_FOIL = {"Normal": 0, "Foil": 1, "Etched Foil": 1}
+
+# Cards belonging to these owners keep one copy for personal play.
+# Only the extras (quantity - 1) are eligible to be listed.
+KEEP_ONE_OWNERS = {"Joel"}
+# Auto-list Joel's extras only when the TCGMP market price is below this.
+# At or above it, the card sits as "pending" in the sell plan for manual approval.
+JOEL_AUTO_LIST_THRESHOLD = 1.00
 
 # Mirror of SELL_RULES / GOG_CASH_MULTIPLIER in static/app.js
 _GOG_MULT = 1.15
@@ -102,6 +110,15 @@ def main():
     data  = json.loads(WATCHLIST_FILE.read_text())
     items = data.get("items", [])
 
+    try:
+        keep_flags = set(json.loads(KEEP_FLAGS_FILE.read_text()).get("kept", []))
+    except (OSError, ValueError):
+        keep_flags = set()
+    if keep_flags:
+        before = len(items)
+        items = [i for i in items if i.get("variant_id") not in keep_flags]
+        print(f"Skipping {before - len(items)} card(s) marked as 'keep' in keep_flags.json")
+
     all_owners = sorted({i.get("owner") for i in items if i.get("owner")})
     if args.owner:
         owners = set(args.owner)
@@ -111,10 +128,18 @@ def main():
             print(f"Available owners: {', '.join(all_owners)}")
             return
 
-    to_list = [
-        i for i in items
-        if (i.get("quantity") or 0) > (i.get("tcgmarketplace_listed_qty") or 0)
-    ]
+    to_list = []
+    for i in items:
+        qty = i.get("quantity") or 0
+        listed = i.get("tcgmarketplace_listed_qty") or 0
+        if i.get("owner") in KEEP_ONE_OWNERS:
+            # Reserve one copy as the play copy; only extras are listable.
+            listable = max(0, qty - 1)
+        else:
+            listable = qty
+        if listable > listed:
+            i = dict(i, _listable=listable)
+            to_list.append(i)
 
     if not to_list:
         print("No unlisted cards found.")
@@ -134,9 +159,10 @@ def main():
         finish   = item.get("printing", "Normal")
         foil     = FINISH_TO_FOIL.get(finish, 0)
         lang     = (item.get("lang") or "en").upper()
-        total_qty   = item.get("quantity") or 0
-        listed_qty  = item.get("tcgmarketplace_listed_qty") or 0
-        unlisted_qty = total_qty - listed_qty
+        listed_qty   = item.get("tcgmarketplace_listed_qty") or 0
+        listable_qty = item.get("_listable", item.get("quantity") or 0)
+        unlisted_qty = listable_qty - listed_qty
+        is_keep_one  = item.get("owner") in KEEP_ONE_OWNERS
 
         route, price = _sell_route(item)
 
@@ -147,8 +173,25 @@ def main():
             skipped["gog"] += 1
             continue
 
-        # "review": list all copies; "list": cap at 1
-        qty = unlisted_qty if route == "review" else min(unlisted_qty, 1)
+        # For KEEP_ONE_OWNERS: only auto-list when the market price is below
+        # the threshold; at or above it the card needs manual approval from
+        # the sell plan dashboard.
+        if is_keep_one and route == "list":
+            effective_price = price if price is not None else (item.get("tcgmarketplace_price") or 0)
+            if effective_price >= JOEL_AUTO_LIST_THRESHOLD:
+                skipped.setdefault("pending", 0)
+                skipped["pending"] += 1
+                continue
+        # For KEEP_ONE_OWNERS on the "review" route: skip entirely (no good
+        # auto-price, needs manual approval from the sell plan).
+        if is_keep_one and route == "review":
+            skipped.setdefault("pending", 0)
+            skipped["pending"] += 1
+            continue
+
+        # "review": list all unlisted copies; "list": list all unlisted extras
+        # (for KEEP_ONE_OWNERS already capped to listable = qty-1 above).
+        qty = unlisted_qty if route == "review" else unlisted_qty
 
         if price is None:
             # review route with no competitor price — fall back to CK retail
@@ -174,7 +217,7 @@ def main():
             skipped["no_id"] += 1
             continue
 
-        route_label = "LIST×1" if route == "list" else f"REVIEW×{qty}"
+        route_label = f"LIST×{qty}" if route == "list" else f"REVIEW×{qty}"
         print(f"  {route_label}  {name} ({set_name}, {finish}) @ ${price:.2f}  [{price_source}, id={product_id}]")
         payload.append({
             "product_id": product_id,
@@ -188,6 +231,8 @@ def main():
     print()
     if skipped["wtb"] or skipped["gog"]:
         print(f"  Skipped {skipped['wtb']} WTB + {skipped['gog']} GoG cards (better to sell there)")
+    if skipped.get("pending"):
+        print(f"  Skipped {skipped['pending']} card(s) pending manual approval in sell plan (≥${JOEL_AUTO_LIST_THRESHOLD:.2f})")
     if skipped["no_price"]:
         print(f"  Skipped {skipped['no_price']} card(s) with no price data")
     if skipped["no_id"]:
