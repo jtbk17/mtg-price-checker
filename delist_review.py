@@ -8,6 +8,9 @@ listing key.
     python delist_review.py plan     # write the backup, drop them from my_listings.json
     python delist_review.py delete   # delete the listings named in the backup
 
+    python delist_review.py relist   # put back the ones flagged only for having no
+                                     # other seller, at their old price (add --dry-run)
+
 The baseline (my_listings.json) is committed between the two steps, so the
 delisting is never reported as "Looks sold?".
 """
@@ -17,7 +20,7 @@ import sys
 from pathlib import Path
 
 import tcgmarketplace
-from list_on_tcgmp import _sell_route
+from list_on_tcgmp import FINISH_TO_FOIL, _sell_route
 
 ROOT = Path(__file__).parent
 BACKUP = ROOT / "backups" / "delisted-review.json"
@@ -96,5 +99,32 @@ def delete():
         sys.exit(1)
 
 
+def to_relist(backup, listings):
+    """Backed-up listings with no other seller whose key isn't live now, so a
+    second run never lists the same card twice."""
+    live = {row["key"] for row in listings}
+    return [{"product_id": p["product_id"], "quantity": p["quantity"], "price": p["price"],
+             "language": p["language"], "condition": p["condition"],
+             "foil": FINISH_TO_FOIL.get(p["printing"], 0)}
+            for p in backup if p["other_seller"] is None and p["key"] not in live]
+
+
+def relist(dry_run):
+    items = to_relist(json.loads(BACKUP.read_text()), live_listings())
+    print(f"to relist: {len(items)} listing(s), {sum(i['quantity'] for i in items)} copies, "
+          f"${sum(i['quantity'] * i['price'] for i in items):.2f}")
+    if dry_run or not items:
+        return
+    token = tcgmarketplace.get_token()
+    for i in range(0, len(items), 30):
+        tcgmarketplace.bulk_list(items[i:i + 30], token)
+        print(f"batch {i // 30 + 1} OK", flush=True)
+    tcgmarketplace.export_my_listings(MY_LISTINGS)
+    print(f"still not live: {len(to_relist(json.loads(BACKUP.read_text()), live_listings()))}")
+
+
 if __name__ == "__main__":
-    {"plan": plan, "delete": delete}[sys.argv[1]]()
+    if sys.argv[1] == "relist":
+        relist("--dry-run" in sys.argv)
+    else:
+        {"plan": plan, "delete": delete}[sys.argv[1]]()

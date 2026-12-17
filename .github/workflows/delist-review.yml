@@ -7,6 +7,10 @@ on:
         description: "Preview only (true/false)"
         required: false
         default: "true"
+      mode:
+        description: "delist or relist"
+        required: false
+        default: "delist"
 
 permissions:
   contents: write
@@ -30,10 +34,11 @@ jobs:
       - run: pip install requests
 
       - name: Pick listings and save a backup
+        if: ${{ github.event.inputs.mode != 'relist' }}
         run: python -u delist_review.py plan
 
       - name: Commit the backup and new baseline before deleting
-        if: ${{ github.event.inputs.dry_run == 'false' }}
+        if: ${{ github.event.inputs.mode != 'relist' && github.event.inputs.dry_run == 'false' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -43,16 +48,25 @@ jobs:
           git push
 
       - name: Delist
-        if: ${{ github.event.inputs.dry_run == 'false' }}
+        if: ${{ github.event.inputs.mode != 'relist' && github.event.inputs.dry_run == 'false' }}
         env:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
         run: python -u delist_review.py delete
 
+      - name: Relist
+        if: ${{ github.event.inputs.mode == 'relist' }}
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+        run: python -u delist_review.py relist ${{ github.event.inputs.dry_run != 'false' && '--dry-run' || '' }}
+
       - name: Commit the refreshed listings
         if: ${{ always() && github.event.inputs.dry_run == 'false' }}
         run: |
           git add docs/my_listings.json
-          git diff --cached --quiet || git commit -m "Delist doubtful Shared listings: refresh snapshot"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git diff --cached --quiet || git commit -m "Doubtful Shared listings: refresh snapshot"
           git pull --rebase origin main
           git push
