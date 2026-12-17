@@ -226,6 +226,8 @@ def import_rows(rows, owner=None, on_progress=None, confirm_removals=False, remo
             "game": "Magic: The Gathering",
             "name": name,
             "set_name": set_name,
+            "set_code": set_code,
+            "collector_number": card.get("collector_number"),
             "condition": g["condition"],
             "printing": g["printing"],
             "tcgplayer_id": card.get("tcgplayer_id"),
