@@ -5,11 +5,12 @@ card where quantity > tcgmarketplace_listed_qty, looks up the TCGMP product
 id from the local cache, and calls the add-bulk endpoint.
 
 Usage:
-    python list_on_tcgmp.py                        # list at current market price
+    python list_on_tcgmp.py                        # list all unlisted copies
     python list_on_tcgmp.py --dry-run              # preview without actually listing
     python list_on_tcgmp.py --owner Joel           # filter to one owner
     python list_on_tcgmp.py --owner Joel --owner Shared  # multiple owners
     python list_on_tcgmp.py --price-below 0.01     # undercut cheapest by $0.01
+    python list_on_tcgmp.py --max-qty 1            # list at most 1 copy per card
 
 The TCGMP bearer token must be in the TCGMP_TOKEN environment variable.
 Price defaults to tcgmarketplace_price (cheapest competitor, excluding your
@@ -42,6 +43,8 @@ def main():
                         help="Only list cards belonging to this owner (repeat for multiple)")
     parser.add_argument("--price-below", type=float, default=0.0, metavar="AMOUNT",
                         help="Undercut cheapest competitor by this amount (e.g. 0.01)")
+    parser.add_argument("--max-qty", type=int, default=None, metavar="N",
+                        help="Cap quantity per card (e.g. --max-qty 1 to list one copy each)")
     args = parser.parse_args()
 
     token = os.environ.get("TCGMP_TOKEN")
@@ -81,6 +84,8 @@ def main():
     payload = []
     for item in to_list:
         unlisted_qty = item["quantity"] - (item.get("tcgmarketplace_listed_qty") or 0)
+        if args.max_qty is not None:
+            unlisted_qty = min(unlisted_qty, args.max_qty)
         finish = item.get("printing", "Normal")
         foil = FINISH_TO_FOIL.get(finish, 0)
         name = item.get("name", "?")
