@@ -5,7 +5,8 @@ card where quantity > tcgmarketplace_listed_qty, and lists them using the
 same sell-plan routing logic as the web dashboard:
 
   "list" route   → list 1 copy (confident price, undercutting competitor)
-  "review" route → list all copies (no matching competitor or price looks off)
+  "review" route → skip: doubtful price (no matching competitor or price looks off),
+                   held for manual approval on the dashboard
   "wtb" / "gog"  → skip (better to sell WTB or via GoG Cash)
 
 Usage:
@@ -148,7 +149,7 @@ def main():
     print(f"Found {len(to_list)} card(s) with unlisted quantity (owners: {', '.join(all_owners)}):\n")
 
     payload = []
-    skipped = {"wtb": 0, "gog": 0, "no_id": 0, "no_price": 0}
+    skipped = {"wtb": 0, "gog": 0, "no_id": 0}
     total_to_scan = len(to_list)
 
     for idx, item in enumerate(to_list, 1):
@@ -182,28 +183,15 @@ def main():
                 skipped.setdefault("pending", 0)
                 skipped["pending"] += 1
                 continue
-        # For KEEP_ONE_OWNERS on the "review" route: skip entirely (no good
-        # auto-price, needs manual approval from the sell plan).
-        if is_keep_one and route == "review":
+        # Doubtful price, whoever owns the card: never auto-listed. It waits
+        # for manual approval in the sell plan.
+        if route == "review":
             skipped.setdefault("pending", 0)
             skipped["pending"] += 1
             continue
 
-        # "review": list all unlisted copies; "list": list all unlisted extras
-        # (for KEEP_ONE_OWNERS already capped to listable = qty-1 above).
-        qty = unlisted_qty if route == "review" else unlisted_qty
-
-        if price is None:
-            # review route with no competitor price — fall back to CK retail
-            ck_price = item.get("latest_price")
-            if ck_price is None:
-                print(f"  SKIP  {name} ({set_name}, {finish}) — no price available")
-                skipped["no_price"] += 1
-                continue
-            price = round(max(ck_price - _RULES["undercutSmall"], 0.01), 2)
-            price_source = "CK retail"
-        else:
-            price_source = "TCGMP"
+        qty = unlisted_qty
+        price_source = "TCGMP"
 
         product_id = tcgmarketplace.find_id(
             name, set_name,
@@ -217,8 +205,7 @@ def main():
             skipped["no_id"] += 1
             continue
 
-        route_label = f"LIST×{qty}" if route == "list" else f"REVIEW×{qty}"
-        print(f"  {route_label}  {name} ({set_name}, {finish}) @ ${price:.2f}  [{price_source}, id={product_id}]")
+        print(f"  LIST×{qty}  {name} ({set_name}, {finish}) @ ${price:.2f}  [{price_source}, id={product_id}]")
         payload.append({
             "product_id": product_id,
             "quantity":   qty,
@@ -232,9 +219,7 @@ def main():
     if skipped["wtb"] or skipped["gog"]:
         print(f"  Skipped {skipped['wtb']} WTB + {skipped['gog']} GoG cards (better to sell there)")
     if skipped.get("pending"):
-        print(f"  Skipped {skipped['pending']} card(s) pending manual approval in sell plan (≥${JOEL_AUTO_LIST_THRESHOLD:.2f})")
-    if skipped["no_price"]:
-        print(f"  Skipped {skipped['no_price']} card(s) with no price data")
+        print(f"  Skipped {skipped['pending']} card(s) pending manual approval in sell plan (doubtful price, or a Joel card ≥${JOEL_AUTO_LIST_THRESHOLD:.2f})")
     if skipped["no_id"]:
         print(f"  Skipped {skipped['no_id']} card(s) not found on TCGMP")
 

@@ -1080,7 +1080,7 @@
         rec.route === "keep"
           ? (rec.listed ? `<div class="delta down">⚠ It's listed on TCGMP — take that listing down</div>` : "")
           : rec.route === "pending"
-          ? `${rec.price != null ? `<div class="price">List at ${formatPrice(rec.price)}${qty > 1 ? ` <span class="meta">×${qty} = ${formatPrice(rec.price * qty)}</span>` : ""}</div>` : `<div class="meta">No auto-price — manual review needed</div>`}` +
+          ? `${rec.price != null ? `<div class="price">List at ${formatPrice(rec.price)}${qty > 1 ? ` <span class="meta">×${qty} = ${formatPrice(rec.price * qty)}</span>` : ""}</div>` : `<div class="meta">Manual review: ${escapeHtml(rec.reason || "no auto-price")}${item.latest_price != null ? `. The button lists at ${formatPrice(Math.max(item.latest_price - 0.01, 0.01))} (CK − $0.01)` : ""}</div>`}` +
             `<div class="card-actions"><button class="list-on-tcgmp-btn" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">📋 List on TCGMP</button> <button class="keep-card-btn" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">🔒 Keep this</button></div>`
           : rec.route === "review"
           ? `<div class="meta">${escapeHtml(rec.reason)}</div>`
@@ -2409,13 +2409,14 @@
           if (keep && keptCount >= qty) return { item, keep, sellQty: 0, rec: { route: "keep", listed: rec.route === "listed" } };
           // User clicked "Keep this" button (stored in localStorage).
           if (keptCards.has(item.variant_id)) return { item, keep, sellQty: 0, rec: { route: "keep", listed: rec.route === "listed" } };
-          // Joel's extras at ≥$1 (or no auto-price) need manual approval.
+          // Doubtful prices need manual approval, whoever owns the card.
+          if (rec.route === "review" && sellQty > 0) {
+            return { item, keep, rec: { route: "pending", price: null, cheapest: rec.cheapest, reason: rec.reason }, sellQty };
+          }
+          // So do Joel's extras at ≥$1.
           if (item.owner === "Joel" && sellQty > 0) {
             if (rec.route === "list" && (rec.price || 0) >= JOEL_AUTO_LIST_THRESHOLD) {
               return { item, keep, rec: { route: "pending", price: rec.price, cheapest: rec.cheapest }, sellQty };
-            }
-            if (rec.route === "review") {
-              return { item, keep, rec: { route: "pending", price: null, cheapest: rec.cheapest }, sellQty };
             }
           }
           return { item, keep, rec, sellQty };

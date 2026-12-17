@@ -2832,5 +2832,25 @@ class TestBulkListConditionCodes(unittest.TestCase):
         self.assertEqual([p["condition"] for p in post.call_args.kwargs["json"]],
                          ["NM", "SP", "DMG", "NM", "NM"])
 
+class TestDoubtfulPricesAreNotAutoListed(unittest.TestCase):
+    def test_review_route_is_held_for_every_owner(self):
+        import list_on_tcgmp
+        card = {"name": "X", "set_name": "Set", "quantity": 3, "printing": "Normal"}
+        items = [dict(card, owner="Shared", latest_price=5.0, tcgmarketplace_price=None),
+                 dict(card, owner="Shared", latest_price=5.0, tcgmarketplace_price=50.0),
+                 dict(card, owner="Joel", latest_price=5.0, tcgmarketplace_price=None)]
+        with tempfile.TemporaryDirectory() as d:
+            watchlist = Path(d) / "watchlist.json"
+            watchlist.write_text(json.dumps({"items": items}))
+            with mock.patch.object(list_on_tcgmp, "WATCHLIST_FILE", watchlist), \
+                 mock.patch.object(list_on_tcgmp, "KEEP_FLAGS_FILE", Path(d) / "none.json"), \
+                 mock.patch.object(list_on_tcgmp.tcgmarketplace, "find_id") as find_id, \
+                 mock.patch.object(list_on_tcgmp.tcgmarketplace, "bulk_list") as bulk_list, \
+                 mock.patch.dict("os.environ", {"TCGMP_TOKEN": "x"}), \
+                 mock.patch("sys.argv", ["list_on_tcgmp.py", "--no-refresh"]):
+                list_on_tcgmp.main()
+        find_id.assert_not_called()
+        bulk_list.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
