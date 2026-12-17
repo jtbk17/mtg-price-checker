@@ -508,3 +508,36 @@ def prefetch_prices(lookups, max_workers=10, on_progress=None, include_wtb=False
             completed += 1
             if on_progress:
                 on_progress("Fetching TheTCGMarketplace prices", completed, total)
+
+
+def bulk_list(items, token):
+    """Create sell listings on TCGMP via the add-bulk endpoint.
+
+    items: list of dicts with keys:
+        product_id, quantity, price, language (default "EN"),
+        condition (default "NM"), foil (default 0)
+    token: TCGMP bearer token (TCGMP_TOKEN env var)
+
+    Returns the parsed JSON response from TCGMP.
+    Raises requests.HTTPError on a non-2xx response."""
+    payload = [
+        {
+            "product_id": item["product_id"],
+            "quantity": item["quantity"],
+            "price": round(float(item["price"]), 2),
+            "language": item.get("language", "EN"),
+            "condition": item.get("condition", "NM"),
+            "foil": item.get("foil", 0),
+            "signed": 0,
+            "first": 0,
+        }
+        for item in items
+    ]
+    resp = _session.post(
+        f"{BASE_URL}/publish/add-bulk",
+        json=payload,
+        headers={**HEADERS, "Authorization": token},
+        timeout=30,
+    )
+    resp.raise_for_status()
+    return resp.json()
