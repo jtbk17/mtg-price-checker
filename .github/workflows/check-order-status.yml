@@ -1,0 +1,50 @@
+name: Check TCGMP order statuses
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Print all order statuses
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+        run: |
+          python - <<'EOF'
+          import sys, requests, json
+          sys.path.insert(0, ".")
+          import tcgmarketplace
+
+          token = tcgmarketplace.get_token()
+          BASE = tcgmarketplace.BASE_URL
+          h = {"Authorization": token}
+
+          notifs = requests.get(f"{BASE}/notification/view-all", headers=h, timeout=15).json().get("data", {}).get("data") or []
+          seen, order_ids = set(), []
+          for n in notifs:
+              if n.get("type") == 1:
+                  ref = n.get("ref_id")
+                  if ref and ref not in seen:
+                      seen.add(ref); order_ids.append(ref)
+
+          STATUS = {1: "Pending drop-off", 2: "Completed", 3: "Cancelled"}
+          print(f"{'Order ID':<20} {'Status':<20} {'Date':<18} {'Buyer':<26} {'Amount':>8}  Items")
+          print("-" * 110)
+          for oid in order_ids:
+              d = requests.get(f"{BASE}/order/{oid}", headers=h, timeout=10).json().get("data", {}).get("data") or []
+              if not d: continue
+              o = d[0]
+              items = o.get("items", [])
+              name = (items[0]["name"].strip() if items else "?") + (f" (+{len(items)-1} more)" if len(items) > 1 else "")
+              print(f"{oid:<20} {STATUS.get(o.get('status'), str(o.get('status'))):<20} {o.get('created_date',''):<18} {o.get('customer_username',''):<26} ${float(o.get('amount_to_receive',0)):>7.2f}  {name}")
+          EOF
