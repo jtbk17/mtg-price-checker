@@ -514,35 +514,20 @@ def prefetch_prices(lookups, max_workers=10, on_progress=None, include_wtb=False
 
 
 def get_token():
-    """Obtain a fresh TCGMP JWT by logging in with TCGMP_EMAIL + TCGMP_PASSWORD env vars."""
+    """Obtain a fresh TCGMP JWT by logging in with TCGMP_EMAIL + TCGMP_PASSWORD env vars.
+
+    The API endpoint is POST /auth with body {"user": <email>, "pwd": <password>}.
+    Returns accessToken (the bearer JWT) and refreshToken.
+    """
     email = os.environ.get("TCGMP_EMAIL")
     password = os.environ.get("TCGMP_PASSWORD")
     if not email or not password:
         raise RuntimeError("Set TCGMP_EMAIL and TCGMP_PASSWORD to auto-login")
-    # Include browser-like headers — the TCGMP API checks Origin/Referer.
-    login_headers = {
-        "Origin": "https://thetcgmarketplace.com",
-        "Referer": "https://thetcgmarketplace.com/",
-        "Accept": "application/json, text/plain, */*",
-        "Accept-Language": "en-US,en;q=0.9",
-    }
     resp = _session.post(
-        f"{BASE_URL}/auth/login",
-        json={"email": email, "password": password},
-        headers=login_headers,
+        f"{BASE_URL}/auth",
+        json={"user": email, "pwd": password},
         timeout=15,
     )
-    if resp.status_code == 400:
-        # Some accounts were created before password auth was added and need
-        # a fresh token from the browser. Provide a clear message.
-        try:
-            msg = resp.json().get("message", "")
-        except Exception:
-            msg = resp.text[:200]
-        raise RuntimeError(
-            f"TCGMP login failed ({msg}). If you use Google login, set TCGMP_TOKEN "
-            f"instead of TCGMP_EMAIL/TCGMP_PASSWORD."
-        )
     resp.raise_for_status()
     data = resp.json()
 
