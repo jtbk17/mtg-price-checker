@@ -269,6 +269,21 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python -u list_on_tcgmp.py
 
+      - name: Export pending TCGMP orders to docs/tcgmp_orders.json
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          TCGMP_TOKEN: ${{ secrets.TCGMP_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          python export_orders.py
+          git add docs/tcgmp_orders.json
+          git diff --cached --quiet && echo "Pending orders unchanged" && exit 0
+          git commit -m "Update pending TCGMP orders"
+          git pull --rebase origin main && git push || git push
+
       - name: Upload updated TCGMP ID cache
         if: always()
         env:

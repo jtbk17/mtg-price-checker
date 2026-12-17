@@ -234,6 +234,11 @@
     .pick-list li:last-child { border-bottom: none; }
     .pick-list label { display: flex; gap: 8px; align-items: flex-start; }
     .pick-list input { margin-top: 3px; flex-shrink: 0; }
+    .pick-list li.warn { border-left: 3px solid #e5c07b; padding-left: 6px; }
+    .pick-list li.overdue { border-left: 3px solid var(--down); padding-left: 6px; }
+    .age-badge { font-size: 0.75em; background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; white-space: nowrap; color: var(--muted); }
+    .pick-list li.warn .age-badge { border-color: #e5c07b; color: #e5c07b; }
+    .pick-list li.overdue .age-badge { border-color: var(--down); color: var(--down); }
     #intake p { margin: 6px 0; }
     .intake-last { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .intake-last .card-actions { margin-top: 0; }
@@ -311,10 +316,11 @@
       <ul id="alerts-list"></ul>
     </section>
 
-    <section id="orders-section" hidden>
+    <section id=”orders-section” hidden>
       <h2>Orders</h2>
-      <p class="section-sub">Sales to TheTCGMarketplace WTB buyers and from our own listings, saved in the inventory sheets. A listing whose quantity drops shows up as “Looks sold?” for you to confirm. Buyer paid adds the copies to Pulled on the row you take them from; dropped off moves them from Pulled to Sold.</p>
-      <form id="orders-connect" hidden>
+      <p class=”section-sub”>Sales to TheTCGMarketplace WTB buyers and from our own listings, saved in the inventory sheets. A listing whose quantity drops shows up as “Looks sold?” for you to confirm. Buyer paid adds the copies to Pulled on the row you take them from; dropped off moves them from Pulled to Sold.</p>
+      <div id=”tcgmp-pending” class=”paid-panel” hidden></div>
+      <form id=”orders-connect” hidden>
         <input id="orders-passcode" type="password" placeholder="Sheets passcode" autocomplete="current-password" aria-label="Sheets passcode">
         <button type="submit">Connect</button>
         <span id="orders-connect-error" class="order-error"></span>
@@ -1254,6 +1260,47 @@
       } catch (err) {
         return [];
       }
+    }
+
+    async function loadTcgmpOrders() {
+      try {
+        const resp = await fetch("tcgmp_orders.json", { cache: "no-store" });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const pending = data.pending || [];
+        if (!pending.length) return;
+        document.getElementById("orders-section").hidden = false;
+        document.getElementById("orders-link").hidden = false;
+        const el = document.getElementById("tcgmp-pending");
+        const now = Date.now();
+        const ageClass = (iso) => {
+          if (!iso) return "";
+          const days = (now - new Date(iso).getTime()) / 86400000;
+          return days >= 7 ? "overdue" : days >= 3 ? "warn" : "";
+        };
+        const ageBadge = (iso) => {
+          if (!iso) return "";
+          const days = (now - new Date(iso).getTime()) / 86400000;
+          if (days < 1) return "today";
+          return `${Math.floor(days)}d ago`;
+        };
+        const totalReceive = pending.reduce((s, o) => s + o.amount_to_receive, 0);
+        const exported = data.exported_at ? new Date(data.exported_at).toLocaleString() : "";
+        el.innerHTML = `
+          <h3>TCGMP — pending drop-off (${pending.length}) · ${money(totalReceive)} to receive</h3>
+          <p class="meta" style="margin:0 0 6px">Last checked: ${escapeHtml(exported)}</p>
+          <ul class="pick-list">
+            ${pending.map((o) => `
+              <li class="${ageClass(o.created_at)}">
+                <span class="age-badge">${ageBadge(o.created_at)}</span>
+                <strong>${escapeHtml(o.order_id)}</strong>
+                · ${escapeHtml(o.item_name)}${o.qty > 1 ? ` ×${o.qty}` : ""}
+                · ${money(o.grand_total)}
+                <span class="meta">→ ${escapeHtml(o.buyer_username)}${o.pickup_branch ? ` · ${escapeHtml(o.pickup_branch)}` : ""}</span>
+              </li>`).join("")}
+          </ul>`;
+        el.hidden = false;
+      } catch (err) {}
     }
 
     async function loadOrders() {
@@ -2600,6 +2647,7 @@
     loadAuctions();
     loadMovers();
     loadAlerts();
+    loadTcgmpOrders();
     loadOrders();
 
     // Every main section starts folded, showing just its heading: tap the
