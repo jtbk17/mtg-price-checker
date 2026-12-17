@@ -1,0 +1,81 @@
+name: Sync completed TCGMP orders to sheet
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Sync completed sales to Google Sheet
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
+        run: |
+          python - <<'EOF'
+          import sys, json, requests
+          from datetime import datetime, timezone, timedelta
+          sys.path.insert(0, ".")
+          import tcgmarketplace
+
+          SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyHzEPynfBNbjd6_ZawrW47MmlicWc0BZuznQYO-wJmZ5l49v0enPtAK6tbz0EUzXyT/exec"
+          import os
+          PASSCODE = os.environ["SHEETS_PASSCODE"]
+          SGT = timezone(timedelta(hours=8))
+
+          # Completed sales (status 9 or 7) that weren't synced while pending
+          ORDER_IDS = [
+              "SG0000601929",  # Deep Space 9 (V3)   $93.60  15 Dec
+              "SG0000603370",  # Crucible of Worlds   $29.09  16 Dec
+              "SG0000595139",  # Samut, Tyrant of Naktamun $2.00  10 Dec
+              "SG0000596290",  # Terror of the Peaks  $27.77  11 Dec (status 7)
+          ]
+
+          token = tcgmarketplace.get_token()
+          BASE = tcgmarketplace.BASE_URL
+          h = {"Authorization": token}
+
+          orders = []
+          for oid in ORDER_IDS:
+              raw = requests.get(f"{BASE}/order/{oid}", headers=h, timeout=10).json()
+              d = raw.get("data", {}).get("data") or []
+              if not d:
+                  print(f"WARNING: no data for {oid}")
+                  continue
+              o = d[0]
+              try:
+                  dt = datetime.strptime(o["created_date"], "%d/%m/%Y %H:%M").replace(tzinfo=SGT)
+                  created_iso = dt.isoformat()
+              except Exception:
+                  created_iso = None
+              items = o.get("items", [])
+              orders.append({
+                  "order_id": o["order_id"],
+                  "created": created_iso,
+                  "items": [{"name": i["name"].strip(), "quantity": i["quantity"], "crd_foil": i.get("crd_foil")} for i in items],
+              })
+              print(f"Fetched {oid} ({o.get('status')}) {o.get('created_date')} — " + ", ".join(i["name"].strip() for i in items))
+
+          print(f"\nCalling tcgmpSync(apply=True) with {len(orders)} order(s)...")
+          resp = requests.post(
+              SHEETS_API_URL,
+              data=json.dumps({"action": "tcgmpSync", "passcode": PASSCODE, "orders": orders, "apply": True, "picks": {}}),
+              timeout=90,
+          )
+          resp.raise_for_status()
+          result = resp.json()
+          if not result.get("ok"):
+              print(f"ERROR: {result.get('error')}")
+              sys.exit(1)
+
+          rows = result.get("tcgmp") or []
+          for r in rows:
+              print(f"  {r.get('orderId','?')} {r.get('card','?')} qty={r.get('qty')} → {r.get('action')} {r.get('owner','')}")
+          print("\nDone.")
+          EOF
