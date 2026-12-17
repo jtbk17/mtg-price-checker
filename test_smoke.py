@@ -2716,7 +2716,7 @@ class OrderRemindersTests(unittest.TestCase):
 
         drop = {"key": "1|1|en|NM", "qty_before": 2, "qty_after": 1, "price": 27.9,
                 "cards": [{"name": "Sol Ring", "set_name": "Set", "printing": "Foil"}]}
-        with patch("telegram_notify.send_message") as mock_send:
+        with patch("telegram_notify.send_message_with_buttons") as mock_send:
             listing_sales.notify([drop])
             listing_sales.notify([])
         mock_send.assert_called_once()
