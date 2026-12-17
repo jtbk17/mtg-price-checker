@@ -1,0 +1,47 @@
+name: Market alerts
+
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: tcg-prices-db
+  cancel-in-progress: false
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests scikit-learn anthropic playwright
+
+      - run: playwright install chromium --with-deps
+
+      - name: Download databases
+        id: download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bash .github/download-data.sh --pattern "tcg_prices.db"
+          bash .github/download-data.sh --pattern "all_cards_*.db"
+
+      - name: Send market alerts and early warnings
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python market_alerts.py
+          python news_signals.py --early-warnings
+          python order_reminders.py
+
+      - name: Upload updated databases
+        if: always() && steps.download.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload data tcg_prices.db all_cards_*.db --clobber
