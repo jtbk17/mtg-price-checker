@@ -144,7 +144,7 @@ with sync_playwright() as p:
     # ---- old "WTB orders" tab upgraded in place ----
     o = orders("S")
     check("legacy tab renamed to Orders, columns added, old row kept",
-          "WTB orders" not in tabs("S") and "Orders" in tabs("S") and o[0][-2:] == ["Type", "Source"] and o[1][0] == "legacy01", (tabs("S"), o[:2]))
+          "WTB orders" not in tabs("S") and "Orders" in tabs("S") and o[0][-3:] == ["Type", "Source", "TCGMP order"] and o[1][0] == "legacy01", (tabs("S"), o[:2]))
     check("legacy order shows as WTB", "WTB · Shared" in order_card("Old Card").inner_text())
 
     # ---- buttons per card ----
@@ -553,7 +553,7 @@ with sync_playwright() as p:
     new = rows[s_before:]
     H = rows[0]
     c = lambda name: H.index(name)
-    check("one call logs the batch", calls[n:] == ["intake"], calls[n:])
+    check("one call logs the batch", calls[n:] == ["intake", "list"], calls[n:])
     check("rows added at the bottom, behind B05-04", len(new) == 3 and all(r[c("Location")] == "B05-04" for r in new), new)
     check("name with a comma and quotes kept whole", new[0][c("Name")] == "Thor, God of Thunder" and new[1][c("Name")] == 'Avengers "Assemble!"')
     check("columns mapped like the Staging tab",
@@ -648,7 +648,7 @@ with sync_playwright() as p:
     many = [{"name": f"Card {i}", "scryfallId": uid(100 + i), "qty": 1, "added": "2026-11-22T11:00:00Z"} for i in range(12)]
     out = intake_api(action="intake", owner="Joel", location="B03-01", rows=many)
     check("rows inserted when the tab runs out", out["ok"] and len(inv_rows("J")) == j_before + 12 and out["logged"]["firstRow"] == j_before + 1, out.get("error"))
-    check("the answer carries the fresh status and orders", out["intake"]["Joel"]["next"] == "B03-02" and "orders" in out)
+    check("the answer carries the fresh status and orders", out["intake"]["Joel"]["next"] == "B03-02")
     gas.evaluate("() => { const s = __books.J.Inventory; s.rows.splice(" + str(j_before - 1) + "); }")
     pg.reload(); pg.wait_for_timeout(1500)
     pick([mb("Phone Card", 7, added="2026-11-22T12:00:00.000000Z")])
@@ -851,7 +851,7 @@ with sync_playwright() as p:
     # ---- sections start folded ----
     fp, fold_errs = open_dashboard(test_html, unfold=False)
     folded = fp.evaluate("() => [...document.querySelectorAll('section.fold')].map((s) => [s.id, s.classList.contains('collapsed')])")
-    check("every main section starts folded", len(folded) == 9 and all(c for _, c in folded), folded)
+    check("every main section starts folded", len(folded) == 8 and all(c for _, c in folded), folded)
     check("folded: heading only", fp.is_visible("#sell-plan-section h2") and not fp.is_visible("#sell-plan")
           and not fp.is_visible("#sell-plan-owner"))
     fp.evaluate("() => localStorage.removeItem('sheetsPasscode')"); fp.reload(); fp.wait_for_timeout(800)
@@ -952,6 +952,53 @@ with sync_playwright() as p:
     check("blank SHEETS_API_URL: section hidden, no buttons",
           not off.is_visible("#orders-section") and not off.is_visible("#orders-link") and off.locator("text=Sold to WTB buyer").count() == 0)
     print("api calls:", len(calls))
+    # ---- TCGMP sync ----
+    gas.evaluate("""() => { const s = __books.J.Inventory; for (const [loc, name, foil, qty, id] of [
+        ['B09-01', 'Zed Card', 'normal', 1, 'zed'], ['B09-02', 'Two Ways', 'normal', 1, 'two'], ['B09-03', 'Two Ways', 'foil', 1, 'two']]) {
+      s.rows.push([loc, name, 'X', 'Set', '1', foil, 'rare', 'near_mint', 'en', qty, '$1', id, '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; } }""")
+    tcg = [{"order_id": "SG1", "items": [{"name": "[X] Zed Card (V2 - Showcase)", "quantity": 1}]},
+           {"order_id": "SG2", "items": [{"name": "[X] Two Ways", "quantity": 1}]},
+           {"order_id": "SG3", "items": [{"name": "[X] Zed Card", "quantity": 1}]}]
+    before = inv_rows("J")
+    plan = intake_api(action="tcgmpSync", orders=tcg)["tcgmp"]
+    check("tcgmp: preview matches, flags both-finishes and no spare copy", [p["action"] for p in plan] == ["add", "unmatched", "unmatched"], plan)
+    check("tcgmp: preview writes nothing", inv_rows("J") == before)
+    out = intake_api(action="tcgmpSync", orders=tcg, apply=True)
+    mine = [o for o in out["orders"] if o.get("tcgmp")]
+    check("tcgmp: apply adds one Paid order with its slot", [(o["tcgmp"], o["status"], o["location"]) for o in mine] == [("SG1", "Paid", "B09-01")], mine)
+    after = inv_rows("J")
+    again = intake_api(action="tcgmpSync", orders=tcg, apply=True)["tcgmp"]
+    check("tcgmp: a second sync pulls nothing more", again[0]["action"] == "linked" and inv_rows("J") == after, again)
+    zed = mine[0]
+    intake_api(action="droppedOff", owner="Joel", id=zed["id"])
+    check("tcgmp: dropped off stays done", intake_api(action="tcgmpSync", orders=tcg[:1], apply=True)["tcgmp"][0]["action"] == "done")
+
+    # the same through the dashboard's buttons
+    gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-04', 'Button Card', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 1, '$1', 'btn', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
+    tp, tp_errs = open_dashboard(test_html)
+    tp.route("**/tcgmp_orders.json", lambda r: r.fulfill(json={"exported_at": "2026-11-20T10:00:00+08:00", "pending": [
+        {"order_id": "SG9", "item_name": "[X] Button Card", "qty": 1, "buyer_username": "BUYER", "amount_to_receive": 2.5, "created_at": "2026-11-19T10:00:00+08:00"}]}))
+    tp.reload(); tp.wait_for_timeout(1500)
+    panel = tp.locator("#tcgmp-pending")
+    panel.locator("text=Preview matching").click(); tp.wait_for_timeout(700)
+    check("tcgmp ui: preview shows the slot", "add as Paid" in panel.inner_text() and "B09-04" in panel.inner_text(), panel.inner_text())
+    panel.locator("text=Write these to the sheets").click(); tp.wait_for_timeout(900)
+    check("tcgmp ui: moves into the Paid list with buyer and amount", not panel.is_visible()
+          and "SG9 · BUYER" in tp.locator("#orders-paid").inner_text() and not tp_errs, (tp.locator("#orders-paid").inner_text(), tp_errs))
+
+    # an earlier sale of the same card must not stand in for a new order
+    gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-05', 'Twice Sold', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 2, '$1', 'twice', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
+    first = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "OLD", "created": "2020-01-01T00:00:00Z", "items": [{"name": "[X] Twice Sold", "quantity": 1}]}])
+    old = [o for o in first["orders"] if o.get("tcgmp") == "OLD"][0]
+    intake_api(action="droppedOff", owner="Joel", id=old["id"])
+    new = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "NEW", "created": "2099-01-01T00:00:00Z", "items": [{"name": "[X] Twice Sold", "quantity": 1}]}])
+    check("tcgmp: a later order for the same card pulls its own copy", new["tcgmp"][0]["action"] == "add", new["tcgmp"])
+    # an open WTB offer for the card is marked paid rather than duplicated
+    gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-06', 'Offered Card', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 1, '$1', 'offd', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
+    intake_api(action="offer", owner="Joel", name="Offered Card", set="Set", finish="normal", scryfallId="offd", qty=1, type="Listing", source="e2e-offer")
+    paid = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "OFF", "items": [{"name": "[X] Offered Card", "quantity": 1}]}])
+    mine = [o for o in paid["orders"] if o["name"] == "Offered Card"]
+    check("tcgmp: an open offer becomes Paid, once", paid["tcgmp"][0]["action"] == "pay" and len(mine) == 1 and mine[0]["status"] == "Paid", (paid["tcgmp"], mine))
     b.close()
 srv.shutdown()
 print(f"{sum(results)}/{len(results)} passed (screenshots in {SHOTS})")

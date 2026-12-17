@@ -63,7 +63,7 @@ const LEGACY_ORDERS_TAB = "WTB orders";
 // New columns only ever go on the end, so older tabs can be extended in place.
 const ORDER_HEADERS = [
   "Order", "Status", "Card", "Set", "Finish", "Scryfall ID", "Qty", "Price (USD)",
-  "Location", "Inventory row", "Offered", "Paid", "Closed", "Type", "Source",
+  "Location", "Inventory row", "Offered", "Paid", "Closed", "Type", "Source", "TCGMP order",
 ];
 const ORDER_TYPES = ["WTB", "Listing", "GOG"];
 const SHEET_PROPERTIES = { Shared: "SHEET_SHARED", Joel: "SHEET_JOEL" };
@@ -78,8 +78,8 @@ const RECENT_DAYS = 14;
 // 9: Joel's play copies and Secret Lair cards are kept; 10: a batch of
 // exactly the same cards as an earlier one asks before logging; 11: slots
 // per box, and moving the latest batch between boxes; 12: a summary per
-// drop-off day for each sheet; 13: decks).
-const VERSION = 13;
+// drop-off day for each sheet; 13: decks; 14: TCGMP order sync).
+const VERSION = 14;
 const BOXES_TAB = "Boxes";
 const BOXES_HEADERS = ["Box", "Slots", "Set"];
 const BOX_PATTERN = /^B\d{2}$/;
@@ -160,7 +160,8 @@ function doPost(e) {
         // Intake and deck actions skip this: they only use their own return
         // values, and re-reading the full inventory (now 5000+ rows) for
         // freshList() was making the Cloudflare Worker time out.
-        if (req.action !== "list" && SKIP_FRESH_LIST.indexOf(req.action) < 0) Object.assign(result, freshList());
+        if (SKIP_FRESH_LIST.indexOf(req.action) >= 0) CacheService.getScriptCache().remove("list");
+        else if (req.action !== "list") Object.assign(result, freshList());
       } finally {
         lock.releaseLock();
       }
@@ -297,6 +298,13 @@ const ACTIONS = {
     return { locations: locationsOf(readInventory(req.owner), req.scryfallId, req.finish) };
   },
 
+  // Brings TCGMP's paid, not yet dropped off orders (req.orders, from
+  // docs/tcgmp_orders.json) into the sheets. Without req.apply it only says
+  // what it would do.
+  tcgmpSync(req) {
+    return { tcgmp: tcgmpSync(req.orders || [], !!req.apply) };
+  },
+
   offer(req) {
     const qty = Number(req.qty);
     if (!Number.isInteger(qty) || qty < 1) throw new Error("Quantity must be a whole number of at least 1");
@@ -315,7 +323,7 @@ const ACTIONS = {
     const values = {
       "Order": id, "Status": AWAITING, "Card": req.name || "", "Set": req.set || "", "Finish": req.finish,
       "Scryfall ID": req.scryfallId, "Qty": qty, "Price (USD)": Number(req.price) || "", "Location": "",
-      "Inventory row": "", "Offered": new Date(), "Paid": "", "Closed": "", "Type": type, "Source": req.source || "",
+      "Inventory row": "", "Offered": new Date(), "Paid": "", "Closed": "", "Type": type, "Source": req.source || "", "TCGMP order": "",
     };
     sheet.appendRow(ORDER_HEADERS.map((h) => values[h]));
     return { order: findOrder(req.owner, id).order };
@@ -660,6 +668,117 @@ function returnCards(owner, named, back, write) {
 }
 
 // ---- Joel's play copies ----
+
+// "[MH3] Flare of Cultivation (V1-Borderless)" -> set "mh3", name
+// "flare of cultivation". Double-faced cards compare by their front face.
+function tcgmpCard(item) {
+  const m = String(item.name || "").trim().match(/^\[([^\]]+)\]\s*(.*?)(?:\s*\(V\d+[^)]*\))*$/);
+  const foil = item.foil === undefined || item.foil === null || item.foil === "" ? null : String(item.foil) !== "0";
+  return { label: String(item.name || "").trim(), set: m ? m[1].toLowerCase() : "", name: frontFace(m ? m[2] : item.name),
+    foil, qty: Number(item.quantity) || 1 };
+}
+
+function frontFace(name) {
+  return cardKey(String(name || "").split(" // ")[0]);
+}
+
+function tcgmpSync(tcgmpOrders, apply) {
+  const books = Object.keys(SHEET_PROPERTIES).filter(sheetIdFor).map((owner) => {
+    const inv = readInventory(owner);
+    const byId = {};
+    inv.rows.forEach((r) => (byId[r.scryfallId] = r));
+    return { owner, inv, byId, orders: readOrders(owner).orders };
+  });
+  const sameFinish = (finish, foil) => foil === null || (finish !== "normal") === foil;
+  // Each sheet order can answer for one TCGMP line only.
+  const used = {};
+  const lines = [];
+  tcgmpOrders.forEach((t) => (t.items || []).forEach((item) => lines.push({ id: String(t.order_id), created: t.created, card: tcgmpCard(item) })));
+  const sameCard = (book, o, card) => {
+    const row = book.byId[o.scryfallId];
+    return frontFace(o.name) === card.name && o.qty === card.qty && sameFinish(o.finish, card.foil)
+      && (!card.set || !row || !row.setCode || row.setCode === card.set);
+  };
+  const findOrderFor = (card, test) => {
+    for (const book of books) {
+      const order = book.orders.find((o) => !used[`${book.owner}:${o.id}`] && test(o) && sameCard(book, o, card));
+      if (order) {
+        used[`${book.owner}:${order.id}`] = true;
+        return { book, order };
+      }
+    }
+    return null;
+  };
+
+  // Lines already linked by an earlier sync first, so nothing else claims them.
+  lines.forEach((line) => (line.hit = findOrderFor(line.card, (o) => o.tcgmp === line.id)));
+  const recent = Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000;
+  // A sheet line marked before the TCGMP order existed is an earlier sale of
+  // the same card, not this one.
+  const unlinked = (status, created) => (o) => !o.tcgmp && o.type !== "GOG" && o.status === status
+    && (status !== SOLD || new Date(o.closed).getTime() >= recent)
+    && (status === AWAITING || !created || new Date(status === SOLD ? o.closed : o.paid).getTime() >= new Date(created).getTime());
+
+  return lines.map((line) => {
+    const { id, card } = line;
+    const out = (action, extra) => Object.assign({ orderId: id, card: card.label, qty: card.qty, action }, extra);
+    const known = (hit, action) => out(action, { owner: hit.book.owner, id: hit.order.id, location: hit.order.location });
+    if (line.hit) return known(line.hit, line.hit.order.status === SOLD ? "done" : "linked");
+    // Already in a sheet (marked paid or dropped off by hand): only note the
+    // TCGMP number on it, never pull a second copy.
+    const paid = findOrderFor(card, unlinked(PAID, line.created)) || findOrderFor(card, unlinked(SOLD, line.created));
+    if (paid) {
+      if (apply) findOrder(paid.book.owner, paid.order.id).update({ "TCGMP order": id });
+      return known(paid, paid.order.status === SOLD ? "done" : "link");
+    }
+    const waiting = findOrderFor(card, unlinked(AWAITING));
+    const found = [];
+    (waiting ? [waiting.book] : books).forEach((book) => book.inv.rows.forEach((r) => {
+      const isIt = waiting ? r.scryfallId === waiting.order.scryfallId && r.finish === waiting.order.finish
+        : frontFace(r.name) === card.name && (!card.set || r.setCode === card.set) && sameFinish(r.finish, card.foil);
+      if (isIt && r.inBox > 0) found.push({ book, row: r });
+    }));
+    if (!found.length) return out("unmatched", { why: "no copy in the boxes" });
+    const variants = {};
+    found.forEach((f) => (variants[`${f.book.owner}:${f.row.scryfallId}:${f.row.finish}`] = f));
+    if (Object.keys(variants).length > 1) {
+      const where = found.map((f) => `${f.book.owner} ${f.row.location} ${f.row.finish}`).join(", ");
+      return out("unmatched", { why: `more than one possible copy (${where})` });
+    }
+    let need = card.qty;
+    const picks = [];
+    found.forEach((f) => {
+      const n = Math.min(need, f.row.inBox);
+      if (n > 0) picks.push({ row: f.row, qty: n });
+      need -= n;
+    });
+    if (need > 0) return out("unmatched", { why: `only ${card.qty - need} of ${card.qty} in the boxes` });
+    const book = found[0].book;
+    const first = picks[0].row;
+    const where = pullsColumns(picks.map((p) => ({ row: p.row.row, location: p.row.location, qty: p.qty })));
+    if (apply) {
+      // The sale has already happened on TCGMP, so the play-copy rule
+      // doesn't get to refuse it here.
+      picks.forEach((p) => book.inv.add(p.row, "Pulled", p.qty));
+      const fields = Object.assign({ "Status": PAID, "Paid": new Date(), "TCGMP order": id }, where);
+      if (waiting) {
+        findOrder(book.owner, waiting.order.id).update(fields);
+      } else {
+        const values = Object.assign({
+          "Order": Utilities.getUuid().slice(0, 8), "Card": first.name, "Set": first.setName, "Finish": first.finish,
+          "Scryfall ID": first.scryfallId, "Qty": card.qty, "Price (USD)": "", "Offered": new Date(), "Closed": "",
+          "Type": "Listing", "Source": "",
+        }, fields);
+        const sheet = ordersSheet(book.owner);
+        const headers = sheet.getDataRange().getValues()[0].map(String);
+        sheet.appendRow(headers.map((h) => (values[h] === undefined ? "" : values[h])));
+      }
+    }
+    // So a later line can't claim the same copy.
+    picks.forEach((p) => (p.row.inBox -= p.qty));
+    return out(waiting ? "pay" : "add", { owner: book.owner, location: where["Location"] });
+  });
+}
 
 const cardKey = (name) => String(name || "").trim().toLowerCase();
 const isSecretLair = (setName) => /^secret lair/i.test(String(setName || "").trim());
@@ -1476,6 +1595,7 @@ function readOrders(owner) {
     closed: iso(r[col["Closed"]]),
     type: String(r[col["Type"]]) || "WTB",
     source: String(r[col["Source"]]),
+    tcgmp: String(r[col["TCGMP order"]] || ""),
     pulls: parsePulls(r[col["Location"]], r[col["Inventory row"]], Number(r[col["Qty"]]) || 0),
   }));
   return { sheet, col, orders };

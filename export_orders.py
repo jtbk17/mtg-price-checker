@@ -56,6 +56,11 @@ def fetch_pending() -> list[dict]:
             "created_at": created_iso,
             "created_display": o.get("created_date", ""),
             "item_name": item_name,
+            "items": [{
+                "name": i["name"].strip(),
+                "quantity": i["quantity"],
+                "foil": i.get("crd_foil"),
+            } for i in items],
             "qty": sum(i["quantity"] for i in items),
             "grand_total": float(o.get("grand_total", 0)),
             "amount_to_receive": float(o.get("amount_to_receive", 0)),

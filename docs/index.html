@@ -1262,45 +1262,77 @@
       }
     }
 
+    // TCGMP's own list of paid orders still to drop off (export_orders.py).
+    let tcgmpPending = [];
+    let tcgmpExported = "";
+    let tcgmpPlan = null;
+
     async function loadTcgmpOrders() {
       try {
         const resp = await fetch("tcgmp_orders.json", { cache: "no-store" });
         if (!resp.ok) return;
         const data = await resp.json();
-        const pending = data.pending || [];
-        if (!pending.length) return;
-        document.getElementById("orders-section").hidden = false;
-        document.getElementById("orders-link").hidden = false;
-        const el = document.getElementById("tcgmp-pending");
-        const now = Date.now();
-        const ageClass = (iso) => {
-          if (!iso) return "";
-          const days = (now - new Date(iso).getTime()) / 86400000;
-          return days >= 7 ? "overdue" : days >= 3 ? "warn" : "";
-        };
-        const ageBadge = (iso) => {
-          if (!iso) return "";
-          const days = (now - new Date(iso).getTime()) / 86400000;
-          if (days < 1) return "today";
-          return `${Math.floor(days)}d ago`;
-        };
-        const totalReceive = pending.reduce((s, o) => s + o.amount_to_receive, 0);
-        const exported = data.exported_at ? new Date(data.exported_at).toLocaleString() : "";
-        el.innerHTML = `
-          <h3>TCGMP — pending drop-off (${pending.length}) · ${money(totalReceive)} to receive</h3>
-          <p class="meta" style="margin:0 0 6px">Last checked: ${escapeHtml(exported)}</p>
-          <ul class="pick-list">
-            ${pending.map((o) => `
-              <li class="${ageClass(o.created_at)}">
-                <span class="age-badge">${ageBadge(o.created_at)}</span>
-                <strong>${escapeHtml(o.order_id)}</strong>
-                · ${escapeHtml(o.item_name)}${o.qty > 1 ? ` ×${o.qty}` : ""}
-                · ${money(o.grand_total)}
-                <span class="meta">→ ${escapeHtml(o.buyer_username)}${o.pickup_branch ? ` · ${escapeHtml(o.pickup_branch)}` : ""}</span>
-              </li>`).join("")}
-          </ul>`;
-        el.hidden = false;
+        tcgmpPending = data.pending || [];
+        tcgmpExported = data.exported_at ? new Date(data.exported_at).toLocaleString() : "";
+        if (saleOrders) renderOrders();
       } catch (err) {}
+    }
+
+    // Exports made before items were listed only name the first card.
+    function tcgmpItems(o) {
+      if (o.items) return o.items;
+      return / \(\+\d+ more\)$/.test(o.item_name) ? [] : [{ name: o.item_name, quantity: o.qty }];
+    }
+
+    function tcgmpNote(number) {
+      const o = tcgmpPending.find((t) => t.order_id === number);
+      if (!o) return number ? ` <span class="meta">· ${escapeHtml(number)}</span>` : "";
+      const days = o.created_at ? Math.floor((Date.now() - new Date(o.created_at).getTime()) / 86400000) : null;
+      return ` <span class="meta">· ${escapeHtml(o.order_id)} · ${escapeHtml(o.buyer_username)} · ${money(o.amount_to_receive)}${days === null ? "" : ` · ${days < 1 ? "today" : `${days}d ago`}`}</span>`;
+    }
+
+    // TCGMP orders no Paid line stands for yet, with the button that brings
+    // them into the sheets (a preview first).
+    function renderTcgmpSync() {
+      const el = document.getElementById("tcgmp-pending");
+      // An order of several cards needs a sheet line for each of them.
+      const missing = tcgmpPending.filter((o) => saleOrders.filter((s) => s.tcgmp === o.order_id).length < Math.max(tcgmpItems(o).length, 1));
+      el.hidden = !missing.length;
+      if (!missing.length) return;
+      if (scriptVersion < 14) {
+        el.innerHTML = `<p class="meta">${tcgmpPending.length} orders are pending on TCGMP. Update the Apps Script to merge them into the Paid list.</p>`;
+        return;
+      }
+      const WORDS = { add: "add as Paid", pay: "mark offer Paid", link: "already Paid, add order number", done: "already dropped off in your sheet", linked: "already in your sheet", unmatched: "can't match" };
+      el.innerHTML = `
+        <h3>On TCGMP, not in the list yet (${missing.length})</h3>
+        <p class="meta">TCGMP last checked: ${escapeHtml(tcgmpExported)}</p>
+        <ul class="pick-list">${tcgmpPlan
+          ? tcgmpPlan.map((p) => `<li><strong>${escapeHtml(p.orderId)}</strong> · ${escapeHtml(p.card)} — ${WORDS[p.action]}${p.owner ? ` (${escapeHtml(p.owner)}${p.location ? `, ${escapeHtml(p.location)}` : ""})` : ""}${p.why ? `: ${escapeHtml(p.why)}` : ""}</li>`).join("")
+          : missing.map((o) => `<li><strong>${escapeHtml(o.order_id)}</strong> · ${escapeHtml(o.item_name)} · ${money(o.amount_to_receive)}</li>`).join("")}</ul>
+        <div class="card-actions"></div>
+        <div class="order-error"></div>
+      `;
+      const actions = el.querySelector(".card-actions");
+      const error = el.querySelector(".order-error");
+      const run = async (apply) => {
+        const failed = busy(actions, error);
+        try {
+          const orders = tcgmpPending.map((o) => ({ order_id: o.order_id, created: o.created_at, items: tcgmpItems(o) }));
+          const data = await sheetsApi("tcgmpSync", { orders, apply });
+          tcgmpPlan = data.tcgmp;
+          if (apply && data.orders) takeList(data);
+          else renderTcgmpSync();
+        } catch (err) {
+          failed(err);
+        }
+      };
+      if (tcgmpPlan && tcgmpPlan.some((p) => ["add", "pay", "link"].indexOf(p.action) >= 0)) {
+        actionButton(actions, "Write these to the sheets", () => run(true), true);
+        actionButton(actions, "Cancel", () => { tcgmpPlan = null; renderTcgmpSync(); });
+      } else {
+        actionButton(actions, "Preview matching", () => run(false), true);
+      }
     }
 
     async function loadOrders() {
@@ -1333,6 +1365,7 @@
       salesSummary = data.sales || null;
       dropOffs = data.dropOffs || null;
       renderOrders();
+      renderTcgmpSync();
       renderIntake();
       renderDecks();
       if (watchlistItems.length) renderSellPlan();
@@ -1477,7 +1510,7 @@
       if (!paid.length) return;
       const line = ({ order, pulls }) => `<li><label><input type="checkbox">
             <span>${pulls.map((p) => `<strong>${escapeHtml(p.location)}</strong>${pulls.length > 1 ? ` ×${p.qty}` : ""}${p.row ? ` <span class="meta">(row ${p.row})</span>` : ""}`).join(", ")}
-            · ${nameButton(order.name)}${order.qty > 1 ? ` ×${order.qty}` : ""} ${finishTag(order.finish)}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}</span></label></li>`;
+            · ${nameButton(order.name)}${order.qty > 1 ? ` ×${order.qty}` : ""} ${finishTag(order.finish)}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}${tcgmpNote(order.tcgmp)}</span></label></li>`;
       // Owner -> box -> orders, in the sorted order above. An order split
       // across boxes sits under its first one and lists every location.
       const groups = [];
@@ -2090,8 +2123,8 @@
         deckError = "";
         deckAsk = null;
         onDone(data);
-        if (data.orders) takeList(data);
-        else renderDecks();
+        renderDecks();
+        takeList(data.orders ? data : await sheetsApi("list"));
       } catch (err) {
         if (err.data && (err.data.deckExists || err.data.sameAs)) {
           deckAsk = err.message;
@@ -2321,8 +2354,8 @@
         intakeStatus = data.intake;
         intakeError = "";
         onDone(data);
-        if (data.orders) takeList(data);
-        else renderIntake();
+        renderIntake();
+        takeList(data.orders ? data : await sheetsApi("list"));
       } catch (err) {
         // Same cards as an earlier batch: ask, with Log anyway, rather than fail.
         if (err.data && err.data.sameAs) {

@@ -10,6 +10,7 @@ window.__cache = {};
 const CacheService = { getScriptCache: () => ({
   get: (k) => (__cacheOn && k in __cache ? __cache[k] : null),
   put: (k, v) => { __cache[k] = v; },
+  remove: (k) => { delete __cache[k]; },
 }) };
 const ContentService = { MimeType: { JSON: "json" }, createTextOutput: (s) => ({ s, setMimeType() { return this; } }) };
 let __uuid = 0;
