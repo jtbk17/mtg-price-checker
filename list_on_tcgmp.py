@@ -23,6 +23,7 @@ Only cards with neither a TCGMP nor a CK price are skipped.
 import argparse
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -45,6 +46,8 @@ def main():
                         help="Undercut cheapest competitor by this amount (e.g. 0.01)")
     parser.add_argument("--max-qty", type=int, default=None, metavar="N",
                         help="Cap quantity per card (e.g. --max-qty 1 to list one copy each)")
+    parser.add_argument("--no-refresh", action="store_true",
+                        help="Skip triggering the marketplace refresh after listing")
     args = parser.parse_args()
 
     token = os.environ.get("TCGMP_TOKEN")
@@ -141,6 +144,17 @@ def main():
     except Exception as exc:
         print(f"Error: {exc}")
         sys.exit(1)
+
+    if not args.no_refresh:
+        print("\nTriggering marketplace refresh to update inventory...")
+        try:
+            subprocess.run(
+                ["gh", "workflow", "run", "refresh-marketplace.yml"],
+                check=True, capture_output=True, text=True,
+            )
+            print("Refresh triggered — inventory will update in a few minutes.")
+        except subprocess.CalledProcessError as exc:
+            print(f"Could not trigger refresh (run manually): {exc.stderr.strip()}")
 
 
 if __name__ == "__main__":
