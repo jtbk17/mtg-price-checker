@@ -11,10 +11,11 @@ Usage:
     python list_on_tcgmp.py --price-below 0.01     # undercut cheapest by $0.01
 
 The TCGMP bearer token must be in the TCGMP_TOKEN environment variable.
-Price defaults to tcgmarketplace_price (the current cheapest competitor for
-the card's condition/finish, excluding your own listings). --price-below
-subtracts that amount and rounds to 2 decimal places (minimum $0.01).
-Cards with no TCGMP price are skipped — list those manually.
+Price defaults to tcgmarketplace_price (cheapest competitor, excluding your
+own listings). Falls back to CK retail price for cards with no TCGMP
+listings yet. --price-below subtracts that amount from whichever price is
+used, rounded to 2 decimal places (minimum $0.01).
+Only cards with neither a TCGMP nor a CK price are skipped.
 """
 
 import argparse
@@ -77,9 +78,14 @@ def main():
         price = item.get("tcgmarketplace_price")
         lang = (item.get("lang") or "en").upper()
 
+        price_source = "TCGMP"
         if price is None:
-            print(f"  SKIP  {name} ({set_name}, {finish}) — no TCGMP price, list manually")
-            continue
+            ck_price = item.get("latest_price")
+            if ck_price is None:
+                print(f"  SKIP  {name} ({set_name}, {finish}) — no TCGMP or CK price")
+                continue
+            price = ck_price
+            price_source = "CK retail"
 
         price = max(0.01, round(price - args.price_below, 2))
 
@@ -94,7 +100,7 @@ def main():
             print(f"  SKIP  {name} ({set_name}, {finish}) — product not found on TCGMP")
             continue
 
-        print(f"  LIST  {name} ({set_name}, {finish}) x{unlisted_qty} @ ${price:.2f}  [id={product_id}]")
+        print(f"  LIST  {name} ({set_name}, {finish}) x{unlisted_qty} @ ${price:.2f}  [{price_source}, id={product_id}]")
         payload.append({
             "product_id": product_id,
             "quantity": unlisted_qty,
