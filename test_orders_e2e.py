@@ -102,6 +102,7 @@ with sync_playwright() as p:
         pg.route("**/watchlist.json", lambda r: r.fulfill(json=watchlist))
         pg.route("**/my_listings.json", lambda r: r.fulfill(json=my_listings))
         pg.route("**/listing_sales.json", lambda r: r.fulfill(json=sales))
+        pg.route("**/tcgmp_orders.json", lambda r: r.fulfill(json={"pending": []}))
         pg.add_init_script("localStorage.setItem('sellPlanOwner','')")
         if unfold:
             # Sections start folded; these checks are about what's inside them.
@@ -946,6 +947,7 @@ with sync_playwright() as p:
     off = ctx.new_page()
     off.route("**/index.html", lambda r: r.fulfill(status=200, content_type="text/html", body=off_html))
     off.route("**/watchlist.json", lambda r: r.fulfill(json=watchlist))
+    off.route("**/tcgmp_orders.json", lambda r: r.fulfill(json={"pending": []}))
     off.goto(f"{BASE}/index.html"); off.wait_for_timeout(600)
     check("blank SHEETS_API_URL: section hidden, no buttons",
           not off.is_visible("#orders-section") and not off.is_visible("#orders-link") and off.locator("text=Sold to WTB buyer").count() == 0)
