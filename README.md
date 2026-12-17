@@ -86,7 +86,8 @@ Deploy via the Cloudflare dashboard. Worker secrets: `GITHUB_TOKEN`,
   every card (~85k+); also a Release asset, new file each calendar year
 - **`docs/*.json`** — JSON snapshots committed to git for the dashboard:
   `watchlist.json`, `movers.json`, `my_listings.json`, `tcgmp_orders.json`,
-  `market_deals.json`, `auction_deals.json`, `good_deals.json`
+  `deals.json`, `auctions.json`, `listing_sales.json`, `alerts.json`,
+  `keep_flags.json`
 
 ## Local scripts
 
