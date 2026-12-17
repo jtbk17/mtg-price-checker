@@ -1,23 +1,20 @@
 """List unlisted inventory cards on TheTCGMarketplace.
 
 Reads docs/watchlist.json (the same file the dashboard uses), finds every
-card where quantity > tcgmarketplace_listed_qty, looks up the TCGMP product
-id from the local cache, and calls the add-bulk endpoint.
+card where quantity > tcgmarketplace_listed_qty, and lists them using the
+same sell-plan routing logic as the web dashboard:
+
+  "list" route   → list 1 copy (confident price, undercutting competitor)
+  "review" route → list all copies (no matching competitor or price looks off)
+  "wtb" / "gog"  → skip (better to sell WTB or via GoG Cash)
 
 Usage:
-    python list_on_tcgmp.py                        # list all unlisted copies
-    python list_on_tcgmp.py --dry-run              # preview without actually listing
-    python list_on_tcgmp.py --owner Joel           # filter to one owner
-    python list_on_tcgmp.py --owner Joel --owner Shared  # multiple owners
-    python list_on_tcgmp.py --price-below 0.01     # undercut cheapest by $0.01
-    python list_on_tcgmp.py --max-qty 1            # list at most 1 copy per card
+    python list_on_tcgmp.py                   # list all unlisted copies
+    python list_on_tcgmp.py --dry-run         # preview without actually listing
+    python list_on_tcgmp.py --owner Joel      # filter to one owner
+    python list_on_tcgmp.py --owner Joel --owner Shared
 
 The TCGMP bearer token must be in the TCGMP_TOKEN environment variable.
-Price defaults to tcgmarketplace_price (cheapest competitor, excluding your
-own listings). Falls back to CK retail price for cards with no TCGMP
-listings yet. --price-below subtracts that amount from whichever price is
-used, rounded to 2 decimal places (minimum $0.01).
-Only cards with neither a TCGMP nor a CK price are skipped.
 """
 
 import argparse
@@ -31,10 +28,53 @@ import tcgmarketplace
 
 WATCHLIST_FILE = Path(__file__).parent / "docs" / "watchlist.json"
 
-# TCGMP foil field: 0 = non-foil, 1 = foil (covers both regular foil and
-# etched foil — TCGMP distinguishes etched via a separate product, not
-# the foil flag, so they always have their own product_id already).
 FINISH_TO_FOIL = {"Normal": 0, "Foil": 1, "Etched Foil": 1}
+
+# Mirror of SELL_RULES / GOG_CASH_MULTIPLIER in static/app.js
+_GOG_MULT = 1.15
+_RULES = {
+    "undercutSmall": 0.01,
+    "undercutBig":   0.10,
+    "switchPrice":   10.0,
+    "floorOverGog":  0.10,
+    "gogWithin":     0.15,
+    "wtbShareOfSale":0.90,
+    "tcgmpFee":      0.04,
+    "sanityFactor":  3.0,
+}
+
+
+def _sell_route(item):
+    """Return (route, price) mirroring sellRecommendationFor() in app.js.
+
+    Routes: "list", "review", "wtb", "gog"
+    """
+    cheapest = item.get("tcgmarketplace_price")
+    wtb      = item.get("tcgmarketplace_wtb_price")
+    ck_bl    = item.get("cardkingdom_buylist_price")
+    ck       = item.get("latest_price")
+    gog      = ck_bl * _GOG_MULT if ck_bl is not None else None
+
+    if cheapest is None:
+        return "review", None
+
+    if ck and (cheapest > ck * _RULES["sanityFactor"] or cheapest < ck / _RULES["sanityFactor"]):
+        return "review", None
+
+    undercut = _RULES["undercutBig"] if cheapest >= _RULES["switchPrice"] else _RULES["undercutSmall"]
+    floor = max(
+        (gog * (1 + _RULES["floorOverGog"])) / (1 - _RULES["tcgmpFee"]) if gog is not None else 0.0,
+        wtb if wtb is not None else 0.0,
+    )
+    ceiling = min(cheapest - undercut, ck) if ck else cheapest - undercut
+    price   = round(max(ceiling, floor, 0.01), 2)
+    realistic_sale = min(price, ck) if ck else price
+
+    if wtb is not None and wtb >= realistic_sale * _RULES["wtbShareOfSale"]:
+        return "wtb", wtb
+    if gog is not None and gog * (1 + _RULES["gogWithin"]) > cheapest * (1 - _RULES["tcgmpFee"]):
+        return "gog", gog
+    return "list", price
 
 
 def main():
@@ -42,10 +82,6 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="Preview without listing")
     parser.add_argument("--owner", action="append", metavar="NAME",
                         help="Only list cards belonging to this owner (repeat for multiple)")
-    parser.add_argument("--price-below", type=float, default=0.0, metavar="AMOUNT",
-                        help="Undercut cheapest competitor by this amount (e.g. 0.01)")
-    parser.add_argument("--max-qty", type=int, default=None, metavar="N",
-                        help="Cap quantity per card (e.g. --max-qty 1 to list one copy each)")
     parser.add_argument("--no-refresh", action="store_true",
                         help="Skip triggering the marketplace refresh after listing")
     args = parser.parse_args()
@@ -59,16 +95,14 @@ def main():
         print(f"Error: {WATCHLIST_FILE} not found — run the nightly refresh first")
         sys.exit(1)
 
-    data = json.loads(WATCHLIST_FILE.read_text())
+    data  = json.loads(WATCHLIST_FILE.read_text())
     items = data.get("items", [])
 
     all_owners = sorted({i.get("owner") for i in items if i.get("owner")})
     if args.owner:
         owners = set(args.owner)
-        items = [i for i in items if i.get("owner") in owners]
+        items  = [i for i in items if i.get("owner") in owners]
         if not items:
-            data = json.loads(WATCHLIST_FILE.read_text())
-            all_owners = sorted({i.get("owner") for i in data.get("items", []) if i.get("owner")})
             print(f"No cards found for owner(s): {', '.join(args.owner)}")
             print(f"Available owners: {', '.join(all_owners)}")
             return
@@ -85,27 +119,44 @@ def main():
     print(f"Found {len(to_list)} card(s) with unlisted quantity (owners: {', '.join(all_owners)}):\n")
 
     payload = []
-    for item in to_list:
-        unlisted_qty = item["quantity"] - (item.get("tcgmarketplace_listed_qty") or 0)
-        if args.max_qty is not None:
-            unlisted_qty = min(unlisted_qty, args.max_qty)
-        finish = item.get("printing", "Normal")
-        foil = FINISH_TO_FOIL.get(finish, 0)
-        name = item.get("name", "?")
-        set_name = item.get("set_name", "")
-        price = item.get("tcgmarketplace_price")
-        lang = (item.get("lang") or "en").upper()
+    skipped = {"wtb": 0, "gog": 0, "no_id": 0, "no_price": 0}
+    total_to_scan = len(to_list)
 
-        price_source = "TCGMP"
+    for idx, item in enumerate(to_list, 1):
+        if idx % 500 == 0 or idx == total_to_scan:
+            print(f"  [{idx}/{total_to_scan}] scanning...", flush=True)
+        name     = item.get("name", "?")
+        set_name = item.get("set_name", "")
+        finish   = item.get("printing", "Normal")
+        foil     = FINISH_TO_FOIL.get(finish, 0)
+        lang     = (item.get("lang") or "en").upper()
+        total_qty   = item.get("quantity") or 0
+        listed_qty  = item.get("tcgmarketplace_listed_qty") or 0
+        unlisted_qty = total_qty - listed_qty
+
+        route, price = _sell_route(item)
+
+        if route == "wtb":
+            skipped["wtb"] += 1
+            continue
+        if route == "gog":
+            skipped["gog"] += 1
+            continue
+
+        # "review": list all copies; "list": cap at 1
+        qty = unlisted_qty if route == "review" else min(unlisted_qty, 1)
+
         if price is None:
+            # review route with no competitor price — fall back to CK retail
             ck_price = item.get("latest_price")
             if ck_price is None:
-                print(f"  SKIP  {name} ({set_name}, {finish}) — no TCGMP or CK price")
+                print(f"  SKIP  {name} ({set_name}, {finish}) — no price available")
+                skipped["no_price"] += 1
                 continue
-            price = ck_price
+            price = round(max(ck_price - _RULES["undercutSmall"], 0.01), 2)
             price_source = "CK retail"
-
-        price = max(0.01, round(price - args.price_below, 2))
+        else:
+            price_source = "TCGMP"
 
         product_id = tcgmarketplace.find_id(
             name, set_name,
@@ -116,37 +167,55 @@ def main():
         )
         if not product_id:
             print(f"  SKIP  {name} ({set_name}, {finish}) — product not found on TCGMP")
+            skipped["no_id"] += 1
             continue
 
-        print(f"  LIST  {name} ({set_name}, {finish}) x{unlisted_qty} @ ${price:.2f}  [{price_source}, id={product_id}]")
+        route_label = "LIST×1" if route == "list" else f"REVIEW×{qty}"
+        print(f"  {route_label}  {name} ({set_name}, {finish}) @ ${price:.2f}  [{price_source}, id={product_id}]")
         payload.append({
             "product_id": product_id,
-            "quantity": unlisted_qty,
-            "price": price,
-            "language": lang,
-            "condition": item.get("condition", "NM"),
-            "foil": foil,
+            "quantity":   qty,
+            "price":      price,
+            "language":   lang,
+            "condition":  item.get("condition", "NM"),
+            "foil":       foil,
         })
 
     print()
+    if skipped["wtb"] or skipped["gog"]:
+        print(f"  Skipped {skipped['wtb']} WTB + {skipped['gog']} GoG cards (better to sell there)")
+    if skipped["no_price"]:
+        print(f"  Skipped {skipped['no_price']} card(s) with no price data")
+    if skipped["no_id"]:
+        print(f"  Skipped {skipped['no_id']} card(s) not found on TCGMP")
+
     if not payload:
         print("Nothing to list after filtering.")
         return
 
     if args.dry_run:
-        print(f"[DRY RUN] Would list {len(payload)} item(s) — rerun without --dry-run to execute.")
+        print(f"\n[DRY RUN] Would list {len(payload)} item(s) — rerun without --dry-run to execute.")
         return
 
-    print(f"Listing {len(payload)} item(s) on TCGMP...")
-    try:
-        result = tcgmarketplace.bulk_list(payload, token)
-        print("Done:", result)
-    except Exception as exc:
-        print(f"Error: {exc}")
-        sys.exit(1)
+    batch_size    = 30
+    total         = len(payload)
+    total_batches = (total + batch_size - 1) // batch_size
+    print(f"Listing {total} item(s) on TCGMP in batches of {batch_size}...")
+    for i in range(0, total, batch_size):
+        batch     = payload[i:i + batch_size]
+        batch_num = i // batch_size + 1
+        print(f"  Batch {batch_num}/{total_batches} ({len(batch)} items)...", end=" ", flush=True)
+        try:
+            tcgmarketplace.bulk_list(batch, token)
+            print("OK")
+        except Exception as exc:
+            print(f"Error: {exc}")
+            sys.exit(1)
+
+    print(f"\nDone — listed {total} item(s).")
 
     if not args.no_refresh:
-        print("\nTriggering marketplace refresh to update inventory...")
+        print("Triggering marketplace refresh to update inventory...")
         try:
             subprocess.run(
                 ["gh", "workflow", "run", "refresh-marketplace.yml"],

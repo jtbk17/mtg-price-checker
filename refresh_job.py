@@ -167,6 +167,8 @@ SNAPSHOT_FIELDS = (
     "card_id",  # Scryfall ID: how the dashboard's WTB orders find the card's sheet rows
     "name",
     "set_name",
+    "set_code",
+    "collector_number",
     "printing",
     "condition",
     "owner",

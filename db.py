@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS watchlist (
     game TEXT,
     name TEXT,
     set_name TEXT,
+    set_code TEXT,
+    collector_number TEXT,
     condition TEXT,
     printing TEXT,
     tcgplayer_id TEXT,
@@ -151,6 +153,8 @@ def init_db():
             ("tcgmarketplace_listed_qty", "INTEGER"),
             ("tcgmarketplace_listed_price", "REAL"),
             ("tcgmarketplace_listing_key", "TEXT"),  # see tcgmarketplace.listing_key()
+            ("set_code", "TEXT"),
+            ("collector_number", "TEXT"),
         ):
             if column not in existing_columns:
                 conn.execute(f"ALTER TABLE watchlist ADD COLUMN {column} {coltype}")
@@ -259,6 +263,8 @@ _WATCHLIST_FIELDS = (
     "game",
     "name",
     "set_name",
+    "set_code",
+    "collector_number",
     "condition",
     "printing",
     "tcgplayer_id",
@@ -294,8 +300,8 @@ def add_to_watchlist(card):
         card["owner"] = card.get("owner") or ""
         conn.execute(
             """
-            INSERT INTO watchlist (variant_id, card_id, game, name, set_name, condition, printing, tcgplayer_id, image_url, mtgjson_id, cardkingdom_price, cardkingdom_buylist_price, owner, quantity, purchase_price, tcgmarketplace_price, tcgmarketplace_wtb_price)
-            VALUES (:variant_id, :card_id, :game, :name, :set_name, :condition, :printing, :tcgplayer_id, :image_url, :mtgjson_id, :cardkingdom_price, :cardkingdom_buylist_price, :owner, :quantity, :purchase_price, :tcgmarketplace_price, :tcgmarketplace_wtb_price)
+            INSERT INTO watchlist (variant_id, card_id, game, name, set_name, set_code, collector_number, condition, printing, tcgplayer_id, image_url, mtgjson_id, cardkingdom_price, cardkingdom_buylist_price, owner, quantity, purchase_price, tcgmarketplace_price, tcgmarketplace_wtb_price)
+            VALUES (:variant_id, :card_id, :game, :name, :set_name, :set_code, :collector_number, :condition, :printing, :tcgplayer_id, :image_url, :mtgjson_id, :cardkingdom_price, :cardkingdom_buylist_price, :owner, :quantity, :purchase_price, :tcgmarketplace_price, :tcgmarketplace_wtb_price)
             ON CONFLICT(variant_id, owner) DO UPDATE SET
                 quantity = excluded.quantity,
                 purchase_price = COALESCE(excluded.purchase_price, watchlist.purchase_price)
