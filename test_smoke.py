@@ -2893,5 +2893,31 @@ class TestListOneCardChecksLiveListings(unittest.TestCase):
                         pass
                 self.assertEqual(bulk_list.call_count, calls)
 
+class TestListingIdentity(unittest.TestCase):
+    def test_language_and_etched_come_from_what_the_watchlist_holds(self):
+        import list_on_tcgmp as l
+        self.assertEqual(l.card_language({"tcgmarketplace_listing_key": "1|0|ja|NM"}), "JA")
+        self.assertEqual(l.card_language({}), "EN")
+        self.assertEqual(l.lookup_finish({"printing": "Etched Foil"}), "etched")
+
+    def test_dashboard_quantity_lists_a_single_copy_joel_card(self):
+        import list_one_card
+        tm = list_one_card.tcgmarketplace
+        item = {"variant_id": "v", "name": "X", "set_name": "Set", "printing": "Normal", "owner": "Joel",
+                "quantity": 1, "latest_price": 5.0, "tcgmarketplace_price": 5.0,
+                "tcgmarketplace_listing_key": "7|0|ja|NM"}
+        with tempfile.TemporaryDirectory() as d:
+            watchlist = Path(d) / "watchlist.json"
+            watchlist.write_text(json.dumps({"items": [item]}))
+            with mock.patch.object(list_one_card, "WATCHLIST_FILE", watchlist), \
+                 mock.patch.object(tm, "find_id", return_value=7), \
+                 mock.patch.object(tm, "get_my_listings", return_value={}), \
+                 mock.patch.object(tm, "get_token", return_value="t"), \
+                 mock.patch.object(tm, "bulk_list") as bulk_list, \
+                 mock.patch("sys.argv", ["list_one_card.py", "v", "--qty", "1"]):
+                list_one_card.main()
+        sent = bulk_list.call_args.args[0][0]
+        self.assertEqual((sent["quantity"], sent["language"]), (1, "JA"))
+
 if __name__ == "__main__":
     unittest.main()

@@ -53,6 +53,23 @@ _RULES = {
 }
 
 
+# Language codes TCGMP is known to use. Others (Phyrexian, Klingon...) are
+# left for listing by hand rather than sent as a guess.
+LISTABLE_LANGS = {"EN", "JA", "ZHS"}
+
+
+def card_language(item):
+    """The watchlist has no language column; the listing key carries it."""
+    parts = (item.get("tcgmarketplace_listing_key") or "").split("|")
+    return (parts[2] if len(parts) == 4 else item.get("lang") or "en").upper()
+
+
+def lookup_finish(item):
+    """find_id() only knows etched cards as "etched", not the sheet's "Etched Foil"."""
+    printing = item.get("printing", "Normal")
+    return "etched" if printing == "Etched Foil" else printing
+
+
 def _sell_route(item):
     """Return (route, price) mirroring sellRecommendationFor() in app.js.
 
@@ -159,7 +176,7 @@ def main():
         set_name = item.get("set_name", "")
         finish   = item.get("printing", "Normal")
         foil     = FINISH_TO_FOIL.get(finish, 0)
-        lang     = (item.get("lang") or "en").upper()
+        lang     = card_language(item)
         listed_qty   = item.get("tcgmarketplace_listed_qty") or 0
         listable_qty = item.get("_listable", item.get("quantity") or 0)
         unlisted_qty = listable_qty - listed_qty
@@ -193,12 +210,16 @@ def main():
         qty = unlisted_qty
         price_source = "TCGMP"
 
+        if lang not in LISTABLE_LANGS:
+            print(f"  SKIP  {name} ({set_name}, {finish}) — language {lang}: list by hand")
+            continue
+
         product_id = tcgmarketplace.find_id(
             name, set_name,
             set_code=item.get("set_code"),
             collector_number=item.get("collector_number"),
-            finish=finish,
-            lang=item.get("lang"),
+            finish=lookup_finish(item),
+            lang=lang,
         )
         if not product_id:
             print(f"  SKIP  {name} ({set_name}, {finish}) — product not found on TCGMP")

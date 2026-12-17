@@ -14,7 +14,8 @@ import sys
 from pathlib import Path
 
 import tcgmarketplace
-from list_on_tcgmp import FINISH_TO_FOIL, KEEP_ONE_OWNERS, _sell_route
+from list_on_tcgmp import (
+    FINISH_TO_FOIL, KEEP_ONE_OWNERS, LISTABLE_LANGS, _sell_route, card_language, lookup_finish)
 
 WATCHLIST_FILE = Path(__file__).parent / "docs" / "watchlist.json"
 
@@ -22,6 +23,7 @@ WATCHLIST_FILE = Path(__file__).parent / "docs" / "watchlist.json"
 def main():
     parser = argparse.ArgumentParser(description="List a single card on TCGMP")
     parser.add_argument("variant_id", help="The card's variant_id from watchlist.json")
+    parser.add_argument("--qty", type=int, help="Copies the dashboard says are for sale")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -42,11 +44,17 @@ def main():
     set_name = item.get("set_name", "")
     finish   = item.get("printing", "Normal")
     foil     = FINISH_TO_FOIL.get(finish, 0)
-    lang     = (item.get("lang") or "en").upper()
+    lang     = card_language(item)
+    if lang not in LISTABLE_LANGS:
+        print(f"{name} ({set_name}): language {lang} — list this one by hand")
+        sys.exit(1)
     qty      = item.get("quantity") or 0
 
-    # Reserve one play copy for KEEP_ONE_OWNERS.
-    if item.get("owner") in KEEP_ONE_OWNERS:
+    # The dashboard works out play copies across printings and decks, so its
+    # count wins. Without one, hold a copy back for KEEP_ONE_OWNERS.
+    if args.qty is not None:
+        listable = max(0, min(args.qty, qty))
+    elif item.get("owner") in KEEP_ONE_OWNERS:
         listable = max(0, qty - 1)
     else:
         listable = qty
@@ -67,8 +75,8 @@ def main():
         name, set_name,
         set_code=item.get("set_code"),
         collector_number=item.get("collector_number"),
-        finish=finish,
-        lang=item.get("lang"),
+        finish=lookup_finish(item),
+        lang=lang,
     )
     if not product_id:
         print(f"{name} ({set_name}): product not found on TCGMP")
@@ -80,7 +88,7 @@ def main():
         print("Error: couldn't read the shop's live listings, so nothing was listed")
         sys.exit(1)
     key = tcgmarketplace.listing_key(
-        product_id, foil, item.get("lang"), tcgmarketplace.CONDITION_CODES.get(item.get("condition") or "Near Mint", "NM"))
+        product_id, foil, lang, tcgmarketplace.CONDITION_CODES.get(item.get("condition") or "Near Mint", "NM"))
     live = mine.get(key)
     listed = live["quantity"] if live else 0
     to_list = listable - listed

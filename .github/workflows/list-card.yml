@@ -6,6 +6,10 @@ on:
       variant_id:
         description: "variant_id from watchlist.json (e.g. abc123:Normal:nm)"
         required: true
+      qty:
+        description: "Copies for sale, from the dashboard"
+        required: false
+        default: ""
       dry_run:
         description: "Preview only (true/false)"
         required: false
@@ -48,13 +52,13 @@ jobs:
         env:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          QTY: ${{ github.event.inputs.qty }}
         run: |
           DRY="${{ github.event.inputs.dry_run }}"
-          if [ "$DRY" = "true" ]; then
-            python -u list_one_card.py "${{ github.event.inputs.variant_id }}" --dry-run
-          else
-            python -u list_one_card.py "${{ github.event.inputs.variant_id }}"
-          fi
+          args=()
+          if [ -n "$QTY" ]; then args+=(--qty "$QTY"); fi
+          if [ "$DRY" = "true" ]; then args+=(--dry-run); fi
+          python -u list_one_card.py "${{ github.event.inputs.variant_id }}" "${args[@]}"
 
       - name: Upload updated TCGMP ID cache
         if: always()

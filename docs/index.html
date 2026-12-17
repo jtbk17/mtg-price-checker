@@ -1054,7 +1054,7 @@
       if (listBtn) {
         event.preventDefault();
         const variantId = listBtn.dataset.variantId;
-        await dispatchWorkflow("list-card.yml", { variant_id: variantId }, listBtn);
+        await dispatchWorkflow("list-card.yml", { variant_id: variantId, qty: listBtn.dataset.qty }, listBtn);
         return;
       }
       const keepBtn = event.target.closest(".keep-card-btn");
@@ -1081,7 +1081,7 @@
           ? (rec.listed ? `<div class="delta down">⚠ It's listed on TCGMP — take that listing down</div>` : "")
           : rec.route === "pending"
           ? `${rec.price != null ? `<div class="price">List at ${formatPrice(rec.price)}${qty > 1 ? ` <span class="meta">×${qty} = ${formatPrice(rec.price * qty)}</span>` : ""}</div>` : `<div class="meta">Manual review: ${escapeHtml(rec.reason || "no auto-price")}${item.latest_price != null ? `. The button lists at ${formatPrice(Math.max(item.latest_price - 0.01, 0.01))} (CK − $0.01)` : ""}</div>`}` +
-            `<div class="card-actions"><button class="list-on-tcgmp-btn" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">📋 List on TCGMP</button> <button class="keep-card-btn" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">🔒 Keep this</button></div>`
+            `<div class="card-actions"><button class="list-on-tcgmp-btn" data-qty="${qty}" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">📋 List on TCGMP</button> <button class="keep-card-btn" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">🔒 Keep this</button></div>`
           : rec.route === "review"
           ? `<div class="meta">${escapeHtml(rec.reason)}</div>`
           : rec.route === "listed"
