@@ -1,0 +1,58 @@
+name: Delist doubtful listings
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview only (true/false)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tcg-prices-db
+  cancel-in-progress: false
+
+jobs:
+  delist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Pick listings and save a backup
+        run: python -u delist_review.py plan
+
+      - name: Commit the backup and new baseline before deleting
+        if: ${{ github.event.inputs.dry_run == 'false' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add backups/delisted-review.json docs/my_listings.json
+          git commit -m "Delist doubtful Shared listings: backup and baseline"
+          git pull --rebase origin main
+          git push
+
+      - name: Delist
+        if: ${{ github.event.inputs.dry_run == 'false' }}
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+        run: python -u delist_review.py delete
+
+      - name: Commit the refreshed listings
+        if: ${{ always() && github.event.inputs.dry_run == 'false' }}
+        run: |
+          git add docs/my_listings.json
+          git diff --cached --quiet || git commit -m "Delist doubtful Shared listings: refresh snapshot"
+          git pull --rebase origin main
+          git push
