@@ -2852,5 +2852,27 @@ class TestDoubtfulPricesAreNotAutoListed(unittest.TestCase):
         find_id.assert_not_called()
         bulk_list.assert_not_called()
 
+class TestListOneCardChecksLiveListings(unittest.TestCase):
+    def test_second_tap_does_not_list_again(self):
+        import list_one_card
+        tm = list_one_card.tcgmarketplace
+        item = {"variant_id": "v", "name": "X", "set_name": "Set", "printing": "Normal", "owner": "Shared",
+                "quantity": 1, "latest_price": 5.0, "tcgmarketplace_price": 5.0, "condition": "Near Mint"}
+        with tempfile.TemporaryDirectory() as d:
+            watchlist = Path(d) / "watchlist.json"
+            watchlist.write_text(json.dumps({"items": [item]}))
+            for live, calls in (({}, 1), ({tm.card_listing_key(7, "Normal", None, "Near Mint"): {"quantity": 1, "price": 5}}, 0)):
+                with mock.patch.object(list_one_card, "WATCHLIST_FILE", watchlist), \
+                     mock.patch.object(tm, "find_id", return_value=7), \
+                     mock.patch.object(tm, "get_my_listings", return_value=live), \
+                     mock.patch.object(tm, "get_token", return_value="t"), \
+                     mock.patch.object(tm, "bulk_list") as bulk_list, \
+                     mock.patch("sys.argv", ["list_one_card.py", "v"]):
+                    try:
+                        list_one_card.main()
+                    except SystemExit:
+                        pass
+                self.assertEqual(bulk_list.call_count, calls)
+
 if __name__ == "__main__":
     unittest.main()

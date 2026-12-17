@@ -14,8 +14,10 @@ on:
 permissions:
   contents: write
 
+# One queue per card, not the shared tcg-prices-db one: that queue holds a
+# single waiting run, so a button tap was cancelled by the next job to arrive.
 concurrency:
-  group: tcg-prices-db
+  group: keep-card-${{ github.event.inputs.variant_id }}
   cancel-in-progress: false
 
 jobs:
@@ -50,10 +52,21 @@ jobs:
 
       - name: Commit keep_flags.json and my_listings.json
         if: ${{ github.event.inputs.dry_run != 'true' }}
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/keep_flags.json docs/my_listings.json
-          git diff --cached --quiet || git commit -m "Keep card: ${{ github.event.inputs.variant_id }}"
-          git pull --rebase origin main
-          git push
+          # Two cards can be kept at once. If another run pushed first, start
+          # again from its version so neither card's flag is lost.
+          for attempt in 1 2 3 4 5; do
+            git add docs/keep_flags.json docs/my_listings.json
+            git diff --cached --quiet && exit 0
+            git commit -m "Keep card: ${{ github.event.inputs.variant_id }}"
+            git push && exit 0
+            git fetch origin main
+            git reset --hard origin/main
+            python -u keep_card.py "${{ github.event.inputs.variant_id }}"
+          done
+          exit 1

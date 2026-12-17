@@ -44,18 +44,12 @@ def main():
     foil     = FINISH_TO_FOIL.get(finish, 0)
     lang     = (item.get("lang") or "en").upper()
     qty      = item.get("quantity") or 0
-    listed   = item.get("tcgmarketplace_listed_qty") or 0
 
     # Reserve one play copy for KEEP_ONE_OWNERS.
     if item.get("owner") in KEEP_ONE_OWNERS:
         listable = max(0, qty - 1)
     else:
         listable = qty
-
-    to_list = listable - listed
-    if to_list <= 0:
-        print(f"{name} ({set_name}): nothing unlisted to list (listable={listable}, already listed={listed})")
-        sys.exit(0)
 
     route, price = _sell_route(item)
     if route in ("wtb", "gog"):
@@ -79,6 +73,18 @@ def main():
     if not product_id:
         print(f"{name} ({set_name}): product not found on TCGMP")
         sys.exit(1)
+
+    # Count what's live now, not in the snapshot, so a second tap can't list twice.
+    mine = tcgmarketplace.get_my_listings()
+    if mine is None:
+        print("Error: couldn't read the shop's live listings, so nothing was listed")
+        sys.exit(1)
+    live = tcgmarketplace.my_listing_for(mine, product_id, finish, item.get("lang"), item.get("condition"))
+    listed = live["quantity"] if live else 0
+    to_list = listable - listed
+    if to_list <= 0:
+        print(f"{name} ({set_name}): nothing unlisted to list (listable={listable}, already listed={listed})")
+        sys.exit(0)
 
     print(f"Listing {to_list}× {name} ({set_name}, {finish}) @ ${price:.2f} [product_id={product_id}]")
 

@@ -14,8 +14,10 @@ on:
 permissions:
   contents: write
 
+# One queue per card, not the shared tcg-prices-db one: that queue holds a
+# single waiting run, so a button tap was cancelled by the next job to arrive.
 concurrency:
-  group: tcg-prices-db
+  group: list-card-${{ github.event.inputs.variant_id }}
   cancel-in-progress: false
 
 jobs:
@@ -60,7 +62,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -f tcgmarketplace_id_cache.json ]; then
-            gh release upload data tcgmarketplace_id_cache.json --clobber
+            gh release upload data tcgmarketplace_id_cache.json --clobber || true
           fi
 
       - name: Trigger marketplace refresh
