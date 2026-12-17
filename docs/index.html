@@ -1266,6 +1266,7 @@
     let tcgmpPending = [];
     let tcgmpExported = "";
     let tcgmpPlan = null;
+    let tcgmpPicks = {};
 
     async function loadTcgmpOrders() {
       try {
@@ -1304,32 +1305,52 @@
         return;
       }
       const WORDS = { add: "add as Paid", pay: "mark offer Paid", link: "already Paid, add order number", done: "already dropped off in your sheet", linked: "already in your sheet", unmatched: "can't match" };
+      const planRow = (p) => {
+        if (p.action === "unmatched" && p.candidates) {
+          const sel = `<select data-order="${escapeHtml(p.orderId)}" style="margin-left:6px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:2px 6px;border-radius:6px;font-size:0.9em">
+            <option value="">— pick a copy —</option>
+            ${p.candidates.map((c) => `<option value="${escapeHtml(c.key)}"${tcgmpPicks[p.orderId] === c.key ? " selected" : ""}>${escapeHtml(c.owner)} · ${escapeHtml(c.location)} · ${escapeHtml(c.finish)}</option>`).join("")}
+          </select>`;
+          return `<li><strong>${escapeHtml(p.orderId)}</strong> · ${escapeHtml(p.card)} — pick which copy:${sel}</li>`;
+        }
+        return `<li><strong>${escapeHtml(p.orderId)}</strong> · ${escapeHtml(p.card)} — ${WORDS[p.action]}${p.owner ? ` (${escapeHtml(p.owner)}${p.location ? `, ${escapeHtml(p.location)}` : ""})` : ""}${p.why ? `: ${escapeHtml(p.why)}` : ""}</li>`;
+      };
       el.innerHTML = `
         <h3>On TCGMP, not in the list yet (${missing.length})</h3>
         <p class="meta">TCGMP last checked: ${escapeHtml(tcgmpExported)}</p>
         <ul class="pick-list">${tcgmpPlan
-          ? tcgmpPlan.map((p) => `<li><strong>${escapeHtml(p.orderId)}</strong> · ${escapeHtml(p.card)} — ${WORDS[p.action]}${p.owner ? ` (${escapeHtml(p.owner)}${p.location ? `, ${escapeHtml(p.location)}` : ""})` : ""}${p.why ? `: ${escapeHtml(p.why)}` : ""}</li>`).join("")
+          ? tcgmpPlan.map(planRow).join("")
           : missing.map((o) => `<li><strong>${escapeHtml(o.order_id)}</strong> · ${escapeHtml(o.item_name)} · ${money(o.amount_to_receive)}</li>`).join("")}</ul>
         <div class="card-actions"></div>
         <div class="order-error"></div>
       `;
+      el.querySelectorAll("select[data-order]").forEach((sel) => {
+        sel.addEventListener("change", () => {
+          const oid = sel.dataset.order;
+          if (sel.value) tcgmpPicks[oid] = sel.value;
+          else delete tcgmpPicks[oid];
+          renderTcgmpSync();
+        });
+      });
       const actions = el.querySelector(".card-actions");
       const error = el.querySelector(".order-error");
       const run = async (apply) => {
         const failed = busy(actions, error);
         try {
           const orders = tcgmpPending.map((o) => ({ order_id: o.order_id, created: o.created_at, items: tcgmpItems(o) }));
-          const data = await sheetsApi("tcgmpSync", { orders, apply });
+          const data = await sheetsApi("tcgmpSync", { orders, apply, picks: apply ? tcgmpPicks : {} });
           tcgmpPlan = data.tcgmp;
-          if (apply && data.orders) takeList(data);
+          if (apply) { tcgmpPicks = {}; if (data.orders) takeList(data); else renderTcgmpSync(); }
           else renderTcgmpSync();
         } catch (err) {
           failed(err);
         }
       };
-      if (tcgmpPlan && tcgmpPlan.some((p) => ["add", "pay", "link"].indexOf(p.action) >= 0)) {
+      const hasAction = tcgmpPlan && tcgmpPlan.some((p) => ["add", "pay", "link"].indexOf(p.action) >= 0);
+      const hasPickedAmbiguous = tcgmpPlan && tcgmpPlan.some((p) => p.action === "unmatched" && p.candidates && tcgmpPicks[p.orderId]);
+      if (hasAction || hasPickedAmbiguous) {
         actionButton(actions, "Write these to the sheets", () => run(true), true);
-        actionButton(actions, "Cancel", () => { tcgmpPlan = null; renderTcgmpSync(); });
+        actionButton(actions, "Cancel", () => { tcgmpPlan = null; tcgmpPicks = {}; renderTcgmpSync(); });
       } else {
         actionButton(actions, "Preview matching", () => run(false), true);
       }

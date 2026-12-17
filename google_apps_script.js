@@ -302,7 +302,7 @@ const ACTIONS = {
   // docs/tcgmp_orders.json) into the sheets. Without req.apply it only says
   // what it would do.
   tcgmpSync(req) {
-    return { tcgmp: tcgmpSync(req.orders || [], !!req.apply) };
+    return { tcgmp: tcgmpSync(req.orders || [], !!req.apply, req.picks || {}) };
   },
 
   offer(req) {
@@ -682,7 +682,8 @@ function frontFace(name) {
   return cardKey(String(name || "").split(" // ")[0]);
 }
 
-function tcgmpSync(tcgmpOrders, apply) {
+function tcgmpSync(tcgmpOrders, apply, userPicks) {
+  userPicks = userPicks || {};
   const books = Object.keys(SHEET_PROPERTIES).filter(sheetIdFor).map((owner) => {
     const inv = readInventory(owner);
     const byId = {};
@@ -742,8 +743,16 @@ function tcgmpSync(tcgmpOrders, apply) {
     const variants = {};
     found.forEach((f) => (variants[`${f.book.owner}:${f.row.scryfallId}:${f.row.finish}`] = f));
     if (Object.keys(variants).length > 1) {
-      const where = found.map((f) => `${f.book.owner} ${f.row.location} ${f.row.finish}`).join(", ");
-      return out("unmatched", { why: `more than one possible copy (${where})` });
+      const chosenKey = userPicks[id];
+      const chosen = chosenKey ? variants[chosenKey] : null;
+      if (!chosen) {
+        const candidates = Object.entries(variants).map(([key, f]) => ({
+          key, owner: f.book.owner, location: f.row.location, finish: f.row.finish,
+        }));
+        const where = candidates.map((c) => `${c.owner} ${c.location} ${c.finish}`).join(", ");
+        return out("unmatched", { why: `more than one possible copy (${where})`, candidates });
+      }
+      found.splice(0, found.length, chosen);
     }
     let need = card.qty;
     const picks = [];
