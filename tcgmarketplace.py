@@ -390,11 +390,14 @@ def get_my_listings(user_id=None):
                 quantity = int(listing.get("quantity") or 0)
             except (KeyError, TypeError, ValueError):
                 continue
+            raw_cond = listing.get("crd_condition") or "NM"
+            # API returns full names ("Near Mint") but listing_key expects codes ("NM")
+            cond_code = CONDITION_CODES.get(raw_cond, raw_cond)
             key = listing_key(
                 listing.get("product_id"),
                 _is_foil_listing(listing),
                 listing.get("crd_language"),
-                listing.get("crd_condition"),
+                cond_code,
             )
             entry = mine.setdefault(key, {"quantity": 0, "price": price})
             entry["quantity"] += quantity
