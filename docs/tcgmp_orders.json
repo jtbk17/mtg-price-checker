@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-19T00:46:47.069394+08:00",
+  "exported_at": "2026-12-19T00:57:44.929263+08:00",
   "pending": [
     {
       "order_id": "SG0000596947",
@@ -503,6 +503,48 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "China Town Games Haven",
       "buyer_username": "WAYLON",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000606120",
+      "created_at": "2026-12-19T00:49:00+08:00",
+      "created_display": "19/12/2026 00:49",
+      "item_name": "[C19] Sanctum of Eternity",
+      "items": [
+        {
+          "name": "[C19] Sanctum of Eternity",
+          "quantity": 1,
+          "foil": "0",
+          "price": 12.99
+        }
+      ],
+      "qty": 1,
+      "grand_total": 12.99,
+      "amount_to_receive": 12.54,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "ANDYLIM",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000606131",
+      "created_at": "2026-12-19T00:56:00+08:00",
+      "created_display": "19/12/2026 00:56",
+      "item_name": "[DDE] Dark Ritual",
+      "items": [
+        {
+          "name": "[DDE] Dark Ritual",
+          "quantity": 1,
+          "foil": "0",
+          "price": 4.93
+        }
+      ],
+      "qty": 1,
+      "grand_total": 4.93,
+      "amount_to_receive": 4.76,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "DEATHAER",
       "region": "SG"
     }
   ]
