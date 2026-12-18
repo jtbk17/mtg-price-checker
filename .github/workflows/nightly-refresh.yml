@@ -189,6 +189,7 @@ jobs:
           python market_alerts.py
           python news_signals.py --early-warnings
           python order_reminders.py
+          python ck_ship_plan.py
 
       # Runs regardless of whether the steps above succeeded, so
       # whatever each one managed to write locally (price refresh,
