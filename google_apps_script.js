@@ -765,7 +765,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     }));
     if (!found.length) return out("unmatched", { why: "no copy in the boxes" });
     const variants = {};
-    found.forEach((f) => (variants[`${f.book.owner}:${f.row.scryfallId}:${f.row.finish}`] = f));
+    found.forEach((f) => (variants[`${f.book.owner}:${f.row.scryfallId}:${f.row.finish}:${f.row.location}`] = f));
     if (Object.keys(variants).length > 1) {
       const chosenKey = userPicks[id];
       const chosen = chosenKey ? variants[chosenKey] : null;
