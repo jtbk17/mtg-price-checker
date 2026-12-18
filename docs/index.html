@@ -1318,15 +1318,6 @@
       return data;
     }
 
-    async function fetchListingDrops() {
-      try {
-        const resp = await fetch("listing_sales.json", { cache: "no-store" });
-        return resp.ok ? (await resp.json()).drops || [] : [];
-      } catch (err) {
-        return [];
-      }
-    }
-
     // TCGMP's own list of paid orders still to drop off (export_orders.py).
     let tcgmpPending = [];
     let tcgmpExported = "";
@@ -1430,8 +1421,7 @@
         return;
       }
       try {
-        const [data, drops] = await Promise.all([sheetsApi("list"), fetchListingDrops()]);
-        listingDrops = drops;
+        const data = await sheetsApi("list");
         takeList(data);
       } catch (err) {
         if (remembered("sheetsPasscode")) {
