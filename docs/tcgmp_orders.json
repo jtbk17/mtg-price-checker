@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-19T00:17:06.137613+08:00",
+  "exported_at": "2026-12-19T00:31:46.776665+08:00",
   "pending": [
     {
       "order_id": "SG0000596947",
@@ -482,6 +482,27 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "buyer_username": "FUNTF2",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000606096",
+      "created_at": "2026-12-19T00:18:00+08:00",
+      "created_display": "19/12/2026 00:18",
+      "item_name": "[NEO] Network Disruptor",
+      "items": [
+        {
+          "name": "[NEO] Network Disruptor",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.29
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.29,
+      "amount_to_receive": 0.28,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "China Town Games Haven",
+      "buyer_username": "WAYLON",
       "region": "SG"
     }
   ]
