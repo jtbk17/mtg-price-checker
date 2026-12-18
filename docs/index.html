@@ -1026,10 +1026,15 @@
     }
 
     async function dispatchWorkflow(workflowFile, inputs, button) {
-      const token = getGhToken();
-      if (!token) return;
       const orig = button.textContent;
       button.disabled = true;
+      button.textContent = "⏳ Working…";
+      const token = getGhToken();
+      if (!token) {
+        button.textContent = "⚠ GitHub token needed";
+        setTimeout(() => { button.textContent = orig; button.disabled = false; }, 3000);
+        return false;
+      }
       button.textContent = "Dispatching…";
       let sent = false;
       try {
@@ -1041,13 +1046,13 @@
             body: JSON.stringify({ ref: "main", inputs }),
           }
         );
-        if (resp.status === 401) { localStorage.removeItem("ghPat"); button.textContent = "Bad token — try again"; }
-        else if (!resp.ok) { button.textContent = `Error ${resp.status}`; }
-        else { button.textContent = "✓ Dispatched"; sent = true; }
+        if (resp.status === 401) { localStorage.removeItem("ghPat"); button.textContent = "⚠ Bad token — click to retry"; }
+        else if (!resp.ok) { button.textContent = `⚠ Error ${resp.status}`; }
+        else { button.textContent = "✓ Queued"; sent = true; }
       } catch (err) {
-        button.textContent = "Network error";
+        button.textContent = "⚠ Network error";
       }
-      setTimeout(() => { button.textContent = orig; button.disabled = false; }, 3000);
+      setTimeout(() => { button.textContent = orig; button.disabled = false; }, sent ? 4000 : 4000);
       return sent;
     }
 
