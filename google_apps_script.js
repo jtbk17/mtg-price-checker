@@ -692,7 +692,7 @@ function returnCards(owner, named, back, write) {
 // "[MH3] Flare of Cultivation (V1-Borderless)" -> set "mh3", name
 // "flare of cultivation". Double-faced cards compare by their front face.
 function tcgmpCard(item) {
-  const m = String(item.name || "").trim().match(/^\[([^\]]+)\]\s*(.*?)(?:\s*\(V\d+[^)]*\))*$/);
+  const m = String(item.name || "").trim().match(/^\[([^\]]+)\]\s*(.*?)(?:\s*\([^)]+\))*$/);
   const foil = item.foil === undefined || item.foil === null || item.foil === "" ? null : String(item.foil) !== "0";
   const price = item.price != null && item.price !== "" ? Number(item.price) || null : null;
   return { label: String(item.name || "").trim(), set: m ? m[1].toLowerCase() : "", name: frontFace(m ? m[2] : item.name),
