@@ -1720,9 +1720,13 @@
       const actions = el.querySelector(".card-actions");
       const error = el.querySelector(".order-error");
 
-      // A sale already recorded by hand ("Sold on TCGMP") is the same drop —
-      // auto-dismiss so the user doesn't have to tap "Not a sale" manually.
-      const byHand = saleOrders.filter((o) => o.type === "Listing" && !o.source && o.status !== "Cancelled"
+      // A sale already recorded by hand ("Sold on TCGMP") on the same day is
+      // the same drop — auto-dismiss so the user doesn't tap "Not a sale".
+      // Only match Awaiting orders (not Paid/Sold) so old completed sales for
+      // the same card don't wrongly suppress a new listing drop.
+      const dropDay = (drop.detected_at || "").slice(0, 10);
+      const byHand = saleOrders.filter((o) => o.type === "Listing" && !o.source && o.status === AWAITING
+        && (o.offered || "").slice(0, 10) === dropDay
         && cards.some((c) => c.owner === o.owner && c.card_id === o.scryfallId && SHEET_FINISHES[c.printing] === o.finish));
       if (byHand.length) {
         change("dismiss", { source: drop.id }).catch(() => {});
