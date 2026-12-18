@@ -36,13 +36,11 @@
 // pulled from the box (the "paid" step), then sold at the store (the
 // "dropped off" step), or cancelled and put back if GOG won't take it.
 //
-// Joel keeps one copy of every card for play (KEEP_ONE_OWNERS), counted by
-// card name across printings, and every Secret Lair copy on top of that (a
-// Secret Lair copy isn't the play copy). A sale that would
-// take the last one is refused at both steps that move copies (recording
-// it, and pulling it) — except a sale already detected on TCGMP, which has
-// happened. Which printing is kept can be chosen ("Play copies" tab);
-// otherwise any one copy left in the box counts.
+// Joel keeps one copy of every distinct printing/finish (KEEP_ONE_OWNERS),
+// and every Secret Lair copy on top of that. A sale that would take the last
+// copy of a printing is refused at both steps that move copies (recording it,
+// and pulling it) — except a sale already detected on TCGMP, which has
+// happened.
 //
 // Boxes don't all hold the same number of slots (their length, sleeves), so
 // each can have its own count ("Boxes" tab); any other box uses the
@@ -814,7 +812,7 @@ const cardKey = (name) => String(name || "").trim().toLowerCase();
 const isSecretLair = (setName) => /^secret lair/i.test(String(setName || "").trim());
 
 // Refuses selling qty copies of this printing when it would leave the owner
-// without a copy of the card to play, or it's a Secret Lair card. Copies
+// without a copy of that exact printing, or it's a Secret Lair card. Copies
 // promised in other orders not yet pulled count as gone. `inv` may be null
 // (read here); skipId is the order being pulled, already counted in the box.
 function checkKeep(owner, inv, card, qty, skipId) {
@@ -828,23 +826,14 @@ function checkKeep(owner, inv, card, qty, skipId) {
   if (own && isSecretLair(own.setName)) throw new Error(`${label} is a Secret Lair card — ${owner} keeps those`);
   // A copy out in a deck is the one being played, so none has to stay boxed.
   if (readDecks(owner).lines.some((l) => cardKey(l.name) === name)) return;
-  const rows = inv.rows.filter((r) => cardKey(r.name) === name);
-  const promised = {};
-  readOrders(owner).orders
-    .filter((o) => o.status === AWAITING && o.id !== skipId && cardKey(o.name) === name)
-    .forEach((o) => (promised[`${o.scryfallId}:${o.finish}`] = (promised[`${o.scryfallId}:${o.finish}`] || 0) + o.qty));
-  const left = (filter) => rows.filter(filter).reduce((n, r) => n + r.inBox, 0)
-    - Object.keys(promised).filter((v) => rows.some((r) => variant(r) === v && filter(r))).reduce((n, v) => n + promised[v], 0);
-  const chosen = readPlayCopies(owner)[name];
-  if (chosen && left((r) => variant(r) === chosen) > 0) {
-    if (target === chosen && left((r) => variant(r) === chosen) - qty < 1) {
-      throw new Error(`That's ${owner}'s play copy of ${label} — pick another printing to keep first, or sell a different one`);
-    }
-    return;
-  }
-  // Secret Lair copies are kept anyway, so the play copy is a regular one.
-  if (left((r) => !isSecretLair(r.setName)) - qty < 1) {
-    throw new Error(`That would sell ${owner}'s last ${label} — ${owner} keeps one copy of every card for play`);
+  // Keep 1 of every distinct printing/finish. Count copies of this exact
+  // variant minus those already promised in other awaiting orders.
+  const inBox = inv.rows.filter((r) => variant(r) === target).reduce((n, r) => n + r.inBox, 0);
+  const promised = readOrders(owner).orders
+    .filter((o) => o.status === AWAITING && o.id !== skipId && `${o.scryfallId}:${o.finish}` === target)
+    .reduce((n, o) => n + o.qty, 0);
+  if (inBox - promised - qty < 1) {
+    throw new Error(`That would sell ${owner}'s last ${label} — ${owner} keeps one of every printing`);
   }
 }
 
