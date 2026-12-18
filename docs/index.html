@@ -1720,11 +1720,11 @@
       const actions = el.querySelector(".card-actions");
       const error = el.querySelector(".order-error");
 
-      // If this drop matches an Awaiting order recorded by hand on the same day,
-      // the sale is already captured — just hide the drop silently (no dismiss,
-      // no "Marked not a sale" undo row).
+      // If the automated TCGMP sync (or a manual tap) already created an
+      // Awaiting order for this card today, the sale is captured — hide the
+      // drop silently (no dismiss, no "Marked not a sale" undo row).
       const dropDay = (drop.detected_at || "").slice(0, 10);
-      const alreadyRecorded = saleOrders.some((o) => o.type === "Listing" && !o.source && o.status === AWAITING
+      const alreadyRecorded = saleOrders.some((o) => o.type === "Listing" && o.status === AWAITING
         && (o.offered || "").slice(0, 10) === dropDay
         && cards.some((c) => c.owner === o.owner && c.card_id === o.scryfallId && SHEET_FINISHES[c.printing] === o.finish));
       if (alreadyRecorded) return null;
