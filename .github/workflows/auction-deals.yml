@@ -45,16 +45,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/download-data.sh --pattern "all_cards_*.db"
 
-      - name: Check auctions and push docs/auctions.json (retries on conflict)
+      - name: Check auctions, sync TCGMP orders, and push docs (retries on conflict)
         env:
-          # "Looks sold?" Telegram messages (sent once: python runs once, only the push retries)
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
           python auction_deals.py
+          python auto_tcgmp_sync.py
+          python auto_dropoff.py
 
           # Regenerated wholesale, so on a push conflict just re-apply them
           # on top of whatever landed meanwhile.
@@ -62,11 +64,12 @@ jobs:
           cp docs/auctions.json /tmp/out/
           [ -f docs/my_listings.json ] && cp docs/my_listings.json /tmp/out/
           [ -f docs/listing_sales.json ] && cp docs/listing_sales.json /tmp/out/
+          [ -f docs/tcgmp_orders.json ] && cp docs/tcgmp_orders.json /tmp/out/
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
             cp /tmp/out/*.json docs/
-            for f in auctions my_listings listing_sales; do
+            for f in auctions my_listings listing_sales tcgmp_orders; do
               if [ -f "docs/$f.json" ]; then git add "docs/$f.json"; fi
             done
             git diff --cached --quiet && exit 0
@@ -75,5 +78,5 @@ jobs:
               exit 0
             fi
           done
-          echo "Could not push docs/auctions.json after 3 attempts" >&2
+          echo "Could not push docs after 3 attempts" >&2
           exit 1
