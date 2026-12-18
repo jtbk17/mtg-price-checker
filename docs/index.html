@@ -1508,7 +1508,7 @@
         container.insertAdjacentHTML("afterbegin",
           '<p class="empty">To track listing sales too, update the Apps Script to the latest google_apps_script.js and deploy a new version.</p>');
       }
-      drops.forEach((drop) => container.appendChild(dropCard(drop)));
+      drops.forEach((drop) => { const el = dropCard(drop); if (el) container.appendChild(el); });
       // Answered "Not a sale" in the last day: kept in view for an Undo.
       const recent = (iso) => Date.now() - new Date(iso).getTime() < UNDO_HOURS * 60 * 60 * 1000;
       listingDrops
@@ -1720,15 +1720,13 @@
       const actions = el.querySelector(".card-actions");
       const error = el.querySelector(".order-error");
 
-      // A sale already recorded by hand ("Sold on TCGMP") is probably this
-      // same drop, and recording both would pull the copies twice.
+      // A sale already recorded by hand ("Sold on TCGMP") is the same drop —
+      // auto-dismiss so the user doesn't have to tap "Not a sale" manually.
       const byHand = saleOrders.filter((o) => o.type === "Listing" && !o.source && o.status !== "Cancelled"
         && cards.some((c) => c.owner === o.owner && c.card_id === o.scryfallId && SHEET_FINISHES[c.printing] === o.finish));
       if (byHand.length) {
-        const warn = document.createElement("div");
-        warn.className = "delta down";
-        warn.textContent = `⚠ Already recorded by hand on ${shortDate(byHand[0].offered)} — if it's the same sale, tap Not a sale.`;
-        actions.before(warn);
+        change("dismiss", { source: drop.id }).catch(() => {});
+        return null;
       }
 
       if (cards.length) {
