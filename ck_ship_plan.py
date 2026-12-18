@@ -1,11 +1,10 @@
-"""Notify once when a profitable Card Kingdom buylist batch is available.
+"""Notify once when enough cards exist to fill a 5 kg CK buylist parcel.
 
 Reads inventory from watchlist (both Joel and Shared), applies Joel's
-keep-1-per-variant rule, then optimises parcels against CK's shipping tiers.
-Sends a single Telegram message when any parcel clears MIN_NET_PROFIT_SGD.
-Deduplicates with already_ran_today so it's safe to run on every nightly run
-without spamming — once it fires it won't fire again until a future run where
-the state key is cleared (or a new day if you switch to date-keyed dedup).
+keep-1-per-variant rule, then checks total sendable weight.  Sends a
+single Telegram message when total weight >= PARCEL_TARGET_KG.
+Fires once only (persistent flag); reset with:
+  python -c "import db; db.set_state('ck_ship_plan_notified', None)"
 """
 
 import logging
@@ -21,7 +20,7 @@ FX_SGD_PER_USD = 1.35          # USD → SGD rate; update when it drifts signifi
 DUTY_RATE = 0.09               # 9 % Singapore GST on declared value
 GRADING_HAIRCUT = 0.15         # 15 % of buylist assumed lost to grading below NM
 CARD_WEIGHT_G = 2.0            # grams per sleeved card (rough)
-MIN_NET_PROFIT_SGD = 50.0      # don't notify unless at least this much after all costs
+PARCEL_TARGET_KG = 5.0         # notify when sendable cards hit this weight
 
 # CK shipping tiers (declared USD value → flat shipping cost USD).
 # Source: Card Kingdom's international shipping page (verify before each batch).
@@ -129,22 +128,26 @@ def run():
         logger.info("CK ship plan: no sendable cards with buylist prices")
         return
 
-    # Sort by buylist price desc, greedily build the best single parcel
     candidate_cards.sort(key=lambda x: x[4], reverse=True)
+
+    total_qty = sum(qty for _, _, _, qty, _ in candidate_cards)
+    total_weight_g = total_qty * CARD_WEIGHT_G
+    target_g = PARCEL_TARGET_KG * 1000
+
+    if total_weight_g < target_g:
+        logger.info(
+            "CK ship plan: %.2f kg sendable — need %.1f kg (%.0f more cards)",
+            total_weight_g / 1000, PARCEL_TARGET_KG,
+            (target_g - total_weight_g) / CARD_WEIGHT_G,
+        )
+        return
 
     all_items = [(name, qty, price) for name, _printing, _owner, qty, price in candidate_cards]
     net = _net_profit_sgd(all_items)
-
-    if net < MIN_NET_PROFIT_SGD:
-        logger.info("CK ship plan: best parcel nets SGD %.2f — below threshold (%.2f)", net, MIN_NET_PROFIT_SGD)
-        return
-
-    # Build the message
     gross_usd = sum(qty * price for _, qty, price in all_items)
     ship = _shipping_cost_usd(gross_usd)
-    total_qty = sum(qty for _, qty, _ in all_items)
 
-    lines = [f"📦 *CK batch ready* — {total_qty} card(s) → SGD {net:.2f} net\n"]
+    lines = [f"📦 *CK 5 kg parcel ready* — {total_qty} cards ({total_weight_g/1000:.1f} kg) → SGD {net:.2f} net\n"]
     lines.append(f"Gross: US${gross_usd:.2f}  |  Ship: US${ship:.2f}  |  "
                  f"Duty+haircut: US${gross_usd * (DUTY_RATE + GRADING_HAIRCUT):.2f}\n")
     lines.append("Top cards:")
@@ -157,7 +160,7 @@ def run():
     text = "\n".join(lines)
     telegram_notify.send_message(text)
     db.set_state(DEDUP_KEY, "sent")
-    logger.info("CK ship plan notification sent (net SGD %.2f)", net)
+    logger.info("CK ship plan notification sent (%.1f kg, net SGD %.2f)", total_weight_g / 1000, net)
 
 
 if __name__ == "__main__":
