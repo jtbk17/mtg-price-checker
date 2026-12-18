@@ -755,7 +755,10 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     }
     const waiting = findOrderFor(card, unlinked(AWAITING));
     const found = [];
-    (waiting ? [waiting.book] : books).forEach((book) => book.inv.rows.forEach((r) => {
+    // Always search all books for physical copies: a waiting order identifies
+    // the card (by scryfallId+finish) but the physical copy may be in a
+    // different owner's box (e.g. order landed in Shared, card is in Joel's).
+    books.forEach((book) => book.inv.rows.forEach((r) => {
       const isIt = waiting ? r.scryfallId === waiting.order.scryfallId && r.finish === waiting.order.finish
         : frontFace(r.name) === card.name && (!card.set || r.setCode === card.set) && sameFinish(r.finish, card.foil);
       if (isIt && r.inBox > 0) found.push({ book, row: r });
