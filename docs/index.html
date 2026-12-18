@@ -1052,7 +1052,7 @@
       } catch (err) {
         button.textContent = "⚠ Network error";
       }
-      setTimeout(() => { button.textContent = orig; button.disabled = false; }, sent ? 4000 : 4000);
+      setTimeout(() => { button.textContent = orig; button.disabled = false; }, sent ? 120000 : 4000);
       return sent;
     }
 
