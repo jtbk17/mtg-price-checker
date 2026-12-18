@@ -25,7 +25,7 @@
 // It also starts the scheduled GitHub workflows on time (scheduled()
 // below), since GitHub's own cron runs them hours late. Add these under
 // the Worker's Settings -> Triggers -> Cron Triggers:
-//   */30 * * * *         shop/auction check and sheet sync, every 30 minutes
+//   */15 * * * *         shop/auction check and sheet sync, every 15 minutes
 //   0 0-13,15-23 * * *   marketplace refresh, hourly except 10pm SGT (the
 //                        nightly's hour: starting both at once could bump a
 //                        waiting Telegram-feedback run out of their queue)
@@ -603,7 +603,7 @@ async function ensureWebhookGetsMessages(env) {
 
 // Cron trigger -> the workflow files it starts.
 const SCHEDULES = {
-  "*/30 * * * *": ["auction-deals.yml", "sheet-sync.yml"],
+  "*/15 * * * *": ["auction-deals.yml", "sheet-sync.yml"],
   "0 0-13,15-23 * * *": ["refresh-marketplace.yml"],
   "0 14 * * *": ["nightly-refresh.yml"],
 };

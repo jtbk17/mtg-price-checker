@@ -9,7 +9,7 @@ name: Auction deals
 # as a backup.
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch: {}
 
 permissions:
