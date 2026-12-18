@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-18T21:16:51.519393+08:00",
+  "exported_at": "2026-12-18T21:31:41.853429+08:00",
   "pending": [
     {
       "order_id": "SG0000596947",
@@ -413,6 +413,33 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "China Town Games Haven",
       "buyer_username": "TIMOTHY2K",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000605939",
+      "created_at": "2026-12-18T21:23:00+08:00",
+      "created_display": "18/12/2026 21:23",
+      "item_name": "[NEO] Planar Incision (+1 more)",
+      "items": [
+        {
+          "name": "[NEO] Planar Incision",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.99
+        },
+        {
+          "name": "[C21] Aetherspouts",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.98
+        }
+      ],
+      "qty": 2,
+      "grand_total": 2.97,
+      "amount_to_receive": 2.87,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Beauty World Games Haven",
+      "buyer_username": "RYUSE",
       "region": "SG"
     }
   ]
