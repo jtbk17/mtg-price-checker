@@ -318,7 +318,7 @@
 
     <section id="orders-section" hidden>
       <h2>Orders</h2>
-      <p class="section-sub">Sales to TheTCGMarketplace WTB buyers and from our own listings, saved in the inventory sheets. A listing whose quantity drops shows up as “Looks sold?” for you to confirm. Buyer paid adds the copies to Pulled on the row you take them from; dropped off moves them from Pulled to Sold.</p>
+      <p class=”section-sub”>Sales to TheTCGMarketplace WTB buyers and from our own listings, saved in the inventory sheets. Buyer paid adds the copies to Pulled on the row you take them from; dropped off moves them from Pulled to Sold.</p>
       <div id="tcgmp-pending" class="paid-panel" hidden></div>
       <form id="orders-connect" hidden>
         <input id="orders-passcode" type="password" placeholder="Sheets passcode" autocomplete="current-password" aria-label="Sheets passcode">
@@ -1264,17 +1264,10 @@
     const SHEET_FINISHES = { Normal: "normal", Foil: "foil", "Etched Foil": "etched" };
     const SHEET_FINISH_LABELS = Object.fromEntries(Object.entries(SHEET_FINISHES).map(([label, value]) => [value, label]));
     const AWAITING = "Awaiting payment";
-    const UNDO_HOURS = 24;  // keep in step with google_apps_script.js
+    const UNDO_HOURS = 24;
     const ORDER_STATUS_CLASS = { [AWAITING]: "ck-buylist", Paid: "tcg-marketplace", Sold: "margin", Cancelled: "meta" };
     let saleOrders = null;  // null until loaded, and while not connected
-    // Listings whose quantity dropped (docs/listing_sales.json, from
-    // listing_sales.py), and the ones answered "Not a sale".
-    let listingDrops = [];
-    let dismissedDrops = new Set();
-    let notSales = {};  // Apps Script v8+: drop id -> when answered "Not a sale"
-    // An Apps Script deployed before listing sales existed can't record
-    // them (it drops the order type and which listing drop it came from).
-    let scriptKnowsListings = false;
+
     // What the deployed Apps Script supports (its VERSION; 0 before it had one).
     let scriptVersion = 0;
     let salesSummary = null;  // Apps Script v5+: sales per period
@@ -1285,7 +1278,7 @@
     // listed, and one to the best WTB offer if there is one.
     function saleKindsFor(item, rec) {
       const kinds = [];
-      if (rec.route === "listed" && scriptKnowsListings) kinds.push({ type: "Listing", price: rec.price, label: "Sold on TCGMP" });
+      if (rec.route === "listed") kinds.push({ type: "Listing", price: rec.price, label: "Sold on TCGMP" });
       if (item.tcgmarketplace_wtb_price != null) kinds.push({ type: "WTB", price: item.tcgmarketplace_wtb_price, label: "Sold to WTB buyer" });
       // Any card GOG buys, at GOG Cash (Apps Script v7+).
       if (item.cardkingdom_buylist_price != null && scriptVersion >= 7) {
@@ -1449,10 +1442,7 @@
 
     function takeList(data) {
       saleOrders = data.orders;
-      scriptKnowsListings = Array.isArray(data.dismissed);
       scriptVersion = data.version || 0;
-      dismissedDrops = new Set(data.dismissed || []);
-      notSales = data.notSales || {};
       playKeeps = data.keeps || {};
       decksByOwner = data.decks || {};
       salesSummary = data.sales || null;
@@ -1491,30 +1481,12 @@
       renderSalesSummary();
       renderPaidPanel();
       renderDropOffs();
-      // Drops not yet answered either way, newest first.
-      const recorded = new Set(saleOrders.map((o) => o.source).filter(Boolean));
-      const drops = scriptKnowsListings
-        ? listingDrops
-            .filter((d) => !recorded.has(d.id) && !dismissedDrops.has(d.id))
-            .sort((a, b) => b.detected_at.localeCompare(a.detected_at))
-        : [];
       // Open orders first (awaiting payment, then paid), newest first within each.
       const rank = (o) => ({ [AWAITING]: 0, Paid: 1 })[o.status] ?? 2;
-      const sorted = [...saleOrders].sort((a, b) => rank(a) - rank(b) || (b.offered || "").localeCompare(a.offered || ""));
-      container.innerHTML = drops.length || sorted.length
-        ? ""
-        : '<p class="empty">No orders yet. Tap “Sold to WTB buyer” or “Sold on TCGMP” on a card in the Sell plan, and listings that look sold will show up here.</p>';
-      if (!scriptKnowsListings) {
-        container.insertAdjacentHTML("afterbegin",
-          '<p class="empty">To track listing sales too, update the Apps Script to the latest google_apps_script.js and deploy a new version.</p>');
-      }
-      drops.forEach((drop) => { const el = dropCard(drop); if (el) container.appendChild(el); });
-      // Answered "Not a sale" in the last day: kept in view for an Undo.
-      const recent = (iso) => Date.now() - new Date(iso).getTime() < UNDO_HOURS * 60 * 60 * 1000;
-      listingDrops
-        .filter((d) => !recorded.has(d.id) && notSales[d.id] && recent(notSales[d.id]))
-        .sort((a, b) => notSales[b.id].localeCompare(notSales[a.id]))
-        .forEach((drop) => container.appendChild(notSaleCard(drop)));
+      const sorted = [...saleOrders].sort((a, b) => rank(a) - rank(b) || (b.offered || “”).localeCompare(a.offered || “”));
+      container.innerHTML = sorted.length
+        ? “”
+        : '<p class=”empty”>No orders yet. Tap “Sold to WTB buyer” or “Sold on TCGMP” on a card in the Sell plan.</p>';
       sorted.forEach((order) => container.appendChild(orderCard(order)));
     }
 
@@ -1698,103 +1670,6 @@
     }
 
     const shortDate = (iso) => (iso ? new Date(iso).toLocaleDateString() : "");
-
-    // A listing whose quantity dropped: sold, or taken down or edited. Only
-    // you know which, so it asks.
-    function dropCard(drop) {
-      const cards = drop.cards || [];
-      const first = cards[0];
-      const sold = drop.qty_before - drop.qty_after;
-      const el = document.createElement("div");
-      el.className = "card";
-      el.innerHTML = `
-        ${first ? cardImageHtml(first) : ""}
-        <div class="name">${first ? nameButton(first.name) : "Unmatched listing"}</div>
-        <div class="meta">${escapeHtml(first ? first.set_name || "" : drop.key)}</div>
-        ${first ? `<div class="meta">${escapeHtml(first.printing || "")} · Listing</div>` : ""}
-        <div class="price">${formatPrice(drop.price)}${sold > 1 ? ` <span class="meta">×${sold} = ${formatPrice(drop.price * sold)}</span>` : ""}</div>
-        <div class="ck-buylist"><strong>Looks sold? Listing went ${drop.qty_before} → ${drop.qty_after} · ${shortDate(drop.detected_at)}</strong></div>
-        <div class="card-actions"></div>
-        <div class="order-error"></div>
-      `;
-      const actions = el.querySelector(".card-actions");
-      const error = el.querySelector(".order-error");
-
-      // If the automated TCGMP sync (or a manual tap) already created an
-      // Awaiting order for this card today, the sale is captured — hide the
-      // drop silently (no dismiss, no "Marked not a sale" undo row).
-      const dropDay = (drop.detected_at || "").slice(0, 10);
-      const alreadyRecorded = saleOrders.some((o) => o.type === "Listing" && o.status === AWAITING
-        && (o.offered || "").slice(0, 10) === dropDay
-        && cards.some((c) => c.owner === o.owner && c.card_id === o.scryfallId && SHEET_FINISHES[c.printing] === o.finish));
-      if (alreadyRecorded) return null;
-
-      if (cards.length) {
-        actions.innerHTML =
-          (cards.length > 1
-            ? `<select aria-label="Whose copy">${cards.map((c, i) => `<option value="${i}">${escapeHtml(c.owner)}'s copy</option>`).join("")}</select>`
-            : "") +
-          (sold > 1 ? `<label>Copies <input type="number" min="1" max="${sold}" value="${sold}" inputmode="numeric"></label>` : "");
-        const select = actions.querySelector("select");
-        const input = actions.querySelector("input");
-        actionButton(actions, "Sold — record it", async () => {
-          const qty = copiesFrom(input, sold, error);
-          if (qty == null) return;
-          const card = cards[select ? Number(select.value) : 0];
-          const failed = busy(actions, error);
-          try {
-            await change("offer", {
-              owner: card.owner, scryfallId: card.card_id, finish: SHEET_FINISHES[card.printing], name: card.name,
-              set: card.set_name, qty, price: drop.price, type: "Listing", source: drop.id,
-            });
-          } catch (err) {
-            failed(err);
-          }
-        }, true);
-      } else {
-        error.textContent = "Not matched to a card on this dashboard — if it sold, record it from the Sell plan.";
-      }
-      actionButton(actions, "Not a sale", async () => {
-        const failed = busy(actions, error);
-        try {
-          await change("dismiss", { source: drop.id });
-        } catch (err) {
-          failed(err);
-        }
-      });
-      return el;
-    }
-
-    // A listing drop answered "Not a sale" today, with an Undo for a mis-tap.
-    function notSaleCard(drop) {
-      const first = (drop.cards || [])[0];
-      const el = document.createElement("div");
-      el.className = "card";
-      el.innerHTML = `
-        ${first ? cardImageHtml(first) : ""}
-        <div class="name">${first ? nameButton(first.name) : "Unmatched listing"}</div>
-        <div class="meta">${escapeHtml(first ? first.set_name || "" : drop.key)}</div>
-        <div class="price">${formatPrice(drop.price)}</div>
-        <div class="meta"><strong>Marked not a sale · ${escapeHtml(shortDate(notSales[drop.id]))}</strong></div>
-        <div class="card-actions"></div>
-        <div class="order-error"></div>
-      `;
-      const actions = el.querySelector(".card-actions");
-      const error = el.querySelector(".order-error");
-      actionButton(actions, "Undo", async () => {
-        const failed = busy(actions, error);
-        try {
-          await change("undismiss", { source: drop.id });
-        } catch (err) {
-          failed(err);
-        }
-      });
-      actionButton(actions, "Delete", () => {
-        delete notSales[drop.id];
-        renderOrders();
-      });
-      return el;
-    }
 
     // Box order (B01-02 before B02-01), the order you'd walk them in.
     const byLocation = (locations) => [...locations].sort((a, b) => a.location.localeCompare(b.location) || a.row - b.row);
