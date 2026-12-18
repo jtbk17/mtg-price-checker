@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: tcg-prices-db
+  group: delist-review
   cancel-in-progress: false
 
 jobs:
