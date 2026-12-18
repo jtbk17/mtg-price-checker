@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-18T14:46:35.953852+08:00",
+  "exported_at": "2026-12-18T15:01:41.315672+08:00",
   "pending": [
     {
       "order_id": "SG0000596947",
@@ -10,7 +10,8 @@
         {
           "name": "[MH3] Priest of Titania (V2-Regular)",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 1.0
         }
       ],
       "qty": 1,
@@ -30,7 +31,8 @@
         {
           "name": "[MSH] Shang-Chi, Master of Kung Fu (V2)",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 20.0
         }
       ],
       "qty": 1,
@@ -50,7 +52,8 @@
         {
           "name": "[TLE] Princess Yue",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 4.5
         }
       ],
       "qty": 1,
@@ -70,7 +73,8 @@
         {
           "name": "[MKM] Vein Ripper (V2 - Showcase)",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 8.0
         }
       ],
       "qty": 1,
@@ -90,7 +94,8 @@
         {
           "name": "[SLC] Demonic Consultation (V1)",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 10.0
         }
       ],
       "qty": 1,
@@ -110,7 +115,8 @@
         {
           "name": "[SLD] Dark Ritual (V1)",
           "quantity": 1,
-          "foil": "1"
+          "foil": "1",
+          "price": 18.9
         }
       ],
       "qty": 1,
@@ -130,7 +136,8 @@
         {
           "name": "[MH3] Flare of Cultivation (V1-Borderless)",
           "quantity": 1,
-          "foil": "1"
+          "foil": "1",
+          "price": 1.39
         }
       ],
       "qty": 1,
@@ -150,7 +157,8 @@
         {
           "name": "[MSH] Cosmic Cube (V3)",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 10.99
         }
       ],
       "qty": 1,
@@ -170,7 +178,8 @@
         {
           "name": "[MAR] Show and Tell",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 4.97
         }
       ],
       "qty": 1,
@@ -190,7 +199,8 @@
         {
           "name": "[PLST] Merciless Executioner",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 0.99
         }
       ],
       "qty": 1,
@@ -210,7 +220,8 @@
         {
           "name": "[MKM] Underground Mortuary (V1 - Borderless)",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 25.0
         }
       ],
       "qty": 1,
@@ -230,7 +241,8 @@
         {
           "name": "[TLE] Crystalline Armor (V1 - Regular)",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 0.69
         }
       ],
       "qty": 1,
@@ -250,17 +262,20 @@
         {
           "name": "[MH3] Toxic Deluge (V2-Regular)",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 7.49
         },
         {
           "name": "[PLST] Umbral Mantle",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 10.9
         },
         {
           "name": "[SOS] Dreamroot Cascade (V2)",
           "quantity": 1,
-          "foil": "1"
+          "foil": "1",
+          "price": 1.79
         }
       ],
       "qty": 3,
@@ -280,27 +295,32 @@
         {
           "name": "[TMT] Escape Tunnel",
           "quantity": 1,
-          "foil": "1"
+          "foil": "1",
+          "price": 0.29
         },
         {
           "name": "[SOA] Stock Up (V3 - Showcase)",
           "quantity": 1,
-          "foil": "1"
+          "foil": "1",
+          "price": 2.99
         },
         {
           "name": "[SOS] Cauldron of Essence (V1)",
           "quantity": 1,
-          "foil": "1"
+          "foil": "1",
+          "price": 2.99
         },
         {
           "name": "[HOB] Troop of Ponies (V2)",
           "quantity": 1,
-          "foil": "1"
+          "foil": "1",
+          "price": 0.34
         },
         {
           "name": "[DSK] Terramorphic Expanse",
           "quantity": 1,
-          "foil": "1"
+          "foil": "1",
+          "price": 0.29
         }
       ],
       "qty": 5,
@@ -320,7 +340,8 @@
         {
           "name": "[CMR] Foundry Inspector",
           "quantity": 1,
-          "foil": "0"
+          "foil": "0",
+          "price": 0.69
         }
       ],
       "qty": 1,
