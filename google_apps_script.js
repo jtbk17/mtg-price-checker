@@ -370,7 +370,8 @@ const ACTIONS = {
       if (row.inBox < p.qty) throw new Error(`Only ${row.inBox} in the box at ${row.location}`);
       return row;
     });
-    if (!order.source) checkKeep(req.owner, inv, order, order.qty, order.id);
+    // checkKeep runs at listing time (record step); by the time a card is
+    // being pulled, the sale is committed and fulfillment should not block.
     picks.forEach((p, i) => inv.add(rows[i], "Pulled", p.qty));
     update(Object.assign({ "Status": PAID, "Paid": new Date() }, pullsColumns(picks.map((p, i) => ({ row: p.row, location: rows[i].location, qty: p.qty })))));
     return { order: findOrder(req.owner, req.id).order };
@@ -693,8 +694,9 @@ function returnCards(owner, named, back, write) {
 function tcgmpCard(item) {
   const m = String(item.name || "").trim().match(/^\[([^\]]+)\]\s*(.*?)(?:\s*\(V\d+[^)]*\))*$/);
   const foil = item.foil === undefined || item.foil === null || item.foil === "" ? null : String(item.foil) !== "0";
+  const price = item.price != null && item.price !== "" ? Number(item.price) || null : null;
   return { label: String(item.name || "").trim(), set: m ? m[1].toLowerCase() : "", name: frontFace(m ? m[2] : item.name),
-    foil, qty: Number(item.quantity) || 1 };
+    foil, qty: Number(item.quantity) || 1, price };
 }
 
 function frontFace(name) {
@@ -794,7 +796,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
       } else {
         const values = Object.assign({
           "Order": Utilities.getUuid().slice(0, 8), "Card": first.name, "Set": first.setName, "Finish": first.finish,
-          "Scryfall ID": first.scryfallId, "Qty": card.qty, "Price (USD)": "", "Offered": new Date(), "Closed": "",
+          "Scryfall ID": first.scryfallId, "Qty": card.qty, "Price (USD)": card.price != null ? card.price : "", "Offered": new Date(), "Closed": "",
           "Type": "Listing", "Source": "",
         }, fields);
         const sheet = ordersSheet(book.owner);

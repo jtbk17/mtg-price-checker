@@ -1025,6 +1025,28 @@
       return t ? t.trim() : null;
     }
 
+    // Polls for the GitHub Actions run dispatched just before `dispatchedAt`
+    // and returns true (success), false (failure), or null (timeout/unknown).
+    async function pollWorkflowRun(workflowFile, dispatchedAt, token) {
+      const deadline = Date.now() + 3 * 60 * 1000;
+      await new Promise(r => setTimeout(r, 5000)); // let GitHub register the run
+      while (Date.now() < deadline) {
+        try {
+          const r = await fetch(
+            `https://api.github.com/repos/${GH_REPO}/actions/runs?workflow_id=${workflowFile}&per_page=5`,
+            { headers: { Authorization: `token ${token}`, Accept: "application/vnd.github.v3+json" } }
+          );
+          if (r.ok) {
+            const { workflow_runs: runs = [] } = await r.json();
+            const run = runs.find(w => new Date(w.created_at).getTime() >= dispatchedAt - 10000);
+            if (run && run.status === "completed") return run.conclusion === "success";
+          }
+        } catch {}
+        await new Promise(r => setTimeout(r, 8000));
+      }
+      return null;
+    }
+
     async function dispatchWorkflow(workflowFile, inputs, button) {
       const orig = button.textContent;
       button.disabled = true;
@@ -1036,6 +1058,7 @@
         return false;
       }
       button.textContent = "Dispatching…";
+      const dispatchedAt = Date.now();
       let sent = false;
       try {
         const resp = await fetch(
@@ -1048,10 +1071,19 @@
         );
         if (resp.status === 401) { localStorage.removeItem("ghPat"); button.textContent = "⚠ Bad token — click to retry"; }
         else if (!resp.ok) { button.textContent = `⚠ Error ${resp.status}`; }
-        else { button.textContent = "✓ Queued"; sent = true; }
+        else { sent = true; }
       } catch (err) {
         button.textContent = "⚠ Network error";
       }
+      if (sent && workflowFile === "list-card.yml") {
+        button.textContent = "⏳ Listing…";
+        pollWorkflowRun(workflowFile, dispatchedAt, token).then(success => {
+          button.textContent = success === true ? "✓ Listed" : success === false ? "✗ Failed — check Actions" : "✓ Queued";
+          setTimeout(() => { button.textContent = orig; button.disabled = false; }, success === false ? 8000 : 5000);
+        });
+        return true;
+      }
+      if (sent) button.textContent = "✓ Queued";
       setTimeout(() => { button.textContent = orig; button.disabled = false; }, sent ? 120000 : 4000);
       return sent;
     }
@@ -1822,7 +1854,7 @@
         Sold: `Sold at GOG ${shortDate(order.closed)}`,
         Cancelled: `Cancelled ${shortDate(order.closed)}`,
       } : {
-        [AWAITING]: `Awaiting payment · sold ${shortDate(order.offered)}`,
+        [AWAITING]: `Awaiting drop-off · sold ${shortDate(order.offered)}`,
         Paid: `Paid · pulled from ${pulledFrom(order)} · drop off next`,
         Sold: `Sold · dropped off ${shortDate(order.closed)}`,
         Cancelled: `Cancelled ${shortDate(order.closed)}`,

@@ -2,12 +2,15 @@ name: Refresh marketplace data
 
 # Every hour except 10pm SGT (the nightly run covers that hour), started by
 # the Cloudflare Worker (cloudflare_worker.js), and on demand from the
-# dashboard's "Refresh marketplace data" button. No GitHub schedule as a
-# backup: GitHub's runs start hours late and would just double up.
+# dashboard's "Refresh marketplace data" button. The GitHub schedule below is
+# a fallback in case the Worker misses a run; the check job skips it if a
+# successful run already landed in the last 50 minutes.
 # Re-prices TheTCGMarketplace prices and Market deals only; see
 # refresh_marketplace.py for why the nightly job's Card Kingdom history,
 # movers and alerts are left out.
 on:
+  schedule:
+    - cron: "30 * * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -21,7 +24,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.recent.outputs.skip }}
+    steps:
+      - id: recent
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          skip=false
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            last=$(gh run list -R "${{ github.repository }}" --workflow refresh-marketplace.yml --status success --limit 1 --json createdAt --jq '.[0].createdAt // empty')
+            if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 3000 ]; then
+              echo "Marketplace already refreshed in the last 50 minutes — standing down"
+              skip=true
+            fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
   refresh:
+    needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

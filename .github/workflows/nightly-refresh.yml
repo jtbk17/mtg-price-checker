@@ -262,7 +262,6 @@ jobs:
         run: gh release download data --pattern "tcgmarketplace_id_cache.json" --clobber || true
 
       - name: List inventory on TCGMP
-        if: false  # auto-listing switched off 17 Dec 2026; remove this line to turn it back on
         env:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
