@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -318,7 +318,7 @@
 
     <section id="orders-section" hidden>
       <h2>Orders</h2>
-      <p class=”section-sub”>Sales to TheTCGMarketplace WTB buyers and from our own listings, saved in the inventory sheets. Buyer paid adds the copies to Pulled on the row you take them from; dropped off moves them from Pulled to Sold.</p>
+      <p class="section-sub">Sales to TheTCGMarketplace WTB buyers and from our own listings, saved in the inventory sheets. Buyer paid adds the copies to Pulled on the row you take them from; dropped off moves them from Pulled to Sold.</p>
       <div id="tcgmp-pending" class="paid-panel" hidden></div>
       <form id="orders-connect" hidden>
         <input id="orders-passcode" type="password" placeholder="Sheets passcode" autocomplete="current-password" aria-label="Sheets passcode">
@@ -1473,10 +1473,10 @@
       renderDropOffs();
       // Open orders first (awaiting payment, then paid), newest first within each.
       const rank = (o) => ({ [AWAITING]: 0, Paid: 1 })[o.status] ?? 2;
-      const sorted = [...saleOrders].sort((a, b) => rank(a) - rank(b) || (b.offered || “”).localeCompare(a.offered || “”));
+      const sorted = [...saleOrders].sort((a, b) => rank(a) - rank(b) || (b.offered || "").localeCompare(a.offered || ""));
       container.innerHTML = sorted.length
-        ? “”
-        : '<p class=”empty”>No orders yet. Tap “Sold to WTB buyer” or “Sold on TCGMP” on a card in the Sell plan.</p>';
+        ? ""
+        : '<p class="empty">No orders yet. Tap &ldquo;Sold to WTB buyer&rdquo; or &ldquo;Sold on TCGMP&rdquo; on a card in the Sell plan.</p>';
       sorted.forEach((order) => container.appendChild(orderCard(order)));
     }
 
