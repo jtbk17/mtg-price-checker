@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-19T14:16:45.591307+08:00",
+  "exported_at": "2026-12-19T14:31:56.261795+08:00",
   "pending": [
     {
       "order_id": "SG0000596947",
@@ -707,6 +707,72 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Card Bound",
       "buyer_username": "*****",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000606686",
+      "created_at": "2026-12-19T14:19:00+08:00",
+      "created_display": "19/12/2026 14:19",
+      "item_name": "[DOM] Unwind (+2 more)",
+      "items": [
+        {
+          "name": "[DOM] Unwind",
+          "quantity": 1,
+          "foil": "0",
+          "price": 2.29
+        },
+        {
+          "name": "[MB2] Preordain",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.29
+        },
+        {
+          "name": "[VOW] Kessig Flamebreather",
+          "quantity": 1,
+          "foil": "0",
+          "price": 5.49
+        }
+      ],
+      "qty": 3,
+      "grand_total": 9.07,
+      "amount_to_receive": 8.75,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Beauty World Games Haven",
+      "buyer_username": "GRONIUS",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000606717",
+      "created_at": "2026-12-19T14:30:00+08:00",
+      "created_display": "19/12/2026 14:30",
+      "item_name": "[LCI] Aclazotz, Deepest Betrayal // Temple of the Dead (V1 - Regular) (+2 more)",
+      "items": [
+        {
+          "name": "[LCI] Aclazotz, Deepest Betrayal // Temple of the Dead (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 10.9
+        },
+        {
+          "name": "[DMR] Ornithopter (V1 - Regular)",
+          "quantity": 3,
+          "foil": "0",
+          "price": 0.33
+        },
+        {
+          "name": "[MKM] Demand Answers (V1 - Showcase)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.34
+        }
+      ],
+      "qty": 5,
+      "grand_total": 13.23,
+      "amount_to_receive": 12.77,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Ang Mo Kio Games Haven",
+      "buyer_username": "NEKONEL",
       "region": "SG"
     }
   ]
