@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-19T10:01:56.563212+08:00",
+  "exported_at": "2026-12-19T10:16:43.535068+08:00",
   "pending": [
     {
       "order_id": "SG0000596947",
@@ -614,6 +614,27 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "buyer_username": "GRONIUS",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000606419",
+      "created_at": "2026-12-19T10:05:00+08:00",
+      "created_display": "19/12/2026 10:05",
+      "item_name": "[SNC] Queza, Augur of Agonies (V2 - Showcase)",
+      "items": [
+        {
+          "name": "[SNC] Queza, Augur of Agonies (V2 - Showcase)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.29
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.29,
+      "amount_to_receive": 0.28,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "China Town Games Haven",
+      "buyer_username": "JACKYYAPP",
       "region": "SG"
     }
   ]
