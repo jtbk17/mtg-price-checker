@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-19T11:01:51.416734+08:00",
+  "exported_at": "2026-12-19T11:16:49.259768+08:00",
   "pending": [
     {
       "order_id": "SG0000596947",
@@ -635,6 +635,57 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "China Town Games Haven",
       "buyer_username": "JACKYYAPP",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000606496",
+      "created_at": "2026-12-19T11:06:00+08:00",
+      "created_display": "19/12/2026 11:06",
+      "item_name": "[OTP] Journey to Nowhere (+5 more)",
+      "items": [
+        {
+          "name": "[OTP] Journey to Nowhere",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.14
+        },
+        {
+          "name": "[M19] Hieromancer's Cage",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.35
+        },
+        {
+          "name": "[NEO] Touch the Spirit Realm",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.79
+        },
+        {
+          "name": "[UNF] Get Your Head in the Game (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.35
+        },
+        {
+          "name": "[ONE] Ossification (V1 - Regular)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.48
+        },
+        {
+          "name": "[DMU] Citizen's Arrest",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.29
+        }
+      ],
+      "qty": 6,
+      "grand_total": 3.4,
+      "amount_to_receive": 3.28,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "FOXIE77",
       "region": "SG"
     }
   ]
