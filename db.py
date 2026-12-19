@@ -538,6 +538,18 @@ def update_tcgmarketplace_price(variant_id, price):
         conn.close()
 
 
+def update_image_url(variant_id, image_url):
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE watchlist SET image_url = ? WHERE variant_id = ?",
+            (image_url, variant_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def record_recommendation(card_name, set_name, price_before, price_now, pct_change):
     conn = get_connection()
     try:

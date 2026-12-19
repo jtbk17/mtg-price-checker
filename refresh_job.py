@@ -55,6 +55,14 @@ def refresh_tcgmarketplace_prices(items):
         logger.warning("Scryfall lookup failed, skipping TheTCGMarketplace prices this run: %s", exc)
         scryfall_cards = {}
 
+    for item in items:
+        card = scryfall_cards.get(item.get("card_id"))
+        if not card:
+            continue
+        fresh_url = scryfall.extract_image(card)
+        if fresh_url and fresh_url != item.get("image_url"):
+            db.update_image_url(item["variant_id"], fresh_url)
+
     def _tcg_lookup(item):
         card = scryfall_cards.get(item.get("card_id"))
         if not card:
