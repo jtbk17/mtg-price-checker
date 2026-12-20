@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-20T10:17:07.735127+08:00",
+  "exported_at": "2026-12-20T10:31:51.476442+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -566,6 +566,27 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Black Label TCG",
       "buyer_username": "REONU5142",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000607695",
+      "created_at": "2026-12-20T10:29:00+08:00",
+      "created_display": "20/12/2026 10:29",
+      "item_name": "[STX] Plumb the Forbidden",
+      "items": [
+        {
+          "name": "[STX] Plumb the Forbidden",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.48
+        }
+      ],
+      "qty": 1,
+      "grand_total": 1.48,
+      "amount_to_receive": 1.43,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "REGULATE1046",
       "region": "SG"
     }
   ]
