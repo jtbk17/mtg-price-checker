@@ -1502,13 +1502,14 @@ function readInventory(owner) {
   const sheet = spreadsheet(owner).getSheetByName(INVENTORY_TAB);
   if (!sheet) throw new Error(`${owner}'s sheet has no ${INVENTORY_TAB} tab`);
   const values = sheet.getDataRange().getValues();
-  const col = columnsOf(
-    values[0].map(String),
-    ["Location", "Name", "Set name", "Scryfall ID", "Foil", "Condition", "Sold", "Pulled", "In box"],
-    INVENTORY_TAB
-  );
-  const num = (v) => Number(v) || 0;
   const headers = values[0].map(String);
+  let col;
+  try {
+    col = columnsOf(headers, ["Location", "Name", "Set name", "Scryfall ID", "Foil", "Condition", "Sold", "Pulled", "In box"], INVENTORY_TAB);
+  } catch (e) {
+    throw new Error(e.message + ` [owner=${owner}, row1=${headers.slice(0,20).join("|")}]`);
+  }
+  const num = (v) => Number(v) || 0;
   const optional = (r, name) => String(headers.indexOf(name) < 0 ? "" : r[headers.indexOf(name)]).trim().toLowerCase();
   const rows = values.slice(1).map((r, i) => ({
     row: i + 2,
