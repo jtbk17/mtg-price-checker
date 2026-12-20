@@ -764,52 +764,43 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
       if (isIt && r.inBox > 0) found.push({ book, row: r });
     }));
     if (!found.length) return out("unmatched", { why: "no copy in the boxes" });
-    const variants = {};
-    found.forEach((f) => (variants[`${f.book.owner}:${f.row.scryfallId}:${f.row.finish}:${f.row.location}`] = f));
-    if (Object.keys(variants).length > 1) {
-      const chosenKey = userPicks[id];
-      const chosen = chosenKey ? variants[chosenKey] : null;
-      if (!chosen) {
-        const candidates = Object.entries(variants).map(([key, f]) => ({
-          key, owner: f.book.owner, location: f.row.location, finish: f.row.finish,
-        }));
-        const where = candidates.map((c) => `${c.owner} ${c.location} ${c.finish}`).join(", ");
-        return out("unmatched", { why: `more than one possible copy (${where})`, candidates });
-      }
-      found.splice(0, found.length, chosen);
-    }
+    // Pull from all found copies across any location or owner, in order, until
+    // the order is filled.  Only flag unmatched if the total available is still
+    // less than what was ordered.
     let need = card.qty;
     const picks = [];
     found.forEach((f) => {
       const n = Math.min(need, f.row.inBox);
-      if (n > 0) picks.push({ row: f.row, qty: n });
+      if (n > 0) picks.push({ book: f.book, row: f.row, qty: n });
       need -= n;
     });
     if (need > 0) return out("unmatched", { why: `only ${card.qty - need} of ${card.qty} in the boxes` });
-    const book = found[0].book;
+    // Order lives in the book that owns the waiting offer (if any), else the
+    // book that contributes the first pick.
+    const orderBook = waiting ? waiting.book : picks[0].book;
     const first = picks[0].row;
     const where = pullsColumns(picks.map((p) => ({ row: p.row.row, location: p.row.location, qty: p.qty })));
     if (apply) {
       // The sale has already happened on TCGMP, so the play-copy rule
-      // doesn't get to refuse it here.
-      picks.forEach((p) => book.inv.add(p.row, "Pulled", p.qty));
+      // doesn't get to refuse it here.  Each pick uses its own book's inv.
+      picks.forEach((p) => p.book.inv.add(p.row, "Pulled", p.qty));
       const fields = Object.assign({ "Status": PAID, "Paid": new Date(), "TCGMP order": id }, where);
       if (waiting) {
-        findOrder(book.owner, waiting.order.id).update(fields);
+        findOrder(orderBook.owner, waiting.order.id).update(fields);
       } else {
         const values = Object.assign({
           "Order": Utilities.getUuid().slice(0, 8), "Card": first.name, "Set": first.setName, "Finish": first.finish,
           "Scryfall ID": first.scryfallId, "Qty": card.qty, "Price (USD)": card.price != null ? card.price : "", "Offered": new Date(), "Closed": "",
           "Type": "Listing", "Source": "",
         }, fields);
-        const sheet = ordersSheet(book.owner);
+        const sheet = ordersSheet(orderBook.owner);
         const headers = sheet.getDataRange().getValues()[0].map(String);
         sheet.appendRow(headers.map((h) => (values[h] === undefined ? "" : values[h])));
       }
     }
     // So a later line can't claim the same copy.
     picks.forEach((p) => (p.row.inBox -= p.qty));
-    return out(waiting ? "pay" : "add", { owner: book.owner, location: where["Location"] });
+    return out(waiting ? "pay" : "add", { owner: orderBook.owner, location: where["Location"] });
   });
 }
 

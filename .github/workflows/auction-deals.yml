@@ -1,15 +1,15 @@
 name: Auction deals
 
 # Checks every live TheTCGMarketplace Magic auction against GOG Cash and
-# publishes docs/auctions.json (see auction_deals.py). Every 30 minutes,
+# publishes docs/auctions.json (see auction_deals.py). Every 5 minutes,
 # since bids move within hours; the whole check takes seconds. Also reads
 # our own shop's listings, flagging ones that look sold (listing_sales.py).
-# The Cloudflare Worker (cloudflare_worker.js) starts it every 30 minutes
+# The Cloudflare Worker (cloudflare_worker.js) starts it every 5 minutes
 # on time; GitHub's own schedule, which it often runs hours apart, stays
 # as a backup.
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch: {}
 
 permissions:
