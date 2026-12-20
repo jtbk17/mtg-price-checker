@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-20T16:01:51.620246+08:00",
+  "exported_at": "2026-12-20T16:17:07.521792+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -842,6 +842,27 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "buyer_username": "DARREN OH",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000608141",
+      "created_at": "2026-12-20T16:09:00+08:00",
+      "created_display": "20/12/2026 16:09",
+      "item_name": "[H2R] Hard Evidence",
+      "items": [
+        {
+          "name": "[H2R] Hard Evidence",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.34
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.34,
+      "amount_to_receive": 0.33,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Pikku Play",
+      "buyer_username": "BABBLINBAFFOON",
       "region": "SG"
     }
   ]
