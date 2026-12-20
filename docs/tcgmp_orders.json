@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-20T15:02:05.726597+08:00",
+  "exported_at": "2026-12-20T15:10:34.018356+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -755,6 +755,33 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "buyer_username": "ASHEN",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000608026",
+      "created_at": "2026-12-20T15:08:00+08:00",
+      "created_display": "20/12/2026 15:08",
+      "item_name": "[MH3] Muster the Departed (+1 more)",
+      "items": [
+        {
+          "name": "[MH3] Muster the Departed",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.29
+        },
+        {
+          "name": "[WOE] Up the Beanstalk",
+          "quantity": 1,
+          "foil": "0",
+          "price": 2.99
+        }
+      ],
+      "qty": 2,
+      "grand_total": 3.28,
+      "amount_to_receive": 3.17,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Pikku Play",
+      "buyer_username": "BABBLINBAFFOON",
       "region": "SG"
     }
   ]
