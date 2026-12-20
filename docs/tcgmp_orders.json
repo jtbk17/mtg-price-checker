@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-20T11:02:20.968105+08:00",
+  "exported_at": "2026-12-20T11:17:07.624410+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -587,6 +587,27 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "buyer_username": "REGULATE1046",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000607730",
+      "created_at": "2026-12-20T11:03:00+08:00",
+      "created_display": "20/12/2026 11:03",
+      "item_name": "[MKM] Underground Mortuary (V2 - Regular)",
+      "items": [
+        {
+          "name": "[MKM] Underground Mortuary (V2 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 20.9
+        }
+      ],
+      "qty": 1,
+      "grand_total": 20.9,
+      "amount_to_receive": 20.17,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Jurong Games Haven",
+      "buyer_username": "KARMA86",
       "region": "SG"
     }
   ]
