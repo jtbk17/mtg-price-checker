@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-20T18:02:12.154610+08:00",
+  "exported_at": "2026-12-20T18:17:56.796372+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -905,6 +905,27 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "buyer_username": "*****",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000608268",
+      "created_at": "2026-12-20T18:05:00+08:00",
+      "created_display": "20/12/2026 18:05",
+      "item_name": "[MSH] Agent Phil Coulson (V2)",
+      "items": [
+        {
+          "name": "[MSH] Agent Phil Coulson (V2)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.46
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.46,
+      "amount_to_receive": 0.44,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Card Bound",
+      "buyer_username": "DARRYLCZR",
       "region": "SG"
     }
   ]
