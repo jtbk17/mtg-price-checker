@@ -135,8 +135,10 @@ jobs:
             # from being pushed.
             python market_deals.py || echo "::warning::market_deals.py failed — deals.json not updated"
             python news_signals.py
+            python ck_ship_plan.py || echo "::warning::ck_ship_plan.py failed — ck_ship_plan.json not updated"
 
             git add docs/watchlist.json docs/movers.json docs/alerts.json docs/deals.json
+            [ -f docs/ck_ship_plan.json ] && git add docs/ck_ship_plan.json
             git diff --cached --quiet || git commit -m "Nightly price refresh"
 
             if git push; then
@@ -189,7 +191,6 @@ jobs:
           python market_alerts.py
           python news_signals.py --early-warnings
           python order_reminders.py
-          python ck_ship_plan.py
 
       # Runs regardless of whether the steps above succeeded, so
       # whatever each one managed to write locally (price refresh,

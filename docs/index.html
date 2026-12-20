@@ -181,6 +181,20 @@
     .mover-name { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
     .mover-thumb { width: 32px; border-radius: 4px; flex-shrink: 0; }
 
+    .ck-ship-summary { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-bottom: 16px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; font-size: 0.9em; }
+    .ck-ship-summary .ck-stat { display: flex; flex-direction: column; }
+    .ck-ship-summary .ck-stat .label { color: var(--muted); font-size: 0.8em; }
+    .ck-ship-summary .ck-stat .value { font-weight: 700; }
+    .ck-ship-summary.ready { border-color: var(--ck); }
+    table.ck-ship-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+    table.ck-ship-table th, table.ck-ship-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    table.ck-ship-table th { color: var(--muted); font-weight: 600; font-size: 0.85em; }
+    table.ck-ship-table td:nth-child(4), table.ck-ship-table th:nth-child(4),
+    table.ck-ship-table td:nth-child(5), table.ck-ship-table th:nth-child(5),
+    table.ck-ship-table td:nth-child(6), table.ck-ship-table th:nth-child(6),
+    table.ck-ship-table td:nth-child(7), table.ck-ship-table th:nth-child(7) { text-align: right; }
+    table.ck-ship-table td.inflight { color: var(--ck); }
+
     .card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .card-actions button, .card-actions select, .card-actions input, #orders-connect input, #orders-connect button {
       background: var(--panel);
@@ -306,6 +320,7 @@
       <a href="#sell-plan-section">Sell plan</a>
       <a href="#market-deals-section" id="market-deals-link">Market deals</a>
       <a href="#auctions-section" id="auctions-link">Auctions</a>
+      <a href="#ck-ship-section" id="ck-ship-link">CK Ship</a>
       <a href="#watchlist-section">Inventory</a>
       <a href="#movers-section">Market movers</a>
     </nav>
@@ -471,6 +486,26 @@
         </div>
       </div>
     </section>
+
+    <section id="ck-ship-section">
+      <h2>CK Ship Plan</h2>
+      <p class="section-sub" id="ck-ship-sub"></p>
+      <div id="ck-ship-summary" hidden></div>
+      <table class="ck-ship-table" id="ck-ship-table" hidden>
+        <thead>
+          <tr>
+            <th>Card</th>
+            <th>Printing</th>
+            <th>Owner</th>
+            <th>Sendable</th>
+            <th>In-flight</th>
+            <th>CK buylist</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="ck-ship-tbody"></tbody>
+      </table>
+    </section>
   </main>
 
   <script>
@@ -587,6 +622,7 @@
     }
 
     let watchlistItems = [];
+    let ckShipPlan = null;
 
     // Remembered per browser; storage can be unavailable (private mode
     // etc.), in which case choices just aren't remembered.
@@ -1443,6 +1479,7 @@
       renderIntake();
       renderDecks();
       if (watchlistItems.length) renderSellPlan();
+      renderCkShipPlan();
     }
 
     // Sends a change. Apps Script v4+ answers with the fresh list, saving a
@@ -2601,6 +2638,75 @@
       }
     }
 
+    function renderCkShipPlan() {
+      if (!ckShipPlan) return;
+      const plan = ckShipPlan;
+
+      // Build in-flight map: variant_id → qty already in a CK order (Awaiting or Paid).
+      const inFlight = {};
+      if (saleOrders) {
+        for (const o of saleOrders) {
+          if (o.type === "CK" && o.status !== "Sold" && o.status !== "Cancelled") {
+            const key = `${o.scryfallId}:${o.finish}`;
+            inFlight[key] = (inFlight[key] || 0) + (o.qty || 1);
+          }
+        }
+      }
+
+      const totalInFlight = Object.values(inFlight).reduce((a, b) => a + b, 0);
+      const effQty = plan.total_qty - totalInFlight;
+      const effWeightKg = +(effQty * 2.0 / 1000).toFixed(3);
+      const effGross = plan.cards.reduce((s, c) => {
+        const fly = inFlight[c.variant_id] || 0;
+        return s + Math.max(0, c.qty - fly) * c.buylist_usd;
+      }, 0);
+
+      const fmt = (n) => `$${(+n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const fmtKg = (n) => `${(+n).toFixed(2)} kg`;
+
+      const summaryEl = document.getElementById("ck-ship-summary");
+      summaryEl.className = `ck-ship-summary${plan.ready ? " ready" : ""}`;
+      summaryEl.innerHTML = [
+        { label: "Sendable cards", value: `${effQty}${totalInFlight ? ` (${totalInFlight} in-flight)` : ""}` },
+        { label: "Weight", value: `${fmtKg(effWeightKg)} / ${fmtKg(plan.parcel_target_kg)} target` },
+        { label: "Gross (USD)", value: fmt(effGross) },
+        { label: "Shipping", value: fmt(plan.shipping_usd) },
+        { label: "Duty + haircut", value: fmt(plan.duty_usd + plan.haircut_usd) },
+        { label: "Net (SGD)", value: fmt(plan.net_sgd) },
+      ].map(({ label, value }) =>
+        `<div class="ck-stat"><span class="label">${label}</span><span class="value">${escapeHtml(String(value))}</span></div>`
+      ).join("");
+      summaryEl.hidden = false;
+
+      const tbody = document.getElementById("ck-ship-tbody");
+      tbody.innerHTML = plan.cards.map((c) => {
+        const fly = inFlight[c.variant_id] || 0;
+        const avail = Math.max(0, c.qty - fly);
+        return `<tr>
+          <td>${nameButton(c.name)}</td>
+          <td>${escapeHtml(c.printing)}</td>
+          <td>${escapeHtml(c.owner)}</td>
+          <td>${avail}</td>
+          <td class="inflight">${fly || ""}</td>
+          <td>${fmt(c.buylist_usd)}</td>
+          <td>${fmt(avail * c.buylist_usd)}</td>
+        </tr>`;
+      }).join("");
+      document.getElementById("ck-ship-table").hidden = false;
+
+      document.getElementById("ck-ship-sub").textContent =
+        `${plan.ready ? "Ready to ship · " : ""}${plan.total_qty} sendable cards · ${fmtKg(plan.total_weight_kg)} · updated ${new Date(plan.generated_at).toLocaleString()}`;
+    }
+
+    async function loadCkShipPlan() {
+      try {
+        const resp = await fetch("ck_ship_plan.json", { cache: "no-store" });
+        if (!resp.ok) return;
+        ckShipPlan = await resp.json();
+        renderCkShipPlan();
+      } catch (_) { /* file not yet generated — section stays empty */ }
+    }
+
     async function loadAlerts() {
       const section = document.getElementById("alerts-section");
       try {
@@ -2647,11 +2753,12 @@
     loadAlerts();
     loadTcgmpOrders();
     loadOrders();
+    loadCkShipPlan();
 
     // Every main section starts folded, showing just its heading: tap the
     // heading (or its link in the menu, or a link to it from Telegram) to
     // open it.
-    const FOLDED = ["orders-section", "intake-section", "decks-section", "sell-plan-section", "market-deals-section", "auctions-section", "watchlist-section", "movers-section"];
+    const FOLDED = ["orders-section", "intake-section", "decks-section", "sell-plan-section", "market-deals-section", "auctions-section", "ck-ship-section", "watchlist-section", "movers-section"];
     function setOpen(section, open) {
       section.classList.toggle("collapsed", !open);
       section.querySelector("h2").setAttribute("aria-expanded", String(open));
