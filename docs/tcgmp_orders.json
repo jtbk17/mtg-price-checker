@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-20T16:47:01.641548+08:00",
+  "exported_at": "2026-12-20T17:02:14.600432+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -863,6 +863,27 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Pikku Play",
       "buyer_username": "BABBLINBAFFOON",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000608162",
+      "created_at": "2026-12-20T16:19:00+08:00",
+      "created_display": "20/12/2026 16:19",
+      "item_name": "[SPM] Peter Parker // Amazing Spider-Man (V2 - Classic Comic Borderless)",
+      "items": [
+        {
+          "name": "[SPM] Peter Parker // Amazing Spider-Man (V2 - Classic Comic Borderless)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 66.0
+        }
+      ],
+      "qty": 1,
+      "grand_total": 66.0,
+      "amount_to_receive": 63.69,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "*****",
       "region": "SG"
     },
     {
