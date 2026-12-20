@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-20T14:02:17.731124+08:00",
+  "exported_at": "2026-12-20T14:17:06.162475+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -713,6 +713,48 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Jurong Games Haven",
       "buyer_username": "CHUNKILY",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000607920",
+      "created_at": "2026-12-20T14:02:00+08:00",
+      "created_display": "20/12/2026 14:02",
+      "item_name": "[HOB] Desolation of Smaug (V1)",
+      "items": [
+        {
+          "name": "[HOB] Desolation of Smaug (V1)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.31
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.31,
+      "amount_to_receive": 0.3,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "The Avid Collectors",
+      "buyer_username": "RUHPYX",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000607938",
+      "created_at": "2026-12-20T14:10:00+08:00",
+      "created_display": "20/12/2026 14:10",
+      "item_name": "[MH2] Strike It Rich",
+      "items": [
+        {
+          "name": "[MH2] Strike It Rich",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.99
+        }
+      ],
+      "qty": 1,
+      "grand_total": 1.99,
+      "amount_to_receive": 1.92,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "ASHEN",
       "region": "SG"
     }
   ]
