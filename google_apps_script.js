@@ -754,22 +754,17 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
       return known(paid, paid.order.status === SOLD ? "done" : "link");
     }
     const waiting = findOrderFor(card, unlinked(AWAITING));
+    // TCGMP order data has no scryfallId, so we can only safely match via a
+    // pre-existing Listing order whose scryfallId we already know.  Without one,
+    // flag unmatched so the user creates a Listing first.
+    if (!waiting) return out("unmatched", { why: "no listing in the sheets — create a Listing order first" });
     const found = [];
-    // Always search all books for physical copies: a waiting order identifies
-    // the card (by scryfallId+finish) but the physical copy may be in a
-    // different owner's box (e.g. order landed in Shared, card is in Joel's).
+    // Search all books: the physical copy may be in a different owner's box.
     books.forEach((book) => book.inv.rows.forEach((r) => {
-      const isIt = waiting ? r.scryfallId === waiting.order.scryfallId && r.finish === waiting.order.finish
-        : frontFace(r.name) === card.name && (!card.set || r.setCode === card.set) && sameFinish(r.finish, card.foil);
-      if (isIt && r.inBox > 0) found.push({ book, row: r });
+      if (r.scryfallId === waiting.order.scryfallId && r.finish === waiting.order.finish && r.inBox > 0)
+        found.push({ book, row: r });
     }));
     if (!found.length) return out("unmatched", { why: "no copy in the boxes" });
-    // If TCGMP gave no scryfallId (always) and there are multiple distinct
-    // versions of this card in inventory, we can't auto-pick — flag for manual.
-    if (!waiting) {
-      const ids = new Set(found.map((f) => f.row.scryfallId));
-      if (ids.size > 1) return out("unmatched", { why: "multiple versions in inventory — pick one manually" });
-    }
     // Pull from all found copies across any location or owner, in order, until
     // the order is filled.  Only flag unmatched if the total available is still
     // less than what was ordered.
@@ -781,32 +776,16 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
       need -= n;
     });
     if (need > 0) return out("unmatched", { why: `only ${card.qty - need} of ${card.qty} in the boxes` });
-    // Order lives in the book that owns the waiting offer (if any), else the
-    // book that contributes the first pick.
-    const orderBook = waiting ? waiting.book : picks[0].book;
-    const first = picks[0].row;
+    const orderBook = waiting.book;
     const where = pullsColumns(picks.map((p) => ({ row: p.row.row, location: p.row.location, qty: p.qty })));
     if (apply) {
-      // The sale has already happened on TCGMP, so the play-copy rule
-      // doesn't get to refuse it here.  Each pick uses its own book's inv.
       picks.forEach((p) => p.book.inv.add(p.row, "Pulled", p.qty));
       const fields = Object.assign({ "Status": PAID, "Paid": new Date(), "TCGMP order": id }, where);
-      if (waiting) {
-        findOrder(orderBook.owner, waiting.order.id).update(fields);
-      } else {
-        const values = Object.assign({
-          "Order": Utilities.getUuid().slice(0, 8), "Card": first.name, "Set": first.setName, "Finish": first.finish,
-          "Scryfall ID": first.scryfallId, "Qty": card.qty, "Price (USD)": card.price != null ? card.price : "", "Offered": new Date(), "Closed": "",
-          "Type": "Listing", "Source": "",
-        }, fields);
-        const sheet = ordersSheet(orderBook.owner);
-        const headers = sheet.getDataRange().getValues()[0].map(String);
-        sheet.appendRow(headers.map((h) => (values[h] === undefined ? "" : values[h])));
-      }
+      findOrder(orderBook.owner, waiting.order.id).update(fields);
     }
     // So a later line can't claim the same copy.
     picks.forEach((p) => (p.row.inBox -= p.qty));
-    return out(waiting ? "pay" : "add", { owner: orderBook.owner, location: where["Location"] });
+    return out("pay", { owner: orderBook.owner, location: where["Location"] });
   });
 }
 
