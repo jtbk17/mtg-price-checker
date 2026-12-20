@@ -126,7 +126,8 @@ const READ_ONLY = ["locations", "intakeStatus", "deckPreview", "deckSwapPreview"
 // The Telegram Worker uses all of these; the dashboard re-fetches the list
 // separately after intake and deck actions.
 const SKIP_FRESH_LIST = ["intake", "undoIntake", "refitBatch", "setBoxSlots",
-  "deckTake", "deckReturn", "deckAdd", "deckUndoAdd", "deckSwap"];
+  "deckTake", "deckReturn", "deckAdd", "deckUndoAdd", "deckSwap",
+  "tcgmpSync"];
 
 const AWAITING = "Awaiting payment";
 const PAID = "Paid";
