@@ -764,6 +764,12 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
       if (isIt && r.inBox > 0) found.push({ book, row: r });
     }));
     if (!found.length) return out("unmatched", { why: "no copy in the boxes" });
+    // If TCGMP gave no scryfallId (always) and there are multiple distinct
+    // versions of this card in inventory, we can't auto-pick — flag for manual.
+    if (!waiting) {
+      const ids = new Set(found.map((f) => f.row.scryfallId));
+      if (ids.size > 1) return out("unmatched", { why: "multiple versions in inventory — pick one manually" });
+    }
     // Pull from all found copies across any location or owner, in order, until
     // the order is filled.  Only flag unmatched if the total available is still
     // less than what was ordered.
