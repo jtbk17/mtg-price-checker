@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-20T21:02:09.947718+08:00",
+  "exported_at": "2026-12-20T21:16:57.267619+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -1007,6 +1007,63 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "China Town Games Haven",
       "buyer_username": "HAPPYDURIAN",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000608487",
+      "created_at": "2026-12-20T21:07:00+08:00",
+      "created_display": "20/12/2026 21:07",
+      "item_name": "[MKC] Thoughtbound Phantasm (+6 more)",
+      "items": [
+        {
+          "name": "[MKC] Thoughtbound Phantasm",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.29
+        },
+        {
+          "name": "[MKC] Case of the Shifting Visage",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.68
+        },
+        {
+          "name": "[MKC] Enhanced Surveillance",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.58
+        },
+        {
+          "name": "[MKC] Watcher of Hours (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.48
+        },
+        {
+          "name": "[MKC] Nightveil Sprite",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.34
+        },
+        {
+          "name": "[MKC] Curate",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.34
+        },
+        {
+          "name": "[MKC] Mission Briefing",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.68
+        }
+      ],
+      "qty": 7,
+      "grand_total": 3.39,
+      "amount_to_receive": 3.27,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Beauty World Games Haven",
+      "buyer_username": "LOBANG",
       "region": "SG"
     }
   ]
