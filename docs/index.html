@@ -1283,6 +1283,7 @@
       // Any card GOG buys, at GOG Cash (Apps Script v7+).
       if (item.cardkingdom_buylist_price != null && scriptVersion >= 7) {
         kinds.push({ type: "GOG", price: Math.round(item.cardkingdom_buylist_price * GOG_CASH_MULTIPLIER * 100) / 100, label: "Sold to GOG" });
+        kinds.push({ type: "CK", price: item.cardkingdom_buylist_price, label: "Sold to CK direct" });
       }
       return kinds;
     }
@@ -1290,8 +1291,8 @@
     // TCGMP keeps SELL_RULES.tcgmpFee of every sale, WTB or listing.
     const afterFee = (amount) => amount * (1 - SELL_RULES.tcgmpFee);
     const feeNote = (amount) => `You get ${formatPrice(afterFee(amount))} after TCGMP's ${SELL_RULES.tcgmpFee * 100}%`;
-    // GOG pays cash in full; only TCGMP sales (WTB, listings) pay its fee.
-    const saleFeeNote = (type, amount) => (type === "GOG" ? "GOG Cash, no fee" : feeNote(amount));
+    // GOG and CK pay cash in full; only TCGMP sales (WTB, listings) pay its fee.
+    const saleFeeNote = (type, amount) => (type === "GOG" ? "GOG Cash, no fee" : type === "CK" ? "CK direct, no fee" : feeNote(amount));
     const money = (n) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     async function sheetsApi(action, params = {}) {
@@ -1488,7 +1489,7 @@
       el.innerHTML = tiles
         .map(([key, label]) => {
           const b = salesSummary[key];
-          const net = afterFee(b.gross - (b.GOG || 0)) + (b.GOG || 0);
+          const net = afterFee(b.gross - (b.GOG || 0) - (b.CK || 0)) + (b.GOG || 0) + (b.CK || 0);
           return `<div><div class="label">${label}</div><div class="value">${money(net)}</div>`
             + `<div class="label">${b.copies} ${b.copies === 1 ? "copy" : "copies"} · ${money(b.gross)} before TCGMP's ${SELL_RULES.tcgmpFee * 100}%</div></div>`;
         })
@@ -1504,12 +1505,13 @@
       const days = {};
       saleOrders.filter((o) => o.status === "Sold" && o.closed).forEach((o) => {
         const date = new Date(o.closed).toLocaleDateString("en-CA", { timeZone: "Asia/Singapore" });
-        const day = days[`${o.owner}|${date}`] || (days[`${o.owner}|${date}`] = { owner: o.owner, date, orders: 0, copies: 0, gross: 0, GOG: 0, cards: [] });
+        const day = days[`${o.owner}|${date}`] || (days[`${o.owner}|${date}`] = { owner: o.owner, date, orders: 0, copies: 0, gross: 0, GOG: 0, CK: 0, cards: [] });
         const gross = (o.price || 0) * o.qty;
         day.orders += 1;
         day.copies += o.qty;
         day.gross += gross;
         if (o.type === "GOG") day.GOG += gross;
+        if (o.type === "CK") day.CK += gross;
         day.cards.push({ name: o.name, set: o.set, finish: o.finish, qty: o.qty, price: o.price, type: o.type || "WTB", location: o.location });
       });
       return Object.values(days).sort((a, b) => b.date.localeCompare(a.date));
@@ -1520,7 +1522,7 @@
       const all = dropOffList();
       if (!all.length) return;
       const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-      const fullNet = (d) => afterFee(d.gross - (d.GOG || 0)) + (d.GOG || 0);
+      const fullNet = (d) => afterFee(d.gross - (d.GOG || 0) - (d.CK || 0)) + (d.GOG || 0) + (d.CK || 0);
       const owners = [...new Set(all.map((d) => d.owner))].sort();
       const limit = dropOffsShowAll ? Infinity : 5;
       el.innerHTML = "<h3>Drop-offs</h3>" + owners.map((owner) => {
@@ -1529,7 +1531,7 @@
         const copies = days.reduce((n, d) => n + d.copies, 0);
         return `<div class="pick-owner"><h4>${escapeHtml(owner)} <span class="meta">· ${days.length} drop-off${days.length === 1 ? "" : "s"} · ${copies} ${copies === 1 ? "copy" : "copies"} · ${money(total)} after fees</span></h4>`
           + days.slice(0, limit).map((d) => {
-            const kinds = ["WTB", "Listing", "GOG"].filter((k) => d[k]).map((k) => `${k === "Listing" ? "TCGMP" : k} ${money(d[k])}`).join(" · ");
+            const kinds = ["WTB", "Listing", "GOG", "CK"].filter((k) => d[k]).map((k) => `${k === "Listing" ? "TCGMP" : k} ${money(d[k])}`).join(" · ");
             return `<details class="dropoff"><summary><strong>${escapeHtml(shortDay(d.date))}</strong> · ${d.copies} ${d.copies === 1 ? "copy" : "copies"}`
               + ` in ${d.orders} ${d.orders === 1 ? "order" : "orders"} · <strong>${money(fullNet(d))}</strong> <span class="meta">(${money(d.gross)} before fees${kinds ? ` · ${escapeHtml(kinds)}` : ""})</span></summary>`
               + `<ul>${d.cards.map((c) => `<li>${nameButton(c.name)}${c.qty > 1 ? ` ×${c.qty}` : ""} ${finishTag(c.finish)} · ${money((c.price || 0) * c.qty)}`
@@ -1708,13 +1710,19 @@
 
     function orderCard(order) {
       const item = watchlistItems.find((i) => i.card_id === order.scryfallId && SHEET_FINISHES[i.printing] === order.finish);
-      // A GOG sale has no buyer to wait on: its "paid" step is pulling the
-      // copies, and "dropped off" is GOG taking them.
+      // GOG and CK sales have no TCGMP buyer to wait on: "paid" is pulling the
+      // copies, and "dropped off" / "shipped" is the store taking them.
       const gog = order.type === "GOG";
+      const ck = order.type === "CK";
       const status = (gog ? {
         [AWAITING]: `To pull for GOG · recorded ${shortDate(order.offered)}`,
         Paid: `Pulled from ${pulledFrom(order)} · bring to GOG`,
         Sold: `Sold at GOG ${shortDate(order.closed)}`,
+        Cancelled: `Cancelled ${shortDate(order.closed)}`,
+      } : ck ? {
+        [AWAITING]: `To pull for CK · recorded ${shortDate(order.offered)}`,
+        Paid: `Pulled from ${pulledFrom(order)} · ship to CK`,
+        Sold: `Sold to CK ${shortDate(order.closed)}`,
         Cancelled: `Cancelled ${shortDate(order.closed)}`,
       } : {
         [AWAITING]: `Awaiting drop-off · sold ${shortDate(order.offered)}`,

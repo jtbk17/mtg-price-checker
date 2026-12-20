@@ -63,7 +63,7 @@ const ORDER_HEADERS = [
   "Order", "Status", "Card", "Set", "Finish", "Scryfall ID", "Qty", "Price (USD)",
   "Location", "Inventory row", "Offered", "Paid", "Closed", "Type", "Source", "TCGMP order",
 ];
-const ORDER_TYPES = ["WTB", "Listing", "GOG"];
+const ORDER_TYPES = ["WTB", "Listing", "GOG", "CK"];
 const SHEET_PROPERTIES = { Shared: "SHEET_SHARED", Joel: "SHEET_JOEL" };
 const RECENT_DAYS = 14;
 
@@ -737,7 +737,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
   const recent = Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000;
   // A sheet line marked before the TCGMP order existed is an earlier sale of
   // the same card, not this one.
-  const unlinked = (status, created) => (o) => !o.tcgmp && o.type !== "GOG" && o.status === status
+  const unlinked = (status, created) => (o) => !o.tcgmp && o.type !== "GOG" && o.type !== "CK" && o.status === status
     && (status !== SOLD || new Date(o.closed).getTime() >= recent)
     && (status === AWAITING || !created || new Date(status === SOLD ? o.closed : o.paid).getTime() >= new Date(created).getTime());
 
@@ -1395,7 +1395,7 @@ function dropOffsOf(owner, sold) {
   const days = {};
   sold.filter((o) => o.closed).forEach((o) => {
     const date = Utilities.formatDate(new Date(o.closed), tz, "yyyy-MM-dd");
-    const day = days[date] || (days[date] = { owner, date, orders: 0, copies: 0, gross: 0, WTB: 0, Listing: 0, GOG: 0, cards: [] });
+    const day = days[date] || (days[date] = { owner, date, orders: 0, copies: 0, gross: 0, WTB: 0, Listing: 0, GOG: 0, CK: 0, cards: [] });
     const type = ORDER_TYPES.indexOf(o.type) >= 0 ? o.type : "WTB";
     const gross = (o.price || 0) * o.qty;
     day.orders += 1;
@@ -1411,7 +1411,7 @@ function dropOffsOf(owner, sold) {
 }
 
 // Sales by when they were dropped off (gross, before TCGMP's commission,
-// which the dashboard takes off WTB and listing sales — GOG pays in full),
+// which the dashboard takes off WTB and listing sales — GOG and CK pay in full),
 // plus what paid orders will bring in.
 function salesSummary(orders) {
   const now = new Date();
@@ -1424,7 +1424,7 @@ function salesSummary(orders) {
     lastMonth: (t) => t >= lastMonthStart && t < monthStart,
     all: () => true,
   };
-  const blank = () => ({ orders: 0, copies: 0, gross: 0, WTB: 0, Listing: 0, GOG: 0 });
+  const blank = () => ({ orders: 0, copies: 0, gross: 0, WTB: 0, Listing: 0, GOG: 0, CK: 0 });
   const out = { pending: blank() };
   Object.keys(periods).forEach((name) => (out[name] = blank()));
   const add = (bucket, o) => {
