@@ -1,14 +1,4 @@
 {
-  "generated_at": "2026-12-19T14:06:53.991643+00:00",
-  "alerts": [
-    {
-      "name": "Excalibur, Sword of Eden",
-      "set_name": "Assassin's Creed",
-      "printing": "Foil",
-      "owner": "Joel",
-      "price_before": 19.99,
-      "price_now": 22.99,
-      "pct_change": 15.0
-    }
-  ]
+  "generated_at": "2026-12-20T14:34:17.081311+00:00",
+  "alerts": []
 }
