@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-20T15:10:34.018356+08:00",
+  "exported_at": "2026-12-20T15:17:06.208312+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -782,6 +782,45 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Pikku Play",
       "buyer_username": "BABBLINBAFFOON",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000608045",
+      "created_at": "2026-12-20T15:13:00+08:00",
+      "created_display": "20/12/2026 15:13",
+      "item_name": "[FRA] Danitha, Sword of Hope (+3 more)",
+      "items": [
+        {
+          "name": "[FRA] Danitha, Sword of Hope",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.43
+        },
+        {
+          "name": "[MSH] Colleen Wing, Street Samurai",
+          "quantity": 2,
+          "foil": "1",
+          "price": 0.32
+        },
+        {
+          "name": "[MSH] Quake, Agent of S.H.I.E.L.D.",
+          "quantity": 2,
+          "foil": "1",
+          "price": 0.33
+        },
+        {
+          "name": "[TDM] Sunpearl Kirin",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.34
+        }
+      ],
+      "qty": 6,
+      "grand_total": 2.07,
+      "amount_to_receive": 2.0,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "WILSON GOH YUAN FENG",
       "region": "SG"
     }
   ]
