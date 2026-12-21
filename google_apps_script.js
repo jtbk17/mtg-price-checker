@@ -757,10 +757,39 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     // Match to any Listing-type order that hasn't been sold or cancelled yet,
     // using its scryfallId to identify the right physical copy.
     const anyPendingListing = (o) => !o.tcgmp && o.type === "Listing" && o.status !== SOLD && o.status !== "Cancelled";
-    const waiting = findOrderFor(card, unlinked(AWAITING)) || findOrderFor(card, anyPendingListing);
-    // TCGMP order data has no scryfallId, so we can only safely match via a
-    // pre-existing Listing order whose scryfallId we already know.
-    if (!waiting) return out("unmatched", { why: "no listing in the sheets — create a Listing order first" });
+    let waiting = findOrderFor(card, unlinked(AWAITING)) || findOrderFor(card, anyPendingListing);
+    // No Listing order: card was auto-listed outside the dashboard. Search
+    // inventory by name+finish to auto-create the Listing order on the fly.
+    if (!waiting) {
+      const invMatches = [];
+      books.forEach((book) => book.inv.rows.forEach((r) => {
+        if (frontFace(r.name) === card.name && sameFinish(r.finish, card.foil) && r.inBox > 0)
+          invMatches.push({ book, row: r });
+      }));
+      if (invMatches.length === 0) return out("unmatched", { why: "no listing in the sheets — create a Listing order first" });
+      const pick = userPicks[id];
+      const matched = pick
+        ? invMatches.find((m) => `${m.book.owner}|${m.row.row}` === pick)
+        : invMatches.length === 1 ? invMatches[0] : null;
+      if (!matched) {
+        return out("unmatched", {
+          candidates: invMatches.map((m) => ({ key: `${m.book.owner}|${m.row.row}`, owner: m.book.owner, location: m.row.location, finish: m.row.finish }))
+        });
+      }
+      const { book: invBook, row: invRow } = matched;
+      const autoId = Utilities.getUuid().slice(0, 8);
+      if (apply) {
+        const vals = {
+          "Order": autoId, "Status": AWAITING, "Card": invRow.name, "Set": invRow.setName || "",
+          "Finish": invRow.finish, "Scryfall ID": invRow.scryfallId, "Qty": card.qty,
+          "Price (USD)": card.price || "", "Location": "", "Inventory row": "",
+          "Offered": new Date(), "Paid": "", "Closed": "", "Type": "Listing", "Source": "", "TCGMP order": "",
+        };
+        ordersSheet(invBook.owner).appendRow(ORDER_HEADERS.map((h) => vals[h]));
+      }
+      used[`${invBook.owner}:${autoId}`] = true;
+      waiting = { book: invBook, order: { id: autoId, scryfallId: invRow.scryfallId, finish: invRow.finish, status: AWAITING, tcgmp: null, type: "Listing" } };
+    }
     const found = [];
     // Search all books: the physical copy may be in a different owner's box.
     books.forEach((book) => book.inv.rows.forEach((r) => {
