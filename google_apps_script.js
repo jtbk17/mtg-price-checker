@@ -763,7 +763,8 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     if (!waiting) {
       const invMatches = [];
       books.forEach((book) => book.inv.rows.forEach((r) => {
-        if (frontFace(r.name) === card.name && sameFinish(r.finish, card.foil) && r.inBox > 0)
+        const available = r.inBox > 0 ? r.inBox : r.qty - r.sold - r.pulled;
+        if (frontFace(r.name) === card.name && sameFinish(r.finish, card.foil) && available > 0)
           invMatches.push({ book, row: r });
       }));
       if (invMatches.length === 0) return out("unmatched", { why: "no listing in the sheets — create a Listing order first" });
@@ -1551,6 +1552,7 @@ function readInventory(owner) {
     scryfallId: String(r[col["Scryfall ID"]]).trim(),
     finish: String(r[col["Foil"]]).trim().toLowerCase(),
     condition: String(r[col["Condition"]]),
+    qty: num(optional(r, "Qty")),
     sold: num(r[col["Sold"]]),
     pulled: num(r[col["Pulled"]]),
     inBox: num(r[col["In box"]]),
