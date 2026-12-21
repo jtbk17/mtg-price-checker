@@ -32,7 +32,10 @@ DB_FILE = "tcg_prices.db"
 
 def sheets():
     """(owner, sheet id) for every sheet set up here."""
-    pairs = [("Shared", sheet_sync.SHEET_ID), ("Joel", os.environ.get("JOEL_SHEET_ID"))]
+    # Only Joel's inventory tracks "In box" per row; the Shared inventory
+    # doesn't fill that column so it can't be validated here. The nightly
+    # refresh job handles the Shared inventory instead.
+    pairs = [("Joel", os.environ.get("JOEL_SHEET_ID"))]
     return [(owner, sheet_id) for owner, sheet_id in pairs if sheet_id]
 
 
