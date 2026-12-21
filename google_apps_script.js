@@ -330,8 +330,10 @@ const ACTIONS = {
   },
 
   // Swap a pull from one slot/owner to another on a Paid order.
-  // Decrements Pulled on the old row and marks it Sold (missing).
-  // Increments Pulled on the new row (may be a different owner).
+  // Marks the original inventory row Sold (missing — out of inventory, no revenue).
+  // For same-owner: updates the order's Location/Inventory row in place.
+  // For cross-owner: cancels the original order and creates a new Paid order
+  //   in the new owner's sheet, so revenue goes to whoever provides the card.
   reassignPull(req) {
     const { order, update } = findOrder(req.owner, req.id);
     if (order.status !== PAID) throw new Error("Can only reassign pulls on a Paid order");
@@ -340,24 +342,43 @@ const ACTIONS = {
     const pullIdx = order.pulls.findIndex((p) => p.row === req.fromRow && (p.pullOwner || req.owner) === fromOwner);
     if (pullIdx < 0) throw new Error(`Pull from row ${req.fromRow} not found on this order`);
     const oldPull = order.pulls[pullIdx];
-    // Undo old pull and mark as missing so it won't be relisted.
+    // Undo old pull and mark as missing (inventory Sold; not counted as revenue).
     const fromInv = readInventory(fromOwner);
     const fromRow = fromInv.rows.find((r) => r.row === req.fromRow);
     if (!fromRow) throw new Error(`Row ${req.fromRow} not found in ${fromOwner}'s inventory`);
     if (fromRow.pulled < oldPull.qty) throw new Error(`Pulled is only ${fromRow.pulled} at ${fromRow.location}`);
     fromInv.add(req.fromRow, "Pulled", -oldPull.qty);
     fromInv.add(req.fromRow, "Sold", oldPull.qty);
-    // Apply new pull.
+    // Apply new pull on the destination inventory.
     const toInv = toOwner === fromOwner ? fromInv : readInventory(toOwner);
     const toRow = toInv.rows.find((r) => r.row === req.toRow);
     if (!toRow) throw new Error(`Row ${req.toRow} not found in ${toOwner}'s inventory`);
     if (toRow.inBox < oldPull.qty) throw new Error(`Only ${toRow.inBox} in box at ${req.toLocation}`);
     toInv.add(req.toRow, "Pulled", oldPull.qty);
-    // Update order.
-    const newPull = Object.assign({ row: req.toRow, location: req.toLocation, qty: oldPull.qty }, toOwner !== req.owner ? { pullOwner: toOwner } : {});
-    const newPulls = order.pulls.map((p, i) => i === pullIdx ? newPull : p);
-    update(pullsColumns(newPulls, req.owner));
-    return { order: findOrder(req.owner, req.id).order };
+    if (toOwner === req.owner) {
+      // Same owner: update the order's pull in place.
+      const newPull = { row: req.toRow, location: req.toLocation, qty: oldPull.qty };
+      const newPulls = order.pulls.map((p, i) => i === pullIdx ? newPull : p);
+      update(pullsColumns(newPulls, req.owner));
+      return { order: findOrder(req.owner, req.id).order };
+    }
+    // Cross-owner: cancel original order (clear Location/Inventory row so undo
+    // won't attempt to restore inventory that's already been adjusted above).
+    update({ "Status": CANCELLED, "Location": "", "Inventory row": "", "Closed": new Date() });
+    // Create a new Paid order in the new owner's sheet — revenue goes to them.
+    const newId = Utilities.getUuid().slice(0, 8);
+    const newVals = {
+      "Order": newId, "Status": PAID,
+      "Card": order.name, "Set": order.set, "Finish": order.finish,
+      "Scryfall ID": order.scryfallId, "Qty": order.qty,
+      "Price (USD)": order.price !== null ? order.price : "",
+      "Location": req.toLocation, "Inventory row": req.toRow,
+      "Offered": order.offered ? new Date(order.offered) : new Date(),
+      "Paid": new Date(), "Closed": "",
+      "Type": order.type, "Source": order.source || "", "TCGMP order": order.tcgmp || "",
+    };
+    ordersSheet(toOwner).appendRow(ORDER_HEADERS.map((h) => newVals[h] !== undefined ? newVals[h] : ""));
+    return { order: findOrder(toOwner, newId).order };
   },
 
   // Brings TCGMP's paid, not yet dropped off orders (req.orders, from
