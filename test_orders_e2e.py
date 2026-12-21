@@ -929,7 +929,7 @@ with sync_playwright() as p:
     print("api calls:", len(calls))
     # ---- TCGMP sync ----
     gas.evaluate("""() => { const s = __books.J.Inventory; for (const [loc, name, foil, qty, id] of [
-        ['B09-01', 'Zed Card', 'normal', 1, 'zed'], ['B09-02', 'Two Ways', 'normal', 1, 'two'], ['B09-03', 'Two Ways', 'foil', 1, 'two']]) {
+        ['B09-01', 'Zed Card', 'normal', 2, 'zed'], ['B09-02', 'Two Ways', 'normal', 1, 'two'], ['B09-03', 'Two Ways', 'foil', 1, 'two']]) {
       s.rows.push([loc, name, 'X', 'Set', '1', foil, 'rare', 'near_mint', 'en', qty, '$1', id, '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; } }""")
     gas.evaluate("""() => doPost({ postData: { contents: JSON.stringify({ action: 'offer', passcode: 'pw', owner: 'Joel',
         name: 'Zed Card', scryfallId: 'zed', finish: 'normal', qty: 1, type: 'Listing', price: 1 }) } })""")
