@@ -1638,9 +1638,16 @@
         })
         .sort((a, b) => a.order.owner.localeCompare(b.order.owner) || a.pulls[0].location.localeCompare(b.pulls[0].location));
       if (!paid.length) return;
-      const line = ({ order, pulls }) => `<li><label><input type="checkbox">
+      const line = ({ order, pulls }) => {
+        const wlItem = watchlistItems.find((i) => i.card_id === order.scryfallId && SHEET_FINISHES[i.printing] === order.finish);
+        const imgUrl = wlItem && wlItem.image_url;
+        const nameHtml = imgUrl
+          ? `<span class="play-copy-ref">${nameButton(order.name)}<span class="play-copy-tooltip"><img src="${escapeHtml(imgUrl)}" alt="" loading="lazy"></span></span>`
+          : nameButton(order.name);
+        return `<li><label><input type="checkbox">
             <span>${pulls.map((p) => `<strong>${escapeHtml(p.location)}</strong>${pulls.length > 1 ? ` ×${p.qty}` : ""}${p.row ? ` <span class="meta">(row ${p.row})</span>` : ""}`).join(", ")}
-            · ${nameButton(order.name)}${order.qty > 1 ? ` ×${order.qty}` : ""} ${finishTag(order.finish)}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}${tcgmpNote(order.tcgmp)}</span></label></li>`;
+            · ${nameHtml}${order.qty > 1 ? ` ×${order.qty}` : ""} ${finishTag(order.finish)}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}${tcgmpNote(order.tcgmp)}</span></label></li>`;
+      };
       // Owner -> box -> orders, in the sorted order above. An order split
       // across boxes sits under its first one and lists every location.
       const groups = [];
