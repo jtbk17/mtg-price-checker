@@ -1303,8 +1303,9 @@
           if ((item.quantity || 1) > 1) noteLines.push(escapeHtml(`1 kept, ${(item.quantity || 1) - 1} to sell`));
         } else {
           const label = `🔒 ${item.owner}'s play copy is ${where(keep.play)}`;
-          if (keep.play.image_url) {
-            noteLines.push(`<span class="play-copy-ref">${escapeHtml(label)}<span class="play-copy-tooltip"><img src="${escapeHtml(keep.play.image_url)}" alt="" loading="lazy"></span></span>`);
+          const playImgUrl = keep.play.image_url || (keep.play.card_id ? `https://api.scryfall.com/cards/${keep.play.card_id}?format=image&version=normal` : null);
+          if (playImgUrl) {
+            noteLines.push(`<span class="play-copy-ref">${escapeHtml(label)}<span class="play-copy-tooltip"><img src="${escapeHtml(playImgUrl)}" alt="" loading="lazy"></span></span>`);
           } else {
             noteLines.push(escapeHtml(label));
           }
@@ -1658,7 +1659,7 @@
       if (!paid.length) return;
       const line = ({ order, pulls }) => {
         const wlItem = watchlistItems.find((i) => i.card_id === order.scryfallId && SHEET_FINISHES[i.printing] === order.finish);
-        const imgUrl = wlItem && wlItem.image_url;
+        const imgUrl = (wlItem && wlItem.image_url) || (order.scryfallId ? `https://api.scryfall.com/cards/${order.scryfallId}?format=image&version=normal` : null);
         const nameHtml = imgUrl
           ? `<span class="play-copy-ref">${nameButton(order.name)}<span class="play-copy-tooltip"><img src="${escapeHtml(imgUrl)}" alt="" loading="lazy"></span></span>`
           : nameButton(order.name);
