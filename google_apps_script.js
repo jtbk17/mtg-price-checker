@@ -809,8 +809,9 @@ function tcgmpCard(item) {
   const m = String(item.name || "").trim().match(/^\[([^\]]+)\]\s*(.*?)(?:\s*\([^)]+\))*$/);
   const foil = item.foil === undefined || item.foil === null || item.foil === "" ? null : String(item.foil) !== "0";
   const price = item.price != null && item.price !== "" ? Number(item.price) || null : null;
+  const collector = item.collector ? String(item.collector).toLowerCase() : "";
   return { label: String(item.name || "").trim(), set: m ? m[1].toLowerCase() : "", name: frontFace(m ? m[2] : item.name),
-    foil, qty: Number(item.quantity) || 1, price };
+    foil, qty: Number(item.quantity) || 1, price, collector };
 }
 
 function frontFace(name) {
@@ -876,7 +877,9 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     if (!waiting) {
       const invMatches = [];
       books.forEach((book) => book.inv.rows.forEach((r) => {
-        if (frontFace(r.name) === card.name && sameFinish(r.finish, card.foil) && r.inBox > 0)
+        if (frontFace(r.name) === card.name && sameFinish(r.finish, card.foil) && r.inBox > 0
+            && (!card.set || !r.setCode || r.setCode === card.set)
+            && (!card.collector || !r.collector || r.collector === card.collector))
           invMatches.push({ book, row: r });
       }));
       if (invMatches.length === 0) return out("unmatched", { why: "no listing in the sheets — create a Listing order first" });

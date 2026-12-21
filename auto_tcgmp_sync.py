@@ -62,12 +62,22 @@ def fetch_pending() -> list[dict]:
         except Exception:
             created_iso = None
 
+        def _item_dict(i):
+            d = {"name": i["name"].strip(), "quantity": i["quantity"], "foil": i.get("crd_foil"),
+                 "price": round(float(i.get("price") or 0), 2) or None}
+            product_id = i.get("product_id")
+            if product_id:
+                collector = tcgmarketplace._fetch_printing_number(product_id)
+                if collector:
+                    d["collector"] = collector
+            return d
+
         pending.append({
             "order_id": o["order_id"],
             "created_at": created_iso,
             "created_display": o.get("created_date", ""),
             "item_name": item_name,
-            "items": [{"name": i["name"].strip(), "quantity": i["quantity"], "foil": i.get("crd_foil"), "price": round(float(i.get("price") or 0), 2) or None} for i in items],
+            "items": [_item_dict(i) for i in items],
             "qty": sum(i["quantity"] for i in items),
             "grand_total": float(o.get("grand_total", 0)),
             "amount_to_receive": float(o.get("amount_to_receive") or 0),
