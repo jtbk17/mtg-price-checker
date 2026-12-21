@@ -1375,6 +1375,7 @@ function freshList() {
       paid.forEach((o) => {
         const r = inv.rows.find((row) => row.scryfallId === o.scryfallId);
         if (r) { o.setCode = r.setCode; o.collector = r.collector; }
+        o.locations = locationsOf(inv, o.scryfallId, o.finish);
       });
     }
     orders.push(...mine);
