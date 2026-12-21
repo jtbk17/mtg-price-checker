@@ -1433,34 +1433,35 @@
         el.innerHTML = `<p class="meta">${tcgmpPending.length} orders are pending on TCGMP. Update the Apps Script to merge them into the Paid list.</p>`;
         return;
       }
-      const WORDS = { add: "add as Paid", pay: "mark offer Paid", link: "already Paid, add order number", done: "already dropped off in your sheet", linked: "already in your sheet", unmatched: "can't match" };
+      const WORDS = { add: "add as Paid", pay: "mark offer Paid", link: "already Paid, add order number" };
+      const needsAttention = (p) => (p.action === "unmatched" && p.candidates) || WORDS[p.action];
       const planRow = (p) => {
         if (p.action === "unmatched" && p.candidates) {
-          const sel = `<select data-order="${escapeHtml(p.orderId)}" style="margin-left:6px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:2px 6px;border-radius:6px;font-size:0.9em">
+          const lk = p.lineKey || p.orderId;
+          const sel = `<select data-linekey="${escapeHtml(lk)}" style="margin-left:6px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:2px 6px;border-radius:6px;font-size:0.9em">
             <option value="">— pick a copy —</option>
-            ${p.candidates.map((c) => `<option value="${escapeHtml(c.key)}"${tcgmpPicks[p.orderId] === c.key ? " selected" : ""}>${escapeHtml(c.owner)} · ${escapeHtml(c.location)} · ${escapeHtml(c.finish)}</option>`).join("")}
+            ${p.candidates.map((c) => `<option value="${escapeHtml(c.key)}"${tcgmpPicks[lk] === c.key ? " selected" : ""}>${escapeHtml(c.owner)} · ${escapeHtml(c.location)} · ${escapeHtml(c.finish)}</option>`).join("")}
           </select>`;
           return `<li><strong>${escapeHtml(p.orderId)}</strong> · ${escapeHtml(p.card)} — pick which copy:${sel}</li>`;
         }
-        return `<li><strong>${escapeHtml(p.orderId)}</strong> · ${escapeHtml(p.card)} — ${WORDS[p.action]}${p.owner ? ` (${escapeHtml(p.owner)}${p.location ? `, ${escapeHtml(p.location)}` : ""})` : ""}${p.why ? `: ${escapeHtml(p.why)}` : ""}</li>`;
+        return `<li><strong>${escapeHtml(p.orderId)}</strong> · ${escapeHtml(p.card)} — ${WORDS[p.action]}${p.owner ? ` (${escapeHtml(p.owner)}${p.location ? `, ${escapeHtml(p.location)}` : ""})` : ""}</li>`;
       };
+      const visibleRows = tcgmpPlan ? tcgmpPlan.filter(needsAttention) : null;
+      const doneCount = tcgmpPlan ? tcgmpPlan.filter((p) => p.action === "done" || p.action === "linked").length : 0;
+      const cantMatch = tcgmpPlan ? tcgmpPlan.filter((p) => p.action === "unmatched" && !p.candidates) : [];
       el.innerHTML = `
         <h3>On TCGMP, not in the list yet (${missing.length})</h3>
         <p class="meta">TCGMP last checked: ${escapeHtml(tcgmpExported)}</p>
-        <ul class="pick-list">${tcgmpPlan
-          ? tcgmpPlan.map(planRow).join("")
-          : missing.map((o) => `<li><strong>${escapeHtml(o.order_id)}</strong> · ${escapeHtml(o.item_name)} · ${money(o.amount_to_receive)}</li>`).join("")}</ul>
+        <ul class="pick-list">
+          ${visibleRows
+            ? visibleRows.map(planRow).join("")
+            : missing.map((o) => `<li><strong>${escapeHtml(o.order_id)}</strong> · ${escapeHtml(o.item_name)} · ${money(o.amount_to_receive)}</li>`).join("")}
+          ${doneCount ? `<li class="meta">${doneCount} line${doneCount > 1 ? "s" : ""} already in sheets</li>` : ""}
+          ${cantMatch.length ? `<li class="meta">${cantMatch.length} can't match: ${cantMatch.map((p) => escapeHtml(p.card)).join(", ")}</li>` : ""}
+        </ul>
         <div class="card-actions"></div>
         <div class="order-error"></div>
       `;
-      el.querySelectorAll("select[data-order]").forEach((sel) => {
-        sel.addEventListener("change", () => {
-          const oid = sel.dataset.order;
-          if (sel.value) tcgmpPicks[oid] = sel.value;
-          else delete tcgmpPicks[oid];
-          renderTcgmpSync();
-        });
-      });
       const actions = el.querySelector(".card-actions");
       const error = el.querySelector(".order-error");
       const run = async (apply) => {
@@ -1475,16 +1476,28 @@
           failed(err);
         }
       };
-      const hasAction = tcgmpPlan && tcgmpPlan.some((p) => ["add", "pay", "link"].indexOf(p.action) >= 0);
-      const hasPickedAmbiguous = tcgmpPlan && tcgmpPlan.some((p) => p.action === "unmatched" && p.candidates && tcgmpPicks[p.orderId]);
-      if (tcgmpPlan !== null) {
-        if (hasAction || hasPickedAmbiguous) {
-          actionButton(actions, "Write these to the sheets", () => run(true), true);
+      const renderButtons = () => {
+        actions.innerHTML = "";
+        const hasAction = tcgmpPlan && tcgmpPlan.some((p) => ["add", "pay", "link"].indexOf(p.action) >= 0);
+        const hasPickedAmbiguous = tcgmpPlan && tcgmpPlan.some((p) => p.action === "unmatched" && p.candidates && tcgmpPicks[p.lineKey || p.orderId]);
+        if (tcgmpPlan !== null) {
+          if (hasAction || hasPickedAmbiguous) {
+            actionButton(actions, "Write these to the sheets", () => run(true), true);
+          }
+          actionButton(actions, "Cancel", () => { tcgmpPlan = null; tcgmpPicks = {}; renderTcgmpSync(); });
+        } else {
+          actionButton(actions, "Preview matching", () => run(false), true);
         }
-        actionButton(actions, "Cancel", () => { tcgmpPlan = null; tcgmpPicks = {}; renderTcgmpSync(); });
-      } else {
-        actionButton(actions, "Preview matching", () => run(false), true);
-      }
+      };
+      el.querySelectorAll("select[data-linekey]").forEach((sel) => {
+        sel.addEventListener("change", () => {
+          const lk = sel.dataset.linekey;
+          if (sel.value) tcgmpPicks[lk] = sel.value;
+          else delete tcgmpPicks[lk];
+          renderButtons();
+        });
+      });
+      renderButtons();
     }
 
     async function loadOrders() {

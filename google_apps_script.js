@@ -716,7 +716,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
   // Each sheet order can answer for one TCGMP line only.
   const used = {};
   const lines = [];
-  tcgmpOrders.forEach((t) => (t.items || []).forEach((item) => lines.push({ id: String(t.order_id), created: t.created, card: tcgmpCard(item) })));
+  tcgmpOrders.forEach((t) => (t.items || []).forEach((item, idx) => lines.push({ id: String(t.order_id), lineKey: `${t.order_id}:${idx}`, created: t.created, card: tcgmpCard(item) })));
   const sameCard = (book, o, card) => {
     const row = book.byId[o.scryfallId];
     return frontFace(o.name) === card.name && o.qty === card.qty && sameFinish(o.finish, card.foil)
@@ -743,8 +743,8 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     && (status === AWAITING || !created || new Date(status === SOLD ? o.closed : o.paid).getTime() >= new Date(created).getTime());
 
   return lines.map((line) => {
-    const { id, card } = line;
-    const out = (action, extra) => Object.assign({ orderId: id, card: card.label, qty: card.qty, action }, extra);
+    const { id, lineKey, card } = line;
+    const out = (action, extra) => Object.assign({ orderId: id, lineKey, card: card.label, qty: card.qty, action }, extra);
     const known = (hit, action) => out(action, { owner: hit.book.owner, id: hit.order.id, location: hit.order.location });
     if (line.hit) return known(line.hit, line.hit.order.status === SOLD ? "done" : "linked");
     // Already in a sheet (marked paid or dropped off by hand): only note the
@@ -768,7 +768,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
           invMatches.push({ book, row: r });
       }));
       if (invMatches.length === 0) return out("unmatched", { why: "no listing in the sheets — create a Listing order first" });
-      const pick = userPicks[id];
+      const pick = userPicks[lineKey];
       const matched = pick
         ? invMatches.find((m) => `${m.book.owner}|${m.row.row}` === pick)
         : invMatches.length === 1 ? invMatches[0] : null;
