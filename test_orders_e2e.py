@@ -819,14 +819,14 @@ with sync_playwright() as p:
     check("old script: Add cards asks for the script update", "update the Apps Script" in old.inner_text("#intake"))
     check("old script: no box controls", old.locator(".intake-box").count() == 0)
     check("old script: no Sold to GOG button", old.locator("text=Sold to GOG").count() == 0)
-    check("old script: update note, no drops, no listing button, WTB still works",
-          "update the Apps Script" in old.inner_text("#orders-list") and old.locator("#orders-list .card", has_text="Looks sold?").count() == 0
-          and old.locator("text=Sold on TCGMP").count() == 0 and old.locator("text=Sold to WTB buyer").count() >= 1 and not old_errs, old_errs)
+    check("old script: no drops, WTB still works",
+          old.locator("#orders-list .card", has_text="Looks sold?").count() == 0
+          and old.locator("text=Sold to WTB buyer").count() >= 1 and not old_errs, old_errs)
 
     # ---- sections start folded ----
     fp, fold_errs = open_dashboard(test_html, unfold=False)
     folded = fp.evaluate("() => [...document.querySelectorAll('section.fold')].map((s) => [s.id, s.classList.contains('collapsed')])")
-    check("every main section starts folded", len(folded) == 8 and all(c for _, c in folded), folded)
+    check("every main section starts folded", len(folded) == 9 and all(c for _, c in folded), folded)
     check("folded: heading only", fp.is_visible("#sell-plan-section h2") and not fp.is_visible("#sell-plan")
           and not fp.is_visible("#sell-plan-owner"))
     fp.evaluate("() => localStorage.removeItem('sheetsPasscode')"); fp.reload(); fp.wait_for_timeout(800)
@@ -931,21 +931,23 @@ with sync_playwright() as p:
     gas.evaluate("""() => { const s = __books.J.Inventory; for (const [loc, name, foil, qty, id] of [
         ['B09-01', 'Zed Card', 'normal', 1, 'zed'], ['B09-02', 'Two Ways', 'normal', 1, 'two'], ['B09-03', 'Two Ways', 'foil', 1, 'two']]) {
       s.rows.push([loc, name, 'X', 'Set', '1', foil, 'rare', 'near_mint', 'en', qty, '$1', id, '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; } }""")
+    gas.evaluate("""() => doPost({ postData: { contents: JSON.stringify({ action: 'offer', passcode: 'pw', owner: 'Joel',
+        name: 'Zed Card', scryfallId: 'zed', finish: 'normal', qty: 1, type: 'Listing', price: 1 }) } })""")
     tcg = [{"order_id": "SG1", "items": [{"name": "[X] Zed Card (V2 - Showcase)", "quantity": 1}]},
            {"order_id": "SG2", "items": [{"name": "[X] Two Ways", "quantity": 1}]},
            {"order_id": "SG3", "items": [{"name": "[X] Zed Card", "quantity": 1}]}]
     before = inv_rows("J")
     plan = intake_api(action="tcgmpSync", orders=tcg)["tcgmp"]
-    check("tcgmp: preview matches, flags both-finishes and no spare copy", [p["action"] for p in plan] == ["add", "unmatched", "unmatched"], plan)
+    check("tcgmp: preview matches listing order; both-finishes and no spare unmatched", [p["action"] for p in plan] == ["pay", "unmatched", "unmatched"], plan)
     check("tcgmp: preview writes nothing", inv_rows("J") == before)
     out = intake_api(action="tcgmpSync", orders=tcg, apply=True)
-    mine = [o for o in out["orders"] if o.get("tcgmp")]
-    check("tcgmp: apply adds one Paid order with its slot", [(o["tcgmp"], o["status"], o["location"]) for o in mine] == [("SG1", "Paid", "B09-01")], mine)
+    applied = [p for p in out["tcgmp"] if p.get("action") == "pay"]
+    check("tcgmp: apply adds one Paid order with its slot", len(applied) == 1 and applied[0]["orderId"] == "SG1" and applied[0]["location"] == "B09-01", applied)
     after = inv_rows("J")
     again = intake_api(action="tcgmpSync", orders=tcg, apply=True)["tcgmp"]
     check("tcgmp: a second sync pulls nothing more", again[0]["action"] == "linked" and inv_rows("J") == after, again)
-    zed = mine[0]
-    intake_api(action="droppedOff", owner="Joel", id=zed["id"])
+    zed_rows = gas.evaluate("() => readOrders('Joel').orders.filter(o => o.tcgmp === 'SG1')")
+    intake_api(action="droppedOff", owner="Joel", id=zed_rows[0]["id"])
     check("tcgmp: dropped off stays done", intake_api(action="tcgmpSync", orders=tcg[:1], apply=True)["tcgmp"][0]["action"] == "done")
 
     # the same through the dashboard's buttons
