@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-22T01:02:16.036235+08:00",
+  "exported_at": "2026-12-22T01:07:45.031484+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -11,7 +11,8 @@
           "name": "[NEO] Network Disruptor",
           "quantity": 1,
           "foil": "0",
-          "price": 0.29
+          "price": 0.29,
+          "collector": "71"
         }
       ],
       "qty": 1,
@@ -32,7 +33,8 @@
           "name": "[C19] Sanctum of Eternity",
           "quantity": 1,
           "foil": "0",
-          "price": 12.99
+          "price": 12.99,
+          "collector": "59"
         }
       ],
       "qty": 1,
@@ -53,7 +55,8 @@
           "name": "[DDE] Dark Ritual",
           "quantity": 1,
           "foil": "0",
-          "price": 4.93
+          "price": 4.93,
+          "collector": "18"
         }
       ],
       "qty": 1,
@@ -74,13 +77,15 @@
           "name": "[CMR] Natural Reclamation",
           "quantity": 1,
           "foil": "0",
-          "price": 0.18
+          "price": 0.18,
+          "collector": "245"
         },
         {
           "name": "[CMM] Hanna, Ship's Navigator (V1 - Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.49
+          "price": 0.49,
+          "collector": "340"
         }
       ],
       "qty": 2,
@@ -101,7 +106,8 @@
           "name": "[FDN] Youthful Valkyrie (V2 - Borderless)",
           "quantity": 1,
           "foil": "1",
-          "price": 0.79
+          "price": 0.79,
+          "collector": "303"
         }
       ],
       "qty": 1,
@@ -122,7 +128,8 @@
           "name": "[SOS] Sundown Pass (V2)",
           "quantity": 1,
           "foil": "1",
-          "price": 2.79
+          "price": 2.79,
+          "collector": "264"
         }
       ],
       "qty": 1,
@@ -143,7 +150,8 @@
           "name": "[SNC] Queza, Augur of Agonies (V2 - Showcase)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.29
+          "price": 0.29,
+          "collector": "326"
         }
       ],
       "qty": 1,
@@ -164,37 +172,43 @@
           "name": "[OTP] Journey to Nowhere",
           "quantity": 1,
           "foil": "0",
-          "price": 0.14
+          "price": 0.14,
+          "collector": "3"
         },
         {
           "name": "[M19] Hieromancer's Cage",
           "quantity": 1,
           "foil": "0",
-          "price": 0.35
+          "price": 0.35,
+          "collector": "14"
         },
         {
           "name": "[NEO] Touch the Spirit Realm",
           "quantity": 1,
           "foil": "0",
-          "price": 1.79
+          "price": 1.79,
+          "collector": "40"
         },
         {
           "name": "[UNF] Get Your Head in the Game (V1 - Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.35
+          "price": 0.35,
+          "collector": "10"
         },
         {
           "name": "[ONE] Ossification (V1 - Regular)",
           "quantity": 1,
           "foil": "1",
-          "price": 0.48
+          "price": 0.48,
+          "collector": "26"
         },
         {
           "name": "[DMU] Citizen's Arrest",
           "quantity": 1,
           "foil": "0",
-          "price": 0.29
+          "price": 0.29,
+          "collector": "11"
         }
       ],
       "qty": 6,
@@ -215,7 +229,8 @@
           "name": "[MSH] Shang-Chi, Master of Kung Fu (V2)",
           "quantity": 1,
           "foil": "1",
-          "price": 30.0
+          "price": 30.0,
+          "collector": "370"
         }
       ],
       "qty": 1,
@@ -236,19 +251,22 @@
           "name": "[DOM] Unwind",
           "quantity": 1,
           "foil": "0",
-          "price": 2.29
+          "price": 2.29,
+          "collector": "72"
         },
         {
           "name": "[MB2] Preordain",
           "quantity": 1,
           "foil": "0",
-          "price": 1.29
+          "price": 1.29,
+          "collector": "35"
         },
         {
           "name": "[VOW] Kessig Flamebreather",
           "quantity": 1,
           "foil": "0",
-          "price": 5.49
+          "price": 5.49,
+          "collector": "164"
         }
       ],
       "qty": 3,
@@ -269,19 +287,22 @@
           "name": "[LCI] Aclazotz, Deepest Betrayal // Temple of the Dead (V1 - Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 10.9
+          "price": 10.9,
+          "collector": "88"
         },
         {
           "name": "[DMR] Ornithopter (V1 - Regular)",
           "quantity": 3,
           "foil": "0",
-          "price": 0.33
+          "price": 0.33,
+          "collector": "233"
         },
         {
           "name": "[MKM] Demand Answers (V1 - Showcase)",
           "quantity": 1,
           "foil": "0",
-          "price": 1.34
+          "price": 1.34,
+          "collector": "306"
         }
       ],
       "qty": 5,
@@ -302,7 +323,8 @@
           "name": "[J22] Planar Atlas",
           "quantity": 1,
           "foil": "0",
-          "price": 1.29
+          "price": 1.29,
+          "collector": "51"
         }
       ],
       "qty": 1,
@@ -323,7 +345,8 @@
           "name": "[ACR] Brotherhood Regalia (V1)(Etched foil)",
           "quantity": 1,
           "foil": "1",
-          "price": 29.9
+          "price": 29.9,
+          "collector": "255"
         }
       ],
       "qty": 1,
@@ -344,7 +367,8 @@
           "name": "[CLB] Multiclass Baldric (V1 - Extended Art)",
           "quantity": 1,
           "foil": "0",
-          "price": 1.29
+          "price": 1.29,
+          "collector": "644"
         }
       ],
       "qty": 1,
@@ -365,7 +389,8 @@
           "name": "[SOS] Impractical Joke",
           "quantity": 1,
           "foil": "1",
-          "price": 0.29
+          "price": 0.29,
+          "collector": "119"
         }
       ],
       "qty": 1,
@@ -386,13 +411,15 @@
           "name": "[SOC] Lattice Library (V2 - Extended Art)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.49
+          "price": 0.49,
+          "collector": "88"
         },
         {
           "name": "[SLC] Narset's Reversal (V1)",
           "quantity": 1,
           "foil": "1",
-          "price": 7.49
+          "price": 7.49,
+          "collector": "14"
         }
       ],
       "qty": 2,
@@ -413,13 +440,15 @@
           "name": "[MH3] Monstrous Vortex (V2-Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.28
+          "price": 0.28,
+          "collector": "162"
         },
         {
           "name": "[SOS] Daydream",
           "quantity": 1,
           "foil": "1",
-          "price": 1.44
+          "price": 1.44,
+          "collector": "9"
         }
       ],
       "qty": 2,
@@ -440,7 +469,8 @@
           "name": "[SNC] Glittering Stockpile",
           "quantity": 1,
           "foil": "1",
-          "price": 1.49
+          "price": 1.49,
+          "collector": "107"
         }
       ],
       "qty": 1,
@@ -461,7 +491,8 @@
           "name": "[SOA] Stock Up (V3 - Showcase)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.99
+          "price": 0.99,
+          "collector": "24"
         }
       ],
       "qty": 1,
@@ -482,13 +513,15 @@
           "name": "[MH3] Static Prison",
           "quantity": 1,
           "foil": "0",
-          "price": 0.39
+          "price": 0.39,
+          "collector": "44"
         },
         {
           "name": "[MH3] Static Prison",
           "quantity": 1,
           "foil": "0",
-          "price": 0.39
+          "price": 0.39,
+          "collector": "44"
         }
       ],
       "qty": 2,
@@ -509,7 +542,8 @@
           "name": "[DOM] Unwind",
           "quantity": 1,
           "foil": "0",
-          "price": 1.99
+          "price": 1.99,
+          "collector": "72"
         }
       ],
       "qty": 1,
@@ -530,13 +564,15 @@
           "name": "[TLE] Dramatic Reversal",
           "quantity": 1,
           "foil": "0",
-          "price": 1.29
+          "price": 1.29,
+          "collector": "158"
         },
         {
           "name": "[BRR] Springleaf Drum (V3 - Schematic Art)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.97
+          "price": 0.97,
+          "collector": "118"
         }
       ],
       "qty": 2,
@@ -557,7 +593,8 @@
           "name": "[MKM] Insidious Roots (V1 - Regular)",
           "quantity": 1,
           "foil": "1",
-          "price": 1.94
+          "price": 1.94,
+          "collector": "208"
         }
       ],
       "qty": 1,
@@ -578,7 +615,8 @@
           "name": "[STX] Plumb the Forbidden",
           "quantity": 1,
           "foil": "0",
-          "price": 1.48
+          "price": 1.48,
+          "collector": "81"
         }
       ],
       "qty": 1,
@@ -599,7 +637,8 @@
           "name": "[MKM] Underground Mortuary (V2 - Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 20.9
+          "price": 20.9,
+          "collector": "271"
         }
       ],
       "qty": 1,
@@ -620,7 +659,8 @@
           "name": "[MKM] Underground Mortuary (V2 - Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 19.6
+          "price": 19.6,
+          "collector": "271"
         }
       ],
       "qty": 1,
@@ -641,7 +681,8 @@
           "name": "[MSC] Bushmaster, Coiled Henchman",
           "quantity": 1,
           "foil": "1",
-          "price": 1.0
+          "price": 1.0,
+          "collector": "716"
         }
       ],
       "qty": 1,
@@ -662,7 +703,8 @@
           "name": "[MH3] Pinnacle Monk // Mystic Peak",
           "quantity": 1,
           "foil": "0",
-          "price": 2.69
+          "price": 2.69,
+          "collector": "246"
         }
       ],
       "qty": 1,
@@ -683,7 +725,8 @@
           "name": "[PLST] Berserkers' Onslaught",
           "quantity": 1,
           "foil": "0",
-          "price": 0.49
+          "price": 0.49,
+          "collector": "dtk-130"
         }
       ],
       "qty": 1,
@@ -704,7 +747,8 @@
           "name": "[MH2] Patriarch's Bidding (V1)",
           "quantity": 1,
           "foil": "0",
-          "price": 2.99
+          "price": 2.99,
+          "collector": "275"
         }
       ],
       "qty": 1,
@@ -725,7 +769,8 @@
           "name": "[HOB] Desolation of Smaug (V1)",
           "quantity": 1,
           "foil": "1",
-          "price": 0.31
+          "price": 0.31,
+          "collector": "93"
         }
       ],
       "qty": 1,
@@ -746,7 +791,8 @@
           "name": "[MH2] Strike It Rich",
           "quantity": 1,
           "foil": "0",
-          "price": 1.99
+          "price": 1.99,
+          "collector": "143"
         }
       ],
       "qty": 1,
@@ -767,13 +813,15 @@
           "name": "[MH3] Muster the Departed",
           "quantity": 1,
           "foil": "0",
-          "price": 0.29
+          "price": 0.29,
+          "collector": "36"
         },
         {
           "name": "[WOE] Up the Beanstalk",
           "quantity": 1,
           "foil": "0",
-          "price": 2.99
+          "price": 2.99,
+          "collector": "195"
         }
       ],
       "qty": 2,
@@ -794,25 +842,29 @@
           "name": "[FRA] Danitha, Sword of Hope",
           "quantity": 1,
           "foil": "1",
-          "price": 0.43
+          "price": 0.43,
+          "collector": "196"
         },
         {
           "name": "[MSH] Colleen Wing, Street Samurai",
           "quantity": 2,
           "foil": "1",
-          "price": 0.32
+          "price": 0.32,
+          "collector": "13"
         },
         {
           "name": "[MSH] Quake, Agent of S.H.I.E.L.D.",
           "quantity": 2,
           "foil": "1",
-          "price": 0.33
+          "price": 0.33,
+          "collector": "32"
         },
         {
           "name": "[TDM] Sunpearl Kirin",
           "quantity": 1,
           "foil": "0",
-          "price": 0.34
+          "price": 0.34,
+          "collector": "29"
         }
       ],
       "qty": 6,
@@ -833,7 +885,8 @@
           "name": "[PLC] Mana Tithe",
           "quantity": 1,
           "foil": "0",
-          "price": 0.98
+          "price": 0.98,
+          "collector": "25"
         }
       ],
       "qty": 1,
@@ -854,7 +907,8 @@
           "name": "[H2R] Hard Evidence",
           "quantity": 1,
           "foil": "0",
-          "price": 0.34
+          "price": 0.34,
+          "collector": "5"
         }
       ],
       "qty": 1,
@@ -875,7 +929,8 @@
           "name": "[SPM] The Soul Stone (V1 - Regular)",
           "quantity": 1,
           "foil": "1",
-          "price": 140.0
+          "price": 140.0,
+          "collector": "66"
         }
       ],
       "qty": 1,
@@ -896,7 +951,8 @@
           "name": "[SPM] Peter Parker // Amazing Spider-Man (V2 - Classic Comic Borderless)",
           "quantity": 1,
           "foil": "1",
-          "price": 66.0
+          "price": 66.0,
+          "collector": "232"
         }
       ],
       "qty": 1,
@@ -917,7 +973,8 @@
           "name": "[SPM] The Soul Stone (V1 - Regular)",
           "quantity": 1,
           "foil": "1",
-          "price": 150.0
+          "price": 150.0,
+          "collector": "66"
         }
       ],
       "qty": 1,
@@ -938,7 +995,8 @@
           "name": "[MSH] Agent Phil Coulson (V2)",
           "quantity": 1,
           "foil": "1",
-          "price": 0.46
+          "price": 0.46,
+          "collector": "402"
         }
       ],
       "qty": 1,
@@ -959,7 +1017,8 @@
           "name": "[XLN] Shore Keeper",
           "quantity": 1,
           "foil": "0",
-          "price": 0.35
+          "price": 0.35,
+          "collector": "77"
         }
       ],
       "qty": 1,
@@ -980,25 +1039,29 @@
           "name": "[PLST] Eidolon of the Great Revel",
           "quantity": 1,
           "foil": "0",
-          "price": 2.78
+          "price": 2.78,
+          "collector": "1050"
         },
         {
           "name": "[BRC] Chaos Warp",
           "quantity": 1,
           "foil": "0",
-          "price": 0.99
+          "price": 0.99,
+          "collector": "114"
         },
         {
           "name": "[BLB] Coruscation Mage",
           "quantity": 1,
           "foil": "0",
-          "price": 1.48
+          "price": 1.48,
+          "collector": "131"
         },
         {
           "name": "[SLC] Zo-Zu the Punisher (V1)",
           "quantity": 1,
           "foil": "0",
-          "price": 4.84
+          "price": 4.84,
+          "collector": "26"
         }
       ],
       "qty": 4,
@@ -1019,43 +1082,50 @@
           "name": "[MKC] Thoughtbound Phantasm",
           "quantity": 1,
           "foil": "0",
-          "price": 0.29
+          "price": 0.29,
+          "collector": "122"
         },
         {
           "name": "[MKC] Case of the Shifting Visage",
           "quantity": 1,
           "foil": "0",
-          "price": 0.68
+          "price": 0.68,
+          "collector": "19"
         },
         {
           "name": "[MKC] Enhanced Surveillance",
           "quantity": 1,
           "foil": "0",
-          "price": 0.58
+          "price": 0.58,
+          "collector": "102"
         },
         {
           "name": "[MKC] Watcher of Hours (V1 - Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.48
+          "price": 0.48,
+          "collector": "25"
         },
         {
           "name": "[MKC] Nightveil Sprite",
           "quantity": 1,
           "foil": "0",
-          "price": 0.34
+          "price": 0.34,
+          "collector": "113"
         },
         {
           "name": "[MKC] Curate",
           "quantity": 1,
           "foil": "0",
-          "price": 0.34
+          "price": 0.34,
+          "collector": "99"
         },
         {
           "name": "[MKC] Mission Briefing",
           "quantity": 1,
           "foil": "0",
-          "price": 0.68
+          "price": 0.68,
+          "collector": "110"
         }
       ],
       "qty": 7,
@@ -1076,7 +1146,8 @@
           "name": "[SOA] Veil of Summer (V1 - Showcase)",
           "quantity": 1,
           "foil": "0",
-          "price": 6.49
+          "price": 6.49,
+          "collector": "60"
         }
       ],
       "qty": 1,
@@ -1097,7 +1168,8 @@
           "name": "[MH3] Hydroelectric Specimen // Hydroelectric Laboratory",
           "quantity": 1,
           "foil": "0",
-          "price": 2.79
+          "price": 2.79,
+          "collector": "240"
         }
       ],
       "qty": 1,
@@ -1118,7 +1190,8 @@
           "name": "[MH3] Witch Enchanter // Witch-Blessed Meadow",
           "quantity": 1,
           "foil": "0",
-          "price": 6.99
+          "price": 6.99,
+          "collector": "239"
         }
       ],
       "qty": 1,
@@ -1139,13 +1212,15 @@
           "name": "[MKC] Counterpoint (V2 - Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.58
+          "price": 0.58,
+          "collector": "41"
         },
         {
           "name": "[DOM] Unwind",
           "quantity": 1,
           "foil": "0",
-          "price": 1.99
+          "price": 1.99,
+          "collector": "72"
         }
       ],
       "qty": 2,
@@ -1166,7 +1241,8 @@
           "name": "[ELD] Drown in the Loch",
           "quantity": 1,
           "foil": "0",
-          "price": 2.44
+          "price": 2.44,
+          "collector": "188"
         }
       ],
       "qty": 1,
@@ -1187,19 +1263,22 @@
           "name": "[SNC] Inspiring Overseer",
           "quantity": 1,
           "foil": "0",
-          "price": 0.49
+          "price": 0.49,
+          "collector": "18"
         },
         {
           "name": "[CLB] Your Temple Is Under Attack",
           "quantity": 1,
           "foil": "0",
-          "price": 1.49
+          "price": 1.49,
+          "collector": "52"
         },
         {
           "name": "[CMR] Mask of Memory",
           "quantity": 1,
           "foil": "0",
-          "price": 0.79
+          "price": 0.79,
+          "collector": "324"
         }
       ],
       "qty": 3,
@@ -1220,55 +1299,64 @@
           "name": "[TLE] Dark Deal",
           "quantity": 1,
           "foil": "0",
-          "price": 4.74
+          "price": 4.74,
+          "collector": "161"
         },
         {
           "name": "[TLE] Katara, Waterbending Master (V1 - Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 11.99
+          "price": 11.99,
+          "collector": "93"
         },
         {
           "name": "[TLE] The Art of Tea",
           "quantity": 1,
           "foil": "0",
-          "price": 0.34
+          "price": 0.34,
+          "collector": "129"
         },
         {
           "name": "[TLE] Suspicious Bookcase",
           "quantity": 1,
           "foil": "0",
-          "price": 0.29
+          "price": 0.29,
+          "collector": "170"
         },
         {
           "name": "[TLE] Explore",
           "quantity": 1,
           "foil": "0",
-          "price": 0.68
+          "price": 0.68,
+          "collector": "259"
         },
         {
           "name": "[TLE] Inspiring Call",
           "quantity": 1,
           "foil": "0",
-          "price": 0.99
+          "price": 0.99,
+          "collector": "168"
         },
         {
           "name": "[TLE] That's Rough Buddy",
           "quantity": 1,
           "foil": "0",
-          "price": 0.33
+          "price": 0.33,
+          "collector": "87"
         },
         {
           "name": "[TLE] Desperate Plea (V1 - Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.98
+          "price": 0.98,
+          "collector": "103"
         },
         {
           "name": "[TLE] That's Rough Buddy",
           "quantity": 1,
           "foil": "0",
-          "price": 0.33
+          "price": 0.33,
+          "collector": "87"
         }
       ],
       "qty": 9,
@@ -1289,7 +1377,8 @@
           "name": "[MH2] Drossforge Bridge",
           "quantity": 1,
           "foil": "0",
-          "price": 0.59
+          "price": 0.59,
+          "collector": "246"
         }
       ],
       "qty": 1,
@@ -1310,7 +1399,8 @@
           "name": "[SPM] Spider-Punk (V1 - Regular)",
           "quantity": 1,
           "foil": "1",
-          "price": 2.49
+          "price": 2.49,
+          "collector": "92"
         }
       ],
       "qty": 1,
@@ -1331,13 +1421,15 @@
           "name": "[MKC] Inspiring Statuary",
           "quantity": 1,
           "foil": "0",
-          "price": 0.79
+          "price": 0.79,
+          "collector": "230"
         },
         {
           "name": "[SLC] Retrofitter Foundry (V1)",
           "quantity": 1,
           "foil": "0",
-          "price": 1.94
+          "price": 1.94,
+          "collector": "18"
         }
       ],
       "qty": 2,
@@ -1358,7 +1450,8 @@
           "name": "[MH3] Shifting Woodland (V2-Borderless)",
           "quantity": 1,
           "foil": "0",
-          "price": 10.99
+          "price": 10.99,
+          "collector": "357"
         }
       ],
       "qty": 1,
@@ -1379,7 +1472,8 @@
           "name": "[SPM] Spider-Punk (V3 - Scene Borderless)",
           "quantity": 1,
           "foil": "1",
-          "price": 4.99
+          "price": 4.99,
+          "collector": "207"
         }
       ],
       "qty": 1,
@@ -1400,7 +1494,8 @@
           "name": "[BRR] Soul-Guide Lantern (V1 - Retro)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.49
+          "price": 0.49,
+          "collector": "54"
         }
       ],
       "qty": 1,
@@ -1421,7 +1516,8 @@
           "name": "[FRA] Karn, Argent Defender (V2)",
           "quantity": 2,
           "foil": "0",
-          "price": 0.99
+          "price": 0.99,
+          "collector": "320"
         }
       ],
       "qty": 2,
@@ -1442,7 +1538,8 @@
           "name": "[MH3] Pinnacle Monk // Mystic Peak",
           "quantity": 1,
           "foil": "0",
-          "price": 2.69
+          "price": 2.69,
+          "collector": "246"
         }
       ],
       "qty": 1,
@@ -1463,7 +1560,8 @@
           "name": "[FIN] Starting Town",
           "quantity": 1,
           "foil": "0",
-          "price": 19.7
+          "price": 19.7,
+          "collector": "289"
         }
       ],
       "qty": 1,
@@ -1484,7 +1582,8 @@
           "name": "[M3C] Desert Warfare (V2-Extended Art)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.47
+          "price": 0.47,
+          "collector": "64"
         }
       ],
       "qty": 1,
@@ -1505,13 +1604,15 @@
           "name": "[MH3] Nyxborn Hydra",
           "quantity": 1,
           "foil": "0",
-          "price": 0.29
+          "price": 0.29,
+          "collector": "164"
         },
         {
           "name": "[MKM] Doppelgang (V2 - Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 1.49
+          "price": 1.49,
+          "collector": "198"
         }
       ],
       "qty": 2,
@@ -1532,7 +1633,8 @@
           "name": "[DMU] Contaminated Aquifer",
           "quantity": 1,
           "foil": "1",
-          "price": 0.99
+          "price": 0.99,
+          "collector": "245"
         }
       ],
       "qty": 1,
@@ -1553,7 +1655,8 @@
           "name": "[MH3] Glimpse the Impossible",
           "quantity": 1,
           "foil": "0",
-          "price": 0.12
+          "price": 0.12,
+          "collector": "124"
         }
       ],
       "qty": 1,
@@ -1574,31 +1677,36 @@
           "name": "[FRA] Pyre Rhymer // Molten Tide (V2)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.41
+          "price": 0.41,
+          "collector": "429"
         },
         {
           "name": "[SOS] Blazing Firesinger // Seething Song",
           "quantity": 1,
           "foil": "0",
-          "price": 0.18
+          "price": 0.18,
+          "collector": "109"
         },
         {
           "name": "[TLA] Redirect Lightning (V1 - Regular)",
           "quantity": 1,
           "foil": "1",
-          "price": 19.99
+          "price": 19.99,
+          "collector": "151"
         },
         {
           "name": "[TLE] Avatar Roku, Firebender (V2 - Extended Art)",
           "quantity": 1,
           "foil": "1",
-          "price": 16.99
+          "price": 16.99,
+          "collector": "191"
         },
         {
           "name": "[SPG] Flesh Duplicate",
           "quantity": 1,
           "foil": "0",
-          "price": 13.99
+          "price": 13.99,
+          "collector": "161"
         }
       ],
       "qty": 5,
@@ -1619,7 +1727,8 @@
           "name": "[MH3] Hydroelectric Specimen // Hydroelectric Laboratory",
           "quantity": 1,
           "foil": "0",
-          "price": 2.79
+          "price": 2.79,
+          "collector": "240"
         }
       ],
       "qty": 1,
@@ -1640,7 +1749,8 @@
           "name": "[FRA] Jace's Machinations (V2)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.76
+          "price": 0.76,
+          "collector": "337"
         }
       ],
       "qty": 1,
@@ -1661,7 +1771,8 @@
           "name": "[MH2] Goldmire Bridge",
           "quantity": 1,
           "foil": "0",
-          "price": 0.49
+          "price": 0.49,
+          "collector": "247"
         }
       ],
       "qty": 1,
