@@ -763,8 +763,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     if (!waiting) {
       const invMatches = [];
       books.forEach((book) => book.inv.rows.forEach((r) => {
-        const available = r.inBox > 0 ? r.inBox : r.qty - r.sold - r.pulled;
-        if (frontFace(r.name) === card.name && sameFinish(r.finish, card.foil) && available > 0)
+        if (frontFace(r.name) === card.name && sameFinish(r.finish, card.foil) && r.inBox > 0)
           invMatches.push({ book, row: r });
       }));
       if (invMatches.length === 0) return out("unmatched", { why: "no listing in the sheets — create a Listing order first" });
@@ -1541,22 +1540,30 @@ function readInventory(owner) {
   }
   const num = (v) => Number(v) || 0;
   const optional = (r, name) => String(headers.indexOf(name) < 0 ? "" : r[headers.indexOf(name)]).trim().toLowerCase();
-  const rows = values.slice(1).map((r, i) => ({
-    row: i + 2,
-    setCode: optional(r, "Set code"),
-    collector: optional(r, "Collector #"),
-    price: num(optional(r, "Price (USD)").replace(/[$,]/g, "")),
-    location: String(r[col["Location"]]),
-    name: String(r[col["Name"]]),
-    setName: String(r[col["Set name"]]),
-    scryfallId: String(r[col["Scryfall ID"]]).trim(),
-    finish: String(r[col["Foil"]]).trim().toLowerCase(),
-    condition: String(r[col["Condition"]]),
-    qty: num(optional(r, "Qty")),
-    sold: num(r[col["Sold"]]),
-    pulled: num(r[col["Pulled"]]),
-    inBox: num(r[col["In box"]]),
-  }));
+  const rows = values.slice(1).map((r, i) => {
+    const qty = num(optional(r, "Qty"));
+    const sold = num(r[col["Sold"]]);
+    const pulled = num(r[col["Pulled"]]);
+    const rawInBox = num(r[col["In box"]]);
+    return {
+      row: i + 2,
+      setCode: optional(r, "Set code"),
+      collector: optional(r, "Collector #"),
+      price: num(optional(r, "Price (USD)").replace(/[$,]/g, "")),
+      location: String(r[col["Location"]]),
+      name: String(r[col["Name"]]),
+      setName: String(r[col["Set name"]]),
+      scryfallId: String(r[col["Scryfall ID"]]).trim(),
+      finish: String(r[col["Foil"]]).trim().toLowerCase(),
+      condition: String(r[col["Condition"]]),
+      qty,
+      sold,
+      pulled,
+      // Fall back to qty-sold-pulled when the "In box" formula column is empty
+      // (the Shared sheet has this column unfilled for most rows).
+      inBox: rawInBox || Math.max(0, qty - sold - pulled),
+    };
+  });
   return {
     rows,
     add(row, field, delta) {
