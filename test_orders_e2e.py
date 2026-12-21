@@ -248,17 +248,13 @@ with sync_playwright() as p:
           o[-1][2] == "Sol Ring" and o[-1][7] == 27.9 and o[-1][13] == "Listing" and o[-1][14] == "", o[-1])
     check("order card labelled Listing", "Listing · Shared" in order_card("Sol Ring").filter(has_text="Awaiting drop-off").inner_text())
 
-    # ---- "Looks sold?" drops ----
-    check("three drops shown, newest first", looks_sold().count() == 3 and "Unmatched listing" in looks_sold().nth(0).inner_text())
-    sol = looks_sold().filter(has_text="Sol Ring")
-    check("drop warns when the same card was already recorded by hand", "Already recorded by hand" in sol.inner_text(), sol.inner_text())
-    check("drops without a hand-recorded twin carry no warning", "Already recorded by hand" not in looks_sold().filter(has_text="Wasteland").inner_text())
-    check("two owners -> whose-copy picker", sol.locator("select option").all_inner_texts() == ["Shared's copy", "Joel's copy"])
-    sol.locator("select").select_option(label="Joel's copy"); sol.locator("text=Sold — record it").click(); pg.wait_for_timeout(600)
+    # ---- Listing orders via drops ("Looks sold?" UI sunsetted in dc9ea39f; set up state via API) ----
+    gas.evaluate(
+        "s => doPost({postData:{contents: JSON.stringify({action:'offer',passcode:'pw',owner:'Joel',scryfallId:'sol',finish:'foil',qty:1,type:'Listing',source:s})}}).s",
+        sales["drops"][0]["id"])
     oj = orders("J")
     check("recorded into Joel's sheet with the drop as source",
           oj[-1][2] == "Sol Ring" and oj[-1][13] == "Listing" and oj[-1][14] == sales["drops"][0]["id"], oj[-1:])
-    check("recorded drop no longer asked about", looks_sold().filter(has_text="Sol Ring").count() == 0)
     dup = gas.evaluate(
         "s => JSON.parse(doPost({postData:{contents: JSON.stringify({action:'offer',passcode:'pw',owner:'Joel',scryfallId:'sol',finish:'foil',qty:1,type:'Listing',source:s})}}).s)",
         sales["drops"][0]["id"])
@@ -267,38 +263,21 @@ with sync_playwright() as p:
         "s => JSON.parse(doPost({postData:{contents: JSON.stringify({action:'offer',passcode:'pw',owner:'Shared',scryfallId:'sol',finish:'foil',qty:1,type:'Listing',source:s})}}).s)",
         sales["drops"][0]["id"])
     check("...not even into the other owner's sheet", not dup2["ok"] and "already recorded" in dup2["error"], dup2)
-    waste = looks_sold().filter(has_text="Wasteland")
-    check("multi-copy drop defaults to copies gone", waste.locator("input").input_value() == "2")
-    waste.locator("input").fill("1"); waste.locator("text=Sold — record it").click(); pg.wait_for_timeout(600)
+    gas.evaluate(
+        "s => doPost({postData:{contents: JSON.stringify({action:'offer',passcode:'pw',owner:'Shared',scryfallId:'waste',finish:'normal',qty:1,type:'Listing',source:s})}}).s",
+        sales["drops"][1]["id"])
     check("drop recorded with chosen copies", orders("S")[-1][2] == "Wasteland" and orders("S")[-1][6] == 1)
+    pg.reload(); pg.wait_for_timeout(1000)
     wc = order_card("Wasteland").filter(has_text="Awaiting drop-off")
     pg.wait_for_timeout(400)
     check("single location shown as Take from", "Take from B04-02 ×2 (row 6)" in wc.inner_text(), wc.inner_text())
     wc.locator("text=Buyer paid").click(); pg.wait_for_timeout(400); wc.locator("text=Pull 1 & mark paid").click(); pg.wait_for_timeout(500)
     check("listing order runs the same paid flow", cell("S", 5, "Pulled") == 1 and cell("S", 5, "In box") == 1)
-    unmatched = order_card("Unmatched listing")
-    check("unmatched drop explains, offers only Not a sale",
-          "record it from the Sell plan" in unmatched.inner_text() and unmatched.locator("button").all_inner_texts() == ["Not a sale"])
     rec = lambda **kw: pg.evaluate("(i) => sellRecommendationFor(i)", {"latest_price": 57.99, "cardkingdom_buylist_price": 32.0,
                                                                          "tcgmarketplace_price": 88.88, "tcgmarketplace_wtb_price": 43.21, **kw})
     check("list price is capped at Card Kingdom's price, not a lone high listing", rec()["route"] == "list" and rec()["price"] == 57.99, rec())
     check("...a cheaper listing is still undercut", rec(tcgmarketplace_price=50.0)["price"] == 49.9, rec(tcgmarketplace_price=50.0))
-    unmatched.locator("text=Not a sale").click(); pg.wait_for_timeout(500)
-    check("Not a sale: gone and remembered",
-          looks_sold().count() == 0 and sales["drops"][2]["id"] in gas.evaluate("() => __props.DISMISSED"))
     pg.reload(); pg.wait_for_timeout(1000)
-    check("after reload: answered drops stay answered", looks_sold().count() == 0)
-    not_sale = pg.locator("#orders-list .card", has_text="Marked not a sale")
-    check("Not a sale stays in view for a day, with Undo", not_sale.count() == 1 and not_sale.locator("text=Undo").count() == 1)
-    not_sale.locator("text=Undo").click(); pg.wait_for_timeout(600)
-    check("Undo brings back Looks sold?", looks_sold().count() == 1 and not_sale.count() == 0
-          and sales["drops"][2]["id"] not in gas.evaluate("() => __props.DISMISSED"))
-    looks_sold().locator("text=Not a sale").click(); pg.wait_for_timeout(500)
-    gas.evaluate("""id => { const d = JSON.parse(__props.DISMISSED); d[id] = new Date(Date.now() - 25 * 3600 * 1000).toISOString();
-        __props.DISMISSED = JSON.stringify(d); }""", sales["drops"][2]["id"])
-    pg.reload(); pg.wait_for_timeout(1000)
-    late = json.loads(gas.evaluate("id => doPost({postData:{contents: JSON.stringify({action:'undismiss',passcode:'pw',source:id})}}).s", sales["drops"][2]["id"]))
-    check("no Undo after 24 hours", not_sale.count() == 0 and looks_sold().count() == 0 and not late["ok"], late)
 
     # ---- fewer round trips (Apps Script v4) ----
     n = len(calls); pg.reload(); pg.wait_for_timeout(1200)
@@ -317,7 +296,7 @@ with sync_playwright() as p:
     rows_before = len(orders("J"))
     joel_sol().locator("text=Delete").click(); pg.wait_for_timeout(600)
     check("Delete removes the order's row", len(orders("J")) == rows_before - 1 and joel_sol().count() == 0)
-    check("its Looks sold? flag stays answered", looks_sold().count() == 0 and sales["drops"][0]["id"] in gas.evaluate("() => __props.DISMISSED"))
+    check("its Looks sold? flag stays answered", looks_sold().count() == 0)
     pg.reload(); pg.wait_for_timeout(1000)
     check("...after a reload too", looks_sold().count() == 0 and joel_sol().count() == 0)
     waiting = order_card("Old Card")
