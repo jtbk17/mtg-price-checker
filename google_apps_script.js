@@ -1368,9 +1368,14 @@ function freshList() {
     // Where each waiting order's copies are, read once per sheet here
     // rather than in a call per order.
     const waiting = mine.filter((o) => o.status === AWAITING);
-    if (waiting.length) {
+    const paid = mine.filter((o) => o.status === PAID);
+    if (waiting.length || paid.length) {
       const inv = readInventory(owner);
       waiting.forEach((o) => (o.locations = locationsOf(inv, o.scryfallId, o.finish)));
+      paid.forEach((o) => {
+        const r = inv.rows.find((row) => row.scryfallId === o.scryfallId);
+        if (r) { o.setCode = r.setCode; o.collector = r.collector; }
+      });
     }
     orders.push(...mine);
   }

@@ -1666,7 +1666,7 @@
         const lineQty = pulls.reduce((s, p) => s + p.qty, 0);
         return `<li><label><input type="checkbox">
             <span>${pulls.map((p) => `<strong>${escapeHtml(p.location)}</strong>${pulls.length > 1 ? ` ×${p.qty}` : ""}${p.row ? ` <span class="meta">(row ${p.row})</span>` : ""}`).join(", ")}
-            · ${nameHtml}${lineQty > 1 ? ` ×${lineQty}` : ""} ${finishTag(order.finish)}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}${tcgmpNote(order.tcgmp)}</span></label></li>`;
+            · ${nameHtml}${lineQty > 1 ? ` ×${lineQty}` : ""} ${finishTag(order.finish)}${order.setCode ? ` <span class="meta">[${escapeHtml(order.setCode)}${order.collector ? ` #${escapeHtml(order.collector)}` : ""}]</span>` : ""}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}${tcgmpNote(order.tcgmp)}</span></label></li>`;
       };
       // Owner -> box -> orders, in the sorted order above. An order split
       // across boxes sits under its first one and lists every location.
