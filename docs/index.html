@@ -1647,11 +1647,14 @@
       const boxOf = (location) => (String(location).match(/^B\d+/) || ["Other"])[0];
       const paid = saleOrders
         .filter((o) => o.status === "Paid")
-        .map((o) => {
-          const pulls = byLocation(o.pulls && o.pulls.length ? o.pulls : [{ location: o.location, row: o.inventoryRow, qty: o.qty }]);
-          return { order: o, pulls, box: boxOf(pulls[0].location) };
+        .flatMap((o) => {
+          const allPulls = byLocation(o.pulls && o.pulls.length ? o.pulls : [{ location: o.location, row: o.inventoryRow, qty: o.qty }]);
+          // Split pulls by box so each box gets its own row.
+          const byBox = {};
+          allPulls.forEach((p) => { const b = boxOf(p.location); (byBox[b] = byBox[b] || []).push(p); });
+          return Object.keys(byBox).sort().map((box) => ({ order: o, pulls: byBox[box], box }));
         })
-        .sort((a, b) => a.order.owner.localeCompare(b.order.owner) || a.pulls[0].location.localeCompare(b.pulls[0].location));
+        .sort((a, b) => a.order.owner.localeCompare(b.order.owner) || a.box.localeCompare(b.box) || a.pulls[0].location.localeCompare(b.pulls[0].location));
       if (!paid.length) return;
       const line = ({ order, pulls }) => {
         const wlItem = watchlistItems.find((i) => i.card_id === order.scryfallId && SHEET_FINISHES[i.printing] === order.finish);
@@ -1673,9 +1676,10 @@
         if (!box || box.name !== p.box) owner.boxes.push((box = { name: p.box, items: [] }));
         box.items.push(p);
       });
-      const copies = (items) => items.reduce((n, p) => n + p.order.qty, 0);
+      const copies = (items) => items.reduce((n, p) => n + p.pulls.reduce((s, pl) => s + pl.qty, 0), 0);
+      const orderCount = new Set(paid.map((p) => `${p.order.owner}:${p.order.id}`)).size;
       el.innerHTML = `
-        <h3>Paid — pull and drop off (${paid.length})</h3>
+        <h3>Paid — pull and drop off (${orderCount})</h3>
         ${groups.map((owner) => `
           <div class="pick-owner">
             <h4>${escapeHtml(owner.name)}'s boxes</h4>
@@ -1691,7 +1695,13 @@
       const actions = el.querySelector(".card-actions");
       const error = el.querySelector(".order-error");
       const boxes = [...el.querySelectorAll(".pick-list input")];
-      const picked = () => paid.filter((_, i) => boxes[i].checked).map((p) => p.order);
+      const picked = () => {
+        const seen = new Set();
+        return paid
+          .filter((_, i) => boxes[i].checked)
+          .filter(({ order }) => { const k = `${order.owner}:${order.id}`; if (seen.has(k)) return false; seen.add(k); return true; })
+          .map((p) => p.order);
+      };
       const all = actionButton(actions, "Select all", () => {
         const on = boxes.some((b) => !b.checked);
         boxes.forEach((b) => (b.checked = on));
