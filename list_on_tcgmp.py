@@ -39,8 +39,10 @@ KEEP_ONE_OWNERS = {"Joel"}
 # At or above it, the card sits as "pending" in the sell plan for manual approval.
 JOEL_AUTO_LIST_THRESHOLD = 1.00
 
-# Mirror of SELL_RULES / GOG_CASH_MULTIPLIER in static/app.js
+# Mirror of SELL_RULES / GOG_CASH_MULTIPLIER / FX_SGD_PER_USD in docs/index.html
 _GOG_MULT = 1.15
+# CK/GoG prices are in USD; TCGMP prices are in SGD. Keep in step with docs/index.html.
+FX_SGD_PER_USD = 1.35
 _RULES = {
     "undercutSmall": 0.01,
     "undercutBig":   0.10,
@@ -71,35 +73,41 @@ def lookup_finish(item):
 
 
 def _sell_route(item):
-    """Return (route, price) mirroring sellRecommendationFor() in app.js.
+    """Return (route, price) mirroring sellRecommendationFor() in docs/index.html.
 
     Routes: "list", "review", "wtb", "gog"
+    All prices returned are in SGD (the currency TCGMP uses).
+    CK/GoG source prices are in USD and are converted via FX_SGD_PER_USD.
     """
-    cheapest = item.get("tcgmarketplace_price")
-    wtb      = item.get("tcgmarketplace_wtb_price")
-    ck_bl    = item.get("cardkingdom_buylist_price")
-    ck       = item.get("latest_price")
-    gog      = ck_bl * _GOG_MULT if ck_bl is not None else None
+    cheapest = item.get("tcgmarketplace_price")       # SGD
+    wtb      = item.get("tcgmarketplace_wtb_price")   # SGD
+    ck_bl    = item.get("cardkingdom_buylist_price")   # USD → convert
+    ck       = item.get("latest_price")                # USD → convert
+    gog      = ck_bl * _GOG_MULT if ck_bl is not None else None  # USD
 
     if cheapest is None:
         return "review", None
 
-    if ck and (cheapest > ck * _RULES["sanityFactor"] or cheapest < ck / _RULES["sanityFactor"]):
+    # Convert USD reference prices to SGD for all comparisons with TCGMP prices.
+    ck_sgd  = ck  * FX_SGD_PER_USD if ck  is not None else None
+    gog_sgd = gog * FX_SGD_PER_USD if gog is not None else None
+
+    if ck_sgd and (cheapest > ck_sgd * _RULES["sanityFactor"] or cheapest < ck_sgd / _RULES["sanityFactor"]):
         return "review", None
 
     undercut = _RULES["undercutBig"] if cheapest >= _RULES["switchPrice"] else _RULES["undercutSmall"]
     floor = max(
-        (gog * (1 + _RULES["floorOverGog"])) / (1 - _RULES["tcgmpFee"]) if gog is not None else 0.0,
+        (gog_sgd * (1 + _RULES["floorOverGog"])) / (1 - _RULES["tcgmpFee"]) if gog_sgd is not None else 0.0,
         wtb if wtb is not None else 0.0,
     )
-    ceiling = min(cheapest - undercut, ck) if ck else cheapest - undercut
+    ceiling = min(cheapest - undercut, ck_sgd) if ck_sgd else cheapest - undercut
     price   = round(max(ceiling, floor, 0.01), 2)
-    realistic_sale = min(price, ck) if ck else price
+    realistic_sale = min(price, ck_sgd) if ck_sgd else price
 
     if wtb is not None and wtb >= realistic_sale * _RULES["wtbShareOfSale"]:
         return "wtb", wtb
-    if gog is not None and gog * (1 + _RULES["gogWithin"]) > cheapest * (1 - _RULES["tcgmpFee"]):
-        return "gog", gog
+    if gog_sgd is not None and gog_sgd * (1 + _RULES["gogWithin"]) > cheapest * (1 - _RULES["tcgmpFee"]):
+        return "gog", gog_sgd
     return "list", price
 
 
