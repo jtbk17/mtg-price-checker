@@ -342,11 +342,13 @@ const ACTIONS = {
     if (order.status !== PAID) throw new Error("Can only fulfil a Paid order");
     const providingOwner = req.providingOwner || req.owner;
     const inv = readInventory(req.owner);
-    // Mark original inventory row as missing regardless of who provides the replacement.
-    pulledRows(inv, order).forEach(({ row, qty, inv: pi }) => {
-      pi.add(row, "Pulled", -qty);
-      pi.add(row, "Sold", qty);
-    });
+    // Mark original inventory row as missing (only if the order has tracked pulls).
+    if (order.pulls.length) {
+      pulledRows(inv, order).forEach(({ row, qty, inv: pi }) => {
+        pi.add(row, "Pulled", -qty);
+        pi.add(row, "Sold", qty);
+      });
+    }
     if (providingOwner === req.owner) {
       update({ "Status": SOLD, "Closed": new Date() });
       return { order: findOrder(req.owner, req.id).order };
@@ -380,26 +382,33 @@ const ACTIONS = {
     if (order.status !== PAID) throw new Error("Can only reassign pulls on a Paid order");
     const fromOwner = req.fromOwner || req.owner;
     const toOwner = req.toOwner || req.owner;
-    const pullIdx = order.pulls.findIndex((p) => p.row === req.fromRow && (p.pullOwner || req.owner) === fromOwner);
-    if (pullIdx < 0) throw new Error(`Pull from row ${req.fromRow} not found on this order`);
-    const oldPull = order.pulls[pullIdx];
-    // Undo old pull and mark as missing (inventory Sold; not counted as revenue).
-    const fromInv = readInventory(fromOwner);
-    const fromRow = fromInv.rows.find((r) => r.row === req.fromRow);
-    if (!fromRow) throw new Error(`Row ${req.fromRow} not found in ${fromOwner}'s inventory`);
-    if (fromRow.pulled < oldPull.qty) throw new Error(`Pulled is only ${fromRow.pulled} at ${fromRow.location}`);
-    fromInv.add(req.fromRow, "Pulled", -oldPull.qty);
-    fromInv.add(req.fromRow, "Sold", oldPull.qty);
+    // fromRow is null when the original order had no tracked inventory row.
+    const hasOldPull = req.fromRow != null;
+    const oldQty = order.qty;
+    if (hasOldPull) {
+      const pullIdx = order.pulls.findIndex((p) => p.row === req.fromRow && (p.pullOwner || req.owner) === fromOwner);
+      if (pullIdx < 0) throw new Error(`Pull from row ${req.fromRow} not found on this order`);
+      const oldPull = order.pulls[pullIdx];
+      // Undo old pull and mark as missing (inventory Sold; not counted as revenue).
+      const fromInv = readInventory(fromOwner);
+      const fromRow = fromInv.rows.find((r) => r.row === req.fromRow);
+      if (!fromRow) throw new Error(`Row ${req.fromRow} not found in ${fromOwner}'s inventory`);
+      if (fromRow.pulled < oldPull.qty) throw new Error(`Pulled is only ${fromRow.pulled} at ${fromRow.location}`);
+      fromInv.add(req.fromRow, "Pulled", -oldPull.qty);
+      fromInv.add(req.fromRow, "Sold", oldPull.qty);
+    }
     // Apply new pull on the destination inventory.
-    const toInv = toOwner === fromOwner ? fromInv : readInventory(toOwner);
+    const toInv = hasOldPull && toOwner === fromOwner ? fromInv : readInventory(toOwner);
     const toRow = toInv.rows.find((r) => r.row === req.toRow);
     if (!toRow) throw new Error(`Row ${req.toRow} not found in ${toOwner}'s inventory`);
-    if (toRow.inBox < oldPull.qty) throw new Error(`Only ${toRow.inBox} in box at ${req.toLocation}`);
-    toInv.add(req.toRow, "Pulled", oldPull.qty);
+    if (toRow.inBox < oldQty) throw new Error(`Only ${toRow.inBox} in box at ${req.toLocation}`);
+    toInv.add(req.toRow, "Pulled", oldQty);
     if (toOwner === req.owner) {
       // Same owner: update the order's pull in place.
-      const newPull = { row: req.toRow, location: req.toLocation, qty: oldPull.qty };
-      const newPulls = order.pulls.map((p, i) => i === pullIdx ? newPull : p);
+      const newPull = { row: req.toRow, location: req.toLocation, qty: oldQty };
+      const newPulls = hasOldPull
+        ? order.pulls.map((p, i) => i === order.pulls.findIndex((q) => q.row === req.fromRow) ? newPull : p)
+        : [newPull];
       update(pullsColumns(newPulls, req.owner));
       return { order: findOrder(req.owner, req.id).order };
     }

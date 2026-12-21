@@ -1738,6 +1738,34 @@
                 });
               });
               missingArea.appendChild(altEl);
+              // Escape hatch: alternatives exist but none fit (wrong version etc.)
+              const noneBtn = document.createElement("button");
+              noneBtn.className = "action-btn meta";
+              noneBtn.style.cssText = "font-size:0.75em;padding:1px 6px;margin-left:4px;";
+              noneBtn.textContent = "Wrong version";
+              noneBtn.onclick = () => {
+                missingArea.innerHTML = '<span class="meta">Who provided the replacement?</span> ';
+                (data.owners || [owner]).forEach((providingOwner) => {
+                  const btn = document.createElement("button");
+                  btn.className = "action-btn";
+                  btn.style.cssText = "font-size:0.75em;padding:1px 6px;margin:0 2px;";
+                  btn.textContent = providingOwner === owner ? `${providingOwner} (original)` : providingOwner;
+                  btn.onclick = async () => {
+                    btn.disabled = true;
+                    btn.textContent = "…";
+                    try {
+                      await sheetsApi("fulfillExternal", { owner, id, providingOwner });
+                      renderOrders();
+                    } catch (e) {
+                      btn.disabled = false;
+                      btn.textContent = providingOwner === owner ? `${providingOwner} (original)` : providingOwner;
+                      missingArea.insertAdjacentHTML("beforeend", `<span class="meta" style="color:red"> ${escapeHtml(e.message)}</span>`);
+                    }
+                  };
+                  missingArea.appendChild(btn);
+                });
+              };
+              missingArea.appendChild(noneBtn);
             } catch (e) {
               missingBtn.disabled = false;
               missingBtn.textContent = "Missing?";
