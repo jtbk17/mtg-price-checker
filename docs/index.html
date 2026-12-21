@@ -837,15 +837,25 @@
       el.className = "card";
       const copies = deal.copies_under_gog_cash;
       const label = currentThreshold().label;
+      const ckBl = deal.cardkingdom_buylist_price;
+      const cheapest = deal.cheapest_price;
+      const diffHtml = (price) => {
+        if (price == null || cheapest == null || cheapest <= 0) return "";
+        const m = price - cheapest;
+        const pct = (m / cheapest) * 100;
+        const sign = m >= 0 ? "+" : "";
+        return ` <span class="meta margin">(${sign}${formatPrice(m)} (${sign}${pct.toFixed(0)}%))</span>`;
+      };
+      const ckBlSgd = ckBl == null ? null : ckBl * fxSgdPerUsd;
+      const gogCash = ckBl == null ? null : ckBl * GOG_CASH_MULTIPLIER;
       el.innerHTML = `
         ${cardImageHtml(deal)}
         <div class="name">${nameButton(deal.name)}</div>
         <div class="meta">${escapeHtml(deal.set_name || "")} #${escapeHtml(deal.collector_number || "")}</div>
         <div class="meta">${escapeHtml(FINISH_LABELS[deal.finish] || deal.finish)} · NM${deal.lang && deal.lang !== "en" ? ` · ${escapeHtml(deal.lang.toUpperCase())}` : ""}</div>
-        <div class="meta tcg-marketplace">TCGMP from: ${formatPrice(deal.cheapest_price)}</div>
-        <div class="meta ck-buylist">CK buylist: ${formatPrice(deal.cardkingdom_buylist_price == null ? null : deal.cardkingdom_buylist_price * fxSgdPerUsd)}</div>
-        <div class="meta gog-price">GOG Cash: ${formatPrice(deal.cardkingdom_buylist_price == null ? null : deal.cardkingdom_buylist_price * GOG_CASH_MULTIPLIER)}</div>
-        <div class="price margin">+${formatPrice(deal.margin)} <span class="meta margin">(+${deal.profit_pct.toFixed(0)}%)</span></div>
+        <div class="meta tcg-marketplace">TCGMP from: ${formatPrice(cheapest)}</div>
+        <div class="meta ck-buylist">CK buylist: ${formatPrice(ckBlSgd)}${diffHtml(ckBlSgd)}</div>
+        <div class="meta gog-price">GOG Cash: ${formatPrice(gogCash)}${diffHtml(gogCash)}</div>
         <div class="supply">${copies} cop${copies === 1 ? "y" : "ies"} under ${label} · ${formatPrice(deal.total_profit)} total</div>
       `;
       return el;
