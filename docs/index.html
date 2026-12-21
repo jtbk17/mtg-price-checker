@@ -853,9 +853,9 @@
         <div class="name">${nameButton(deal.name)}</div>
         <div class="meta">${escapeHtml(deal.set_name || "")} #${escapeHtml(deal.collector_number || "")}</div>
         <div class="meta">${escapeHtml(FINISH_LABELS[deal.finish] || deal.finish)} · NM${deal.lang && deal.lang !== "en" ? ` · ${escapeHtml(deal.lang.toUpperCase())}` : ""}</div>
-        <div class="meta tcg-marketplace">TCGMP from: ${formatPrice(cheapest)}</div>
-        <div class="meta ck-buylist">CK buylist: ${formatPrice(ckBlSgd)}${diffHtml(ckBlSgd)}</div>
-        <div class="meta gog-price">GOG Cash: ${formatPrice(gogCash)}${diffHtml(gogCash)}</div>
+        <div class="tcg-marketplace">TCGMP from: ${formatPrice(cheapest)}</div>
+        <div class="ck-buylist">CK buylist: ${formatPrice(ckBlSgd)}${diffHtml(ckBlSgd)}</div>
+        <div class="gog-price">GOG Cash: ${formatPrice(gogCash)}${diffHtml(gogCash)}</div>
         <div class="supply">${copies} cop${copies === 1 ? "y" : "ies"} under ${label} · ${formatPrice(deal.total_profit)} total</div>
       `;
       return el;
