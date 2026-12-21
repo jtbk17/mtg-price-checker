@@ -724,7 +724,7 @@ with sync_playwright() as p:
     check("script: nor a Secret Lair card", not sl["ok"] and "Secret Lair" in sl["error"], sl)
     first = offer_api("bolt-b", "foil")
     second = offer_api("bolt-a")
-    check("script: one of two printings can go, not both", first["ok"] and not second["ok"] and "last Lightning Bolt" in second["error"], (first, second))
+    check("script: neither printing can go — Joel keeps one of each variant", not first["ok"] and not second["ok"] and "last Lightning Bolt" in first["error"] and "last Lightning Bolt" in second["error"], (first, second))
     two_sig = offer_api("sig", qty=2, name="Arcane Signet")
     one_sig = offer_api("sig", qty=1, name="Arcane Signet")
     check("script: with a Secret Lair copy, a regular one is still kept", not two_sig["ok"] and one_sig["ok"], (two_sig, one_sig))
@@ -734,7 +734,7 @@ with sync_playwright() as p:
     check("script: a Secret Lair printing can't be the play copy", not sl_keep["ok"] and "Secret Lair" in sl_keep["error"], sl_keep)
     detected = offer_api("snap", "foil", name="Snap", type="Listing", source="drop-x")
     check("script: a sale already seen on TCGMP is still recorded", detected["ok"], detected)
-    cancel_api(first["order"]["id"]); cancel_api(detected["order"]["id"])
+    cancel_api(detected["order"]["id"])
 
     # choosing the play copy
     pg.reload(); pg.wait_for_timeout(1500)
@@ -747,11 +747,7 @@ with sync_playwright() as p:
     check("choice saved in Joel's sheet (Play copies tab)", tab == [["Card", "Scryfall ID", "Finish", "Set"], ["Lightning Bolt", "bolt-b", "foil", "Beta"]], tab)
     chosen = offer_api("bolt-b", "foil")
     other = offer_api("bolt-a")
-    check("script: the chosen copy is the one kept", not chosen["ok"] and "play copy" in chosen["error"] and other["ok"], (chosen, other))
-    paid_try = json.loads(gas.evaluate("""id => doPost({ postData: { contents: JSON.stringify({ action: 'paid', passcode: 'pw', owner: 'Joel', id,
-        picks: [{ row: 4, qty: 1 }] }) } }).s""", other["order"]["id"]))
-    check("pulling the other printing is fine", paid_try["ok"], paid_try)
-    gas.evaluate("""id => doPost({ postData: { contents: JSON.stringify({ action: 'cancel', passcode: 'pw', owner: 'Joel', id }) } })""", other["order"]["id"])
+    check("script: play copy choice is a UI hint; both variants still kept", not chosen["ok"] and "last Lightning Bolt" in chosen["error"] and not other["ok"] and "last Lightning Bolt" in other["error"], (chosen, other))
 
     # ---- tap a name to copy it (cards to list, and listed) ----
     ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=BASE)
