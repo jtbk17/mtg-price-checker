@@ -316,15 +316,15 @@ with sync_playwright() as p:
     bulk().locator("text=Record 1 at $2.50").click(); pg.wait_for_timeout(600)
     o = orders("S")[-1]
     check("edited price is what's recorded", o[2] == "Bulk Card" and o[7] == 2.5, o)
-    check("order card shows the after-fee amount", "You get $2.40 after TCGMP's 4%" in card_for("Bulk Card", "Awaiting payment").inner_text())
-    bc = card_for("Bulk Card", "Awaiting payment")
+    check("order card shows the after-fee amount", "You get $2.40 after TCGMP's 4%" in card_for("Bulk Card", "Awaiting drop-off").inner_text())
+    bc = card_for("Bulk Card", "Awaiting drop-off")
     bc.locator("text=Buyer paid").click(); pg.wait_for_timeout(400); bc.locator("text=Pull 1 & mark paid").click(); pg.wait_for_timeout(600)
     row_pulled = lambda: [cell("S", r, "Pulled") for r in (6, 7, 8)]
     after_paid = row_pulled()
     card_for("Bulk Card", "pulled from").locator("text=Undo paid").click(); pg.wait_for_timeout(600)
     check("Undo paid: back to awaiting payment, copies back in the box",
-          card_for("Bulk Card", "Awaiting payment").count() == 1 and row_pulled() == ["", "", ""] and after_paid != ["", "", ""])
-    bc = card_for("Bulk Card", "Awaiting payment")
+          card_for("Bulk Card", "Awaiting drop-off").count() == 1 and row_pulled() == ["", "", ""] and after_paid != ["", "", ""])
+    bc = card_for("Bulk Card", "Awaiting drop-off")
     bc.locator("text=Buyer paid").click(); pg.wait_for_timeout(400); bc.locator("text=Pull 1 & mark paid").click(); pg.wait_for_timeout(600)
     sold_before = [cell("S", r, "Sold") for r in (6, 7, 8)]
     card_for("Bulk Card", "pulled from").locator("text=Dropped off").click(); pg.wait_for_timeout(600)
