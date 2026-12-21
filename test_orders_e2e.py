@@ -186,7 +186,7 @@ with sync_playwright() as p:
     check("awaiting order cancelled, Inventory untouched",
           "Cancelled" in order_card("Psychic Frog ×2").inner_text() and cell("S", 1, "Pulled") == "" and cell("S", 2, "Pulled") == "")
     frog().locator("input").fill("1"); frog().locator("text=Sold to WTB buyer").click(); frog().locator("text=Record 1 at $9.00").click(); pg.wait_for_timeout(500)
-    c = order_card("Psychic Frog").filter(has_text="Awaiting payment")
+    c = order_card("Psychic Frog").filter(has_text="Awaiting drop-off")
     c.locator("text=Buyer paid").click(); pg.wait_for_timeout(400)
     labels = [" ".join(t.split()) for t in c.locator(".pick label").all_inner_texts()]
     check("picker lists both normal rows with row numbers, not the foil row",
@@ -246,7 +246,7 @@ with sync_playwright() as p:
     o = orders("S")
     check("manual listing order: Type Listing, listed price, no source",
           o[-1][2] == "Sol Ring" and o[-1][7] == 27.9 and o[-1][13] == "Listing" and o[-1][14] == "", o[-1])
-    check("order card labelled Listing", "Listing · Shared" in order_card("Sol Ring").filter(has_text="Awaiting payment").inner_text())
+    check("order card labelled Listing", "Listing · Shared" in order_card("Sol Ring").filter(has_text="Awaiting drop-off").inner_text())
 
     # ---- "Looks sold?" drops ----
     check("three drops shown, newest first", looks_sold().count() == 3 and "Unmatched listing" in looks_sold().nth(0).inner_text())
@@ -271,7 +271,7 @@ with sync_playwright() as p:
     check("multi-copy drop defaults to copies gone", waste.locator("input").input_value() == "2")
     waste.locator("input").fill("1"); waste.locator("text=Sold — record it").click(); pg.wait_for_timeout(600)
     check("drop recorded with chosen copies", orders("S")[-1][2] == "Wasteland" and orders("S")[-1][6] == 1)
-    wc = order_card("Wasteland").filter(has_text="Awaiting payment")
+    wc = order_card("Wasteland").filter(has_text="Awaiting drop-off")
     pg.wait_for_timeout(400)
     check("single location shown as Take from", "Take from B04-02 ×2 (row 6)" in wc.inner_text(), wc.inner_text())
     wc.locator("text=Buyer paid").click(); pg.wait_for_timeout(400); wc.locator("text=Pull 1 & mark paid").click(); pg.wait_for_timeout(500)
@@ -311,7 +311,7 @@ with sync_playwright() as p:
     n = len(calls); joel_sol().locator("text=Buyer cancelled").click(); pg.wait_for_timeout(600)
     check("a change is one call (its answer carries the list)", calls[n:] == ["cancel"], calls[n:])
     check("only cancelled orders get Delete",
-          pg.locator("#orders-list .card", has_text="Awaiting payment").locator("text=Delete").count() == 0
+          pg.locator("#orders-list .card", has_text="Awaiting drop-off").locator("text=Delete").count() == 0
           and pg.locator("#orders-list .card", has_text="pulled from").locator("text=Delete").count() == 0
           and joel_sol().locator("text=Delete").count() == 1)
     rows_before = len(orders("J"))
@@ -801,7 +801,7 @@ with sync_playwright() as p:
 
     # ---- safety ----
     frog().locator("text=Sold to WTB buyer").click(); frog().locator("text=Record 1 at $9.00").click(); pg.wait_for_timeout(500)
-    c = order_card("Psychic Frog").filter(has_text="Awaiting payment")
+    c = order_card("Psychic Frog").filter(has_text="Awaiting drop-off")
     c.locator("text=Buyer paid").click(); pg.wait_for_timeout(400); c.locator("text=Pull 1 & mark paid").click(); pg.wait_for_timeout(500)
     gas.evaluate("() => { const r = __books.S.Inventory.rows; [r[1], r[3]] = [r[3], r[1]]; }")
     before = gas.evaluate("() => JSON.stringify(__books.S.Inventory.rows)")
@@ -830,7 +830,7 @@ with sync_playwright() as p:
     ob = old.locator("#sell-plan .card", has_text="Bulk Card")
     ob.locator("input").fill("7"); ob.locator("text=Sold to WTB buyer").click()
     ob.locator("text=Record 7 at $1.00 = $7.00").click(); old.wait_for_timeout(600)
-    oc = old.locator("#orders-list .card", has_text="Bulk Card ×7").filter(has_text="Awaiting payment")
+    oc = old.locator("#orders-list .card", has_text="Bulk Card ×7").filter(has_text="Awaiting drop-off")
     oc.locator("text=Buyer paid").click(); old.wait_for_timeout(400)
     before = gas.evaluate("() => JSON.stringify(__books.S.Inventory.rows)")
     oc.locator("text=Pull 7 & mark paid").click(); old.wait_for_timeout(400)
