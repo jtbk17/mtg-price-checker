@@ -69,11 +69,14 @@ def non_blank_rows(sheet_rows):
 
 def validate_rows(sheet_rows):
     """Returns the non-blank rows, or raises if any can't be trusted. A
-    blank "In box" would otherwise import as 1 copy (_parse_quantity's
-    default), and a missing Scryfall ID would look like a removed card."""
+    blank "In box" is treated as 0 (card not in box) rather than rejected;
+    a missing Scryfall ID would look like a removed card so it still raises."""
     rows = non_blank_rows(sheet_rows)
     if not rows:
         raise ValueError("Sheet has no rows — refusing to sync an empty inventory")
+    for r in rows:
+        if not (r.get("In box") or "").strip():
+            r["In box"] = "0"
     bad = [r for r in rows if not (r.get("In box") or "").strip().isdigit() or not (r.get("Scryfall ID") or "").strip()]
     if bad:
         names = ", ".join((r.get("Name") or "?") for r in bad[:5])
