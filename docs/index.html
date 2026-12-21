@@ -138,6 +138,10 @@
     .margin { color: var(--up); }
     .empty { color: var(--muted); }
     canvas { width: 100%; height: 50px; margin-top: 4px; }
+    .play-copy-ref { position: relative; cursor: help; border-bottom: 1px dotted var(--muted); }
+    .play-copy-tooltip { display: none; position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 200; pointer-events: none; }
+    .play-copy-ref:hover .play-copy-tooltip { display: block; }
+    .play-copy-tooltip img { width: 150px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.6); }
 
     section { margin-bottom: 36px; scroll-margin-top: 72px; }
     section h2 { margin: 0 0 4px; font-size: 1.25em; }
@@ -1291,12 +1295,21 @@
       function show() {
         const isPlay = keep.play === item;
         const lines = [];
-        if (keep.reason === "deck") lines.push(`Your play copy is out in ${keep.deck}`);
-        else if (keep.reason === "sl") lines.push(`🔒 Secret Lair — ${item.owner} keeps every copy (the play copy is a regular printing)`);
-        else if (isPlay) lines.push(`🔒 ${item.owner}'s play copy${keep.options.length > 1 ? (keep.chosen ? " (chosen)" : " (cheapest printing)") : ""}`);
-        else lines.push(`🔒 ${item.owner}'s play copy is ${where(keep.play)}`);
-        if (keep.reason === "play" && isPlay && (item.quantity || 1) > 1) lines.push(`1 kept, ${(item.quantity || 1) - 1} to sell`);
-        box.innerHTML = `<div class="keep-note">${lines.map(escapeHtml).join("<br>")}</div><div class="card-actions"></div><div class="order-error"></div>`;
+        const noteLines = [];
+        if (keep.reason === "deck") noteLines.push(escapeHtml(`Your play copy is out in ${keep.deck}`));
+        else if (keep.reason === "sl") noteLines.push(escapeHtml(`🔒 Secret Lair — ${item.owner} keeps every copy (the play copy is a regular printing)`));
+        else if (isPlay) {
+          noteLines.push(escapeHtml(`🔒 ${item.owner}'s play copy${keep.options.length > 1 ? (keep.chosen ? " (chosen)" : " (cheapest printing)") : ""}`));
+          if ((item.quantity || 1) > 1) noteLines.push(escapeHtml(`1 kept, ${(item.quantity || 1) - 1} to sell`));
+        } else {
+          const label = `🔒 ${item.owner}'s play copy is ${where(keep.play)}`;
+          if (keep.play.image_url) {
+            noteLines.push(`<span class="play-copy-ref">${escapeHtml(label)}<span class="play-copy-tooltip"><img src="${escapeHtml(keep.play.image_url)}" alt="" loading="lazy"></span></span>`);
+          } else {
+            noteLines.push(escapeHtml(label));
+          }
+        }
+        box.innerHTML = `<div class="keep-note">${noteLines.join("<br>")}</div><div class="card-actions"></div><div class="order-error"></div>`;
         const actions = box.querySelector(".card-actions");
         const error = box.querySelector(".order-error");
         // One tap on another printing makes it the play copy instead.
