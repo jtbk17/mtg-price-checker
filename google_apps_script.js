@@ -319,14 +319,55 @@ const ACTIONS = {
   },
 
   // All in-box locations for a card across every owner's inventory.
+  // Also returns the full owners list so the dashboard can offer external
+  // fulfilment attribution when no alternatives exist.
   findAlternatives(req) {
     const result = [];
+    const owners = [];
     for (const owner of Object.keys(SHEET_PROPERTIES)) {
       if (!sheetIdFor(owner)) continue;
+      owners.push(owner);
       const locs = locationsOf(readInventory(owner), req.scryfallId, req.finish);
       if (locs.length) result.push({ owner, locations: locs });
     }
-    return { alternatives: result };
+    return { alternatives: result, owners };
+  },
+
+  // Close a Paid order fulfilled by an external (untracked) card.
+  // Marks original inventory as missing, then:
+  //   same owner  → droppedOff normally (inventory adjusted, order → Sold)
+  //   cross-owner → cancel original, create Sold order in providingOwner's sheet
+  fulfillExternal(req) {
+    const { order, update } = findOrder(req.owner, req.id);
+    if (order.status !== PAID) throw new Error("Can only fulfil a Paid order");
+    const providingOwner = req.providingOwner || req.owner;
+    const inv = readInventory(req.owner);
+    // Mark original inventory row as missing regardless of who provides the replacement.
+    pulledRows(inv, order).forEach(({ row, qty, inv: pi }) => {
+      pi.add(row, "Pulled", -qty);
+      pi.add(row, "Sold", qty);
+    });
+    if (providingOwner === req.owner) {
+      update({ "Status": SOLD, "Closed": new Date() });
+      return { order: findOrder(req.owner, req.id).order };
+    }
+    // Cross-owner: cancel original, create a new already-Sold order in the
+    // providing owner's sheet (no inventory row — card came from outside tracked stock).
+    update({ "Status": CANCELLED, "Location": "", "Inventory row": "", "Closed": new Date() });
+    const now = new Date();
+    const newId = Utilities.getUuid().slice(0, 8);
+    const newVals = {
+      "Order": newId, "Status": SOLD,
+      "Card": order.name, "Set": order.set, "Finish": order.finish,
+      "Scryfall ID": order.scryfallId, "Qty": order.qty,
+      "Price (USD)": order.price !== null ? order.price : "",
+      "Location": "", "Inventory row": "",
+      "Offered": order.offered ? new Date(order.offered) : now,
+      "Paid": order.paid ? new Date(order.paid) : now, "Closed": now,
+      "Type": order.type, "Source": order.source || "", "TCGMP order": order.tcgmp || "",
+    };
+    ordersSheet(providingOwner).appendRow(ORDER_HEADERS.map((h) => newVals[h] !== undefined ? newVals[h] : ""));
+    return { order: findOrder(providingOwner, newId).order };
   },
 
   // Swap a pull from one slot/owner to another on a Paid order.

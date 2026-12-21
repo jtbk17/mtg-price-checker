@@ -1686,24 +1686,26 @@
               missingArea.innerHTML = "";
               const alts = data.alternatives || [];
               if (!alts.length) {
-                missingArea.innerHTML = '<span class="meta">No copies found anywhere.</span>';
-                const dropBtn = document.createElement("button");
-                dropBtn.className = "action-btn";
-                dropBtn.style.cssText = "font-size:0.75em;padding:1px 6px;margin-left:6px;";
-                dropBtn.textContent = "Mark as dropped off";
-                dropBtn.onclick = async () => {
-                  dropBtn.disabled = true;
-                  dropBtn.textContent = "…";
-                  try {
-                    await sheetsApi("droppedOff", { owner, id });
-                    renderOrders();
-                  } catch (e) {
-                    dropBtn.disabled = false;
-                    dropBtn.textContent = "Mark as dropped off";
-                    missingArea.insertAdjacentHTML("beforeend", `<span class="meta" style="color:red"> ${escapeHtml(e.message)}</span>`);
-                  }
-                };
-                missingArea.appendChild(dropBtn);
+                missingArea.innerHTML = '<span class="meta">No copies found anywhere. Who provided the replacement?</span> ';
+                (data.owners || [owner]).forEach((providingOwner) => {
+                  const btn = document.createElement("button");
+                  btn.className = "action-btn";
+                  btn.style.cssText = "font-size:0.75em;padding:1px 6px;margin:0 2px;";
+                  btn.textContent = providingOwner === owner ? `${providingOwner} (original)` : providingOwner;
+                  btn.onclick = async () => {
+                    btn.disabled = true;
+                    btn.textContent = "…";
+                    try {
+                      await sheetsApi("fulfillExternal", { owner, id, providingOwner });
+                      renderOrders();
+                    } catch (e) {
+                      btn.disabled = false;
+                      btn.textContent = providingOwner === owner ? `${providingOwner} (original)` : providingOwner;
+                      missingArea.insertAdjacentHTML("beforeend", `<span class="meta" style="color:red"> ${escapeHtml(e.message)}</span>`);
+                    }
+                  };
+                  missingArea.appendChild(btn);
+                });
                 return;
               }
               const altEl = document.createElement("span");
