@@ -19,6 +19,7 @@ import mtgjson_crosswalk
 import scryfall
 import tcgmarketplace
 import telegram_notify
+from list_on_tcgmp import get_fx_rate
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("tcg-price-checker")
@@ -215,6 +216,7 @@ def export_snapshot():
         json.dumps(
             {
                 "generated_at": datetime.now(timezone.utc).isoformat(),
+                "fx_sgd_per_usd": get_fx_rate(),
                 "items": items,
             },
             separators=(",", ":"),

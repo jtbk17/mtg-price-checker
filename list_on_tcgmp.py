@@ -20,12 +20,16 @@ The TCGMP bearer token must be in the TCGMP_TOKEN environment variable.
 
 import argparse
 import json
+import logging
 import os
 import subprocess
 import sys
 from pathlib import Path
 
+import requests
 import tcgmarketplace
+
+logger = logging.getLogger("tcg-price-checker")
 
 WATCHLIST_FILE  = Path(__file__).parent / "docs" / "watchlist.json"
 KEEP_FLAGS_FILE = Path(__file__).parent / "docs" / "keep_flags.json"
@@ -39,10 +43,8 @@ KEEP_ONE_OWNERS = {"Joel"}
 # At or above it, the card sits as "pending" in the sell plan for manual approval.
 JOEL_AUTO_LIST_THRESHOLD = 1.00
 
-# Mirror of SELL_RULES / GOG_CASH_MULTIPLIER / FX_SGD_PER_USD in docs/index.html
+# Mirror of SELL_RULES / GOG_CASH_MULTIPLIER in docs/index.html
 _GOG_MULT = 1.15
-# CK/GoG prices are in USD; TCGMP prices are in SGD. Keep in step with docs/index.html.
-FX_SGD_PER_USD = 1.35
 _RULES = {
     "undercutSmall": 0.01,
     "undercutBig":   0.10,
@@ -53,6 +55,21 @@ _RULES = {
     "tcgmpFee":      0.04,
     "sanityFactor":  3.0,
 }
+
+
+def get_fx_rate(base="USD", target="SGD", fallback=1.35):
+    """Fetch the current exchange rate from Frankfurter (api.frankfurter.app).
+    Falls back to `fallback` if the request fails."""
+    try:
+        resp = requests.get(
+            f"https://api.frankfurter.app/latest?from={base}&to={target}",
+            timeout=10,
+        )
+        resp.raise_for_status()
+        return float(resp.json()["rates"][target])
+    except Exception as exc:
+        logger.warning("Could not fetch %s/%s rate: %s — using fallback %.4f", base, target, exc, fallback)
+        return fallback
 
 
 # Language codes TCGMP is known to use. Others (Phyrexian, Klingon...) are
@@ -72,32 +89,37 @@ def lookup_finish(item):
     return "etched" if printing == "Etched Foil" else printing
 
 
-def _sell_route(item):
+def _sell_route(item, fx):
     """Return (route, price) mirroring sellRecommendationFor() in docs/index.html.
 
+    fx: USD→SGD exchange rate (call get_fx_rate() once per batch, pass here).
+
     Routes: "list", "review", "wtb", "gog"
-    All prices returned are in SGD (the currency TCGMP uses).
-    CK/GoG source prices are in USD and are converted via FX_SGD_PER_USD.
+    All prices returned are in SGD.
+    GoG Cash is already quoted in SGD (1:1 numerical parity with CK buylist USD × multiplier).
+    CK buylist and CK market price are in USD and are converted via fx.
     """
     cheapest = item.get("tcgmarketplace_price")       # SGD
     wtb      = item.get("tcgmarketplace_wtb_price")   # SGD
-    ck_bl    = item.get("cardkingdom_buylist_price")   # USD → convert
-    ck       = item.get("latest_price")                # USD → convert
-    gog      = ck_bl * _GOG_MULT if ck_bl is not None else None  # USD
+    ck_bl    = item.get("cardkingdom_buylist_price")   # USD
+    ck       = item.get("latest_price")                # USD
+    # GoG Cash: same numerical value as CK buylist but in SGD (1:1 parity) × bonus.
+    gog = ck_bl * _GOG_MULT if ck_bl is not None else None  # already SGD — no FX
 
     if cheapest is None:
         return "review", None
 
-    # Convert USD reference prices to SGD for all comparisons with TCGMP prices.
-    ck_sgd  = ck  * FX_SGD_PER_USD if ck  is not None else None
-    gog_sgd = gog * FX_SGD_PER_USD if gog is not None else None
+    # Convert USD prices to SGD for comparisons with TCGMP prices.
+    ck_sgd    = ck    * fx if ck    is not None else None  # CK market in SGD
+    ck_bl_sgd = ck_bl * fx if ck_bl is not None else None  # CK buylist in SGD
 
     if ck_sgd and (cheapest > ck_sgd * _RULES["sanityFactor"] or cheapest < ck_sgd / _RULES["sanityFactor"]):
         return "review", None
 
     undercut = _RULES["undercutBig"] if cheapest >= _RULES["switchPrice"] else _RULES["undercutSmall"]
     floor = max(
-        (gog_sgd * (1 + _RULES["floorOverGog"])) / (1 - _RULES["tcgmpFee"]) if gog_sgd is not None else 0.0,
+        (gog * (1 + _RULES["floorOverGog"])) / (1 - _RULES["tcgmpFee"]) if gog is not None else 0.0,
+        ck_bl_sgd / (1 - _RULES["tcgmpFee"]) if ck_bl_sgd is not None else 0.0,
         wtb if wtb is not None else 0.0,
     )
     ceiling = min(cheapest - undercut, ck_sgd) if ck_sgd else cheapest - undercut
@@ -106,8 +128,8 @@ def _sell_route(item):
 
     if wtb is not None and wtb >= realistic_sale * _RULES["wtbShareOfSale"]:
         return "wtb", wtb
-    if gog_sgd is not None and gog_sgd * (1 + _RULES["gogWithin"]) > cheapest * (1 - _RULES["tcgmpFee"]):
-        return "gog", gog_sgd
+    if gog is not None and gog * (1 + _RULES["gogWithin"]) > cheapest * (1 - _RULES["tcgmpFee"]):
+        return "gog", gog
     return "list", price
 
 
@@ -132,6 +154,9 @@ def main():
     if not WATCHLIST_FILE.exists():
         print(f"Error: {WATCHLIST_FILE} not found — run the nightly refresh first")
         sys.exit(1)
+
+    fx = get_fx_rate()
+    print(f"USD/SGD rate: {fx:.4f}", flush=True)
 
     data  = json.loads(WATCHLIST_FILE.read_text())
     items = data.get("items", [])
@@ -190,7 +215,7 @@ def main():
         unlisted_qty = listable_qty - listed_qty
         is_keep_one  = item.get("owner") in KEEP_ONE_OWNERS
 
-        route, price = _sell_route(item)
+        route, price = _sell_route(item, fx)
 
         if route == "wtb":
             skipped["wtb"] += 1

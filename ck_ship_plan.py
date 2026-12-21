@@ -14,6 +14,7 @@ Reset the one-time Telegram flag with:
 
 import json
 import logging
+import requests
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -25,8 +26,18 @@ logger = logging.getLogger("tcg-price-checker")
 
 OUT = Path(__file__).parent / "docs" / "ck_ship_plan.json"
 
+def _get_fx_rate(fallback=1.35):
+    """Fetch current USD/SGD rate from Frankfurter. Falls back to `fallback`."""
+    try:
+        resp = requests.get("https://api.frankfurter.app/latest?from=USD&to=SGD", timeout=10)
+        resp.raise_for_status()
+        return float(resp.json()["rates"]["SGD"])
+    except Exception as exc:
+        logger.warning("Could not fetch USD/SGD rate: %s — using fallback %.4f", exc, fallback)
+        return fallback
+
+
 # ── Config ────────────────────────────────────────────────────────────────────
-FX_SGD_PER_USD = 1.35          # USD → SGD rate; update when it drifts significantly
 DUTY_RATE = 0.09               # 9 % Singapore GST on declared value
 GRADING_HAIRCUT = 0.15         # 15 % of buylist assumed lost to grading below NM
 CARD_WEIGHT_G = 2.0            # grams per sleeved card (rough)
@@ -114,6 +125,7 @@ def run():
 
     cards.sort(key=lambda c: c["buylist_usd"], reverse=True)
 
+    fx = _get_fx_rate()
     total_qty = sum(c["qty"] for c in cards)
     total_weight_kg = round(total_qty * CARD_WEIGHT_G / 1000, 3)
     gross_usd = round(sum(c["qty"] * c["buylist_usd"] for c in cards), 2)
@@ -121,7 +133,7 @@ def run():
     duty_usd = round(gross_usd * DUTY_RATE, 2)
     haircut_usd = round(gross_usd * GRADING_HAIRCUT, 2)
     net_usd = round(gross_usd - ship - duty_usd - haircut_usd, 2)
-    net_sgd = round(net_usd * FX_SGD_PER_USD, 2)
+    net_sgd = round(net_usd * fx, 2)
     ready = total_weight_kg >= PARCEL_TARGET_KG
 
     plan = {
@@ -136,7 +148,7 @@ def run():
         "net_usd": net_usd,
         "net_sgd": net_sgd,
         "ready": ready,
-        "fx_sgd_per_usd": FX_SGD_PER_USD,
+        "fx_sgd_per_usd": fx,
         "cards": cards,
     }
 

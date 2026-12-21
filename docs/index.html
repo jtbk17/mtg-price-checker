@@ -513,8 +513,9 @@
     // of Card Kingdom's buylist in cash.
     const GOG_CASH_MULTIPLIER = 1.15;
     const GOG_CREDIT_MULTIPLIER = 1.38;  // same as static/app.js
-    // CK/GoG prices are in USD; TCGMP prices are in SGD. Keep in step with list_on_tcgmp.py.
-    const FX_SGD_PER_USD = 1.35;
+    // Fetched nightly and embedded in watchlist.json. Falls back to 1.35 until the data loads.
+    // Keep in step with list_on_tcgmp.py / ck_ship_plan.py.
+    let fxSgdPerUsd = 1.35;
     // Cards are rendered a page at a time: drawing all ~9,500 at once
     // (each with an image and a sparkline) locks up a phone.
     const PAGE_SIZE = 40;
@@ -989,26 +990,32 @@
     function sellRecommendationFor(item) {
       const cheapest = item.tcgmarketplace_price;       // SGD
       const wtb = item.tcgmarketplace_wtb_price;        // SGD
-      const gog = item.cardkingdom_buylist_price == null ? null : item.cardkingdom_buylist_price * GOG_CASH_MULTIPLIER; // USD
-      const ck = item.latest_price;                     // USD
+      // GoG Cash: same numerical value as CK buylist but in SGD (1:1 parity) × bonus — no FX needed.
+      const gog = item.cardkingdom_buylist_price == null ? null : item.cardkingdom_buylist_price * GOG_CASH_MULTIPLIER; // SGD
+      const ck = item.latest_price;                     // USD → convert
+      const ckBl = item.cardkingdom_buylist_price;      // USD → convert
       if (cheapest == null) {
         return { route: "review", reason: "No matching Near Mint copy listed to price against" };
       }
-      // Convert USD reference prices to SGD for all comparisons with TCGMP prices.
-      const ckSgd  = ck  != null ? ck  * FX_SGD_PER_USD : null;
-      const gogSgd = gog != null ? gog * FX_SGD_PER_USD : null;
+      // Convert USD prices to SGD for all comparisons with TCGMP prices.
+      const ckSgd   = ck   != null ? ck   * fxSgdPerUsd : null;  // CK market in SGD
+      const ckBlSgd = ckBl != null ? ckBl * fxSgdPerUsd : null;  // CK buylist in SGD
       if (ckSgd && (cheapest > ckSgd * SELL_RULES.sanityFactor || cheapest < ckSgd / SELL_RULES.sanityFactor)) {
         return { route: "review", reason: `Listing ${formatPrice(cheapest)} vs CK ${formatPrice(ckSgd)} SGD looks off` };
       }
       const undercut = cheapest >= SELL_RULES.switchPrice ? SELL_RULES.undercutBig : SELL_RULES.undercutSmall;
-      const floor = Math.max(gogSgd == null ? 0 : (gogSgd * (1 + SELL_RULES.floorOverGog)) / (1 - SELL_RULES.tcgmpFee), wtb == null ? 0 : wtb);
+      const floor = Math.max(
+        gog == null ? 0 : (gog * (1 + SELL_RULES.floorOverGog)) / (1 - SELL_RULES.tcgmpFee),
+        ckBlSgd == null ? 0 : ckBlSgd / (1 - SELL_RULES.tcgmpFee),
+        wtb == null ? 0 : wtb,
+      );
       // Never above CK SGD-equivalent: a lone high listing is one seller's ask, not proof it sells there.
       const ceiling = ckSgd ? Math.min(cheapest - undercut, ckSgd) : cheapest - undercut;
       const price = Math.round(Math.max(ceiling, floor, 0.01) * 100) / 100;
       const realisticSale = ckSgd ? Math.min(price, ckSgd) : price;
-      if (wtb != null && wtb >= realisticSale * SELL_RULES.wtbShareOfSale) return { route: "wtb", price: wtb, gog: gogSgd, cheapest, wtb };
-      if (gogSgd != null && gogSgd * (1 + SELL_RULES.gogWithin) > cheapest * (1 - SELL_RULES.tcgmpFee)) return { route: "gog", price: gogSgd, gog: gogSgd, cheapest, wtb };
-      return { route: "list", price, gog: gogSgd, cheapest, wtb };
+      if (wtb != null && wtb >= realisticSale * SELL_RULES.wtbShareOfSale) return { route: "wtb", price: wtb, gog, cheapest, wtb };
+      if (gog != null && gog * (1 + SELL_RULES.gogWithin) > cheapest * (1 - SELL_RULES.tcgmpFee)) return { route: "gog", price: gog, gog, cheapest, wtb };
+      return { route: "list", price, gog, cheapest, wtb };
     }
 
     // Copies a card's name for pasting into TCGMP's search: the front face's
@@ -2568,6 +2575,7 @@
         }
 
         watchlistItems = data.items || [];
+        if (data.fx_sgd_per_usd) fxSgdPerUsd = data.fx_sgd_per_usd;
 
         const owners = [...new Set(watchlistItems.map((i) => i.owner).filter(Boolean))].sort();
         const ownerSelect = document.getElementById("owner-select");

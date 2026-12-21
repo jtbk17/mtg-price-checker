@@ -15,7 +15,7 @@ from pathlib import Path
 
 import tcgmarketplace
 from list_on_tcgmp import (
-    FINISH_TO_FOIL, KEEP_ONE_OWNERS, LISTABLE_LANGS, _sell_route, card_language, lookup_finish)
+    FINISH_TO_FOIL, KEEP_ONE_OWNERS, LISTABLE_LANGS, _sell_route, card_language, get_fx_rate, lookup_finish)
 
 WATCHLIST_FILE = Path(__file__).parent / "docs" / "watchlist.json"
 
@@ -59,7 +59,8 @@ def main():
     else:
         listable = qty
 
-    route, price = _sell_route(item)
+    fx = get_fx_rate()
+    route, price = _sell_route(item, fx)
     if route in ("wtb", "gog"):
         print(f"{name} ({set_name}): route is {route} — not listing on TCGMP")
         sys.exit(0)
