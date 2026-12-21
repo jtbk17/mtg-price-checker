@@ -1477,8 +1477,10 @@
       };
       const hasAction = tcgmpPlan && tcgmpPlan.some((p) => ["add", "pay", "link"].indexOf(p.action) >= 0);
       const hasPickedAmbiguous = tcgmpPlan && tcgmpPlan.some((p) => p.action === "unmatched" && p.candidates && tcgmpPicks[p.orderId]);
-      if (hasAction || hasPickedAmbiguous) {
-        actionButton(actions, "Write these to the sheets", () => run(true), true);
+      if (tcgmpPlan !== null) {
+        if (hasAction || hasPickedAmbiguous) {
+          actionButton(actions, "Write these to the sheets", () => run(true), true);
+        }
         actionButton(actions, "Cancel", () => { tcgmpPlan = null; tcgmpPicks = {}; renderTcgmpSync(); });
       } else {
         actionButton(actions, "Preview matching", () => run(false), true);
