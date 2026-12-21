@@ -1,17 +1,65 @@
 {
-  "generated_at": "2026-12-21T14:07:19.295421+00:00",
+  "generated_at": "2026-12-21T22:00:02.304447+00:00",
   "daily_gainers": [
     {
-      "name": "Cloud, Ex-SOLDIER",
-      "set": "FIC",
-      "set_full_name": "Final Fantasy Commander",
-      "scryfall_id": "15ce92a3-0d51-4c8e-bbce-d225021b4c35",
-      "collector_number": "202",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/15ce92a3-0d51-4c8e-bbce-d225021b4c35?format=image&version=normal",
-      "price_now": 149.99,
-      "price_before": 5.99,
-      "pct_change": 2404.0
+      "name": "Volcanic Island",
+      "set": "3ED",
+      "set_full_name": "Revised Edition",
+      "scryfall_id": "b12e5430-0e80-47dd-80ac-85728b656a24",
+      "collector_number": "291",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/b12e5430-0e80-47dd-80ac-85728b656a24?format=image&version=normal",
+      "price_now": 1499.99,
+      "price_before": 1399.99,
+      "pct_change": 7.1
+    },
+    {
+      "name": "The Abyss",
+      "set": "LEG",
+      "set_full_name": "Legends",
+      "scryfall_id": "86a27d68-3e58-4ade-976d-36381beed451",
+      "collector_number": "120",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/86a27d68-3e58-4ade-976d-36381beed451?format=image&version=normal",
+      "price_now": 1099.99,
+      "price_before": 999.99,
+      "pct_change": 10.0
+    },
+    {
+      "name": "Diamond Valley",
+      "set": "ARN",
+      "set_full_name": "Arabian Nights",
+      "scryfall_id": "e85f6f21-15a0-4a36-be95-5a0299cd01a5",
+      "collector_number": "73",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/e85f6f21-15a0-4a36-be95-5a0299cd01a5?format=image&version=normal",
+      "price_now": 1099.99,
+      "price_before": 999.99,
+      "pct_change": 10.0
+    },
+    {
+      "name": "Drop of Honey",
+      "set": "ARN",
+      "set_full_name": "Arabian Nights",
+      "scryfall_id": "26e090d4-e7fe-403c-9aca-05c1b45ed238",
+      "collector_number": "47",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/26e090d4-e7fe-403c-9aca-05c1b45ed238?format=image&version=normal",
+      "price_now": 1099.99,
+      "price_before": 999.99,
+      "pct_change": 10.0
+    },
+    {
+      "name": "Sol Ring",
+      "set": "LTC",
+      "set_full_name": "Tales of Middle-earth Commander",
+      "scryfall_id": "7a8db21f-722b-4a07-985b-8d25a0b0006a",
+      "collector_number": "408",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/7a8db21f-722b-4a07-985b-8d25a0b0006a?format=image&version=normal",
+      "price_now": 3299.99,
+      "price_before": 3199.99,
+      "pct_change": 3.1
     },
     {
       "name": "Replenish",
@@ -26,6 +74,18 @@
       "pct_change": 9.1
     },
     {
+      "name": "Dark Ritual",
+      "set": "MMQ",
+      "set_full_name": "Mercadian Masques",
+      "scryfall_id": "a6aacc3e-fe37-4a08-83e6-7ee8c0c0af74",
+      "collector_number": "129",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/a6aacc3e-fe37-4a08-83e6-7ee8c0c0af74?format=image&version=normal",
+      "price_now": 1799.99,
+      "price_before": 1699.99,
+      "pct_change": 5.9
+    },
+    {
       "name": "Toph, the First Metalbender",
       "set": "TLA",
       "set_full_name": "Avatar: The Last Airbender",
@@ -36,6 +96,30 @@
       "price_now": 1599.99,
       "price_before": 1499.99,
       "pct_change": 6.7
+    },
+    {
+      "name": "Doubling Season",
+      "set": "FDN",
+      "set_full_name": "Foundations",
+      "scryfall_id": "0d5bf249-3773-404f-9e46-d7745d3826e8",
+      "collector_number": "438",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/0d5bf249-3773-404f-9e46-d7745d3826e8?format=image&version=normal",
+      "price_now": 1199.99,
+      "price_before": 1099.99,
+      "pct_change": 9.1
+    },
+    {
+      "name": "Smothering Tithe",
+      "set": "SLD",
+      "set_full_name": "Secret Lair Drop",
+      "scryfall_id": "7839cdc8-0cc9-4a17-9642-fb23f6e0be06",
+      "collector_number": "7009",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/7839cdc8-0cc9-4a17-9642-fb23f6e0be06?format=image&version=normal",
+      "price_now": 1299.99,
+      "price_before": 1199.99,
+      "pct_change": 8.3
     },
     {
       "name": "Mox Diamond",
@@ -50,150 +134,78 @@
       "pct_change": 5.0
     },
     {
-      "name": "Ancient Tomb",
-      "set": "EOS",
-      "set_full_name": "Edge of Eternities: Stellar Sights",
-      "scryfall_id": "3afebe8a-9f21-4260-8e93-1ab1dff13c09",
-      "collector_number": "1",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/3afebe8a-9f21-4260-8e93-1ab1dff13c09?format=image&version=normal",
-      "price_now": 329.99,
-      "price_before": 299.99,
-      "pct_change": 10.0
-    },
-    {
-      "name": "Lotus Petal",
-      "set": "SLD",
-      "set_full_name": "Secret Lair Drop",
-      "scryfall_id": "38a6a22e-f317-4858-b0eb-0d98409cf3f2",
-      "collector_number": "7031",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/38a6a22e-f317-4858-b0eb-0d98409cf3f2?format=image&version=normal",
-      "price_now": 329.99,
-      "price_before": 299.99,
-      "pct_change": 10.0
-    },
-    {
-      "name": "Sapphire Collector",
-      "set": "MBC",
-      "set_full_name": "Mystery Booster Commander Edition",
-      "scryfall_id": "908b6257-be6d-4141-8e75-9edeed4f3f17",
-      "collector_number": "68",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/908b6257-be6d-4141-8e75-9edeed4f3f17?format=image&version=normal",
-      "price_now": 229.99,
-      "price_before": 199.99,
-      "pct_change": 15.0
-    },
-    {
-      "name": "Crucible of Worlds",
-      "set": "MPS",
-      "set_full_name": "Kaladesh Inventions",
-      "scryfall_id": "57fb8472-b7ff-4d70-998f-7628eae979bd",
-      "collector_number": "11",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/57fb8472-b7ff-4d70-998f-7628eae979bd?format=image&version=normal",
-      "price_now": 179.99,
-      "price_before": 159.99,
-      "pct_change": 12.5
-    },
-    {
-      "name": "Clement, the Worrywort",
-      "set": "BLB",
-      "set_full_name": "Bloomburrow",
-      "scryfall_id": "16dfe689-83d4-4dcb-810c-d618a39c5ab9",
-      "collector_number": "347",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/16dfe689-83d4-4dcb-810c-d618a39c5ab9?format=image&version=normal",
-      "price_now": 179.99,
-      "price_before": 159.99,
-      "pct_change": 12.5
-    },
-    {
-      "name": "Bloodthirsty Conqueror",
-      "set": "FDN",
-      "set_full_name": "Foundations",
-      "scryfall_id": "feb45b34-a1e7-4861-b0fe-b701aa5e894a",
-      "collector_number": "426",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/feb45b34-a1e7-4861-b0fe-b701aa5e894a?format=image&version=normal",
-      "price_now": 179.99,
-      "price_before": 159.99,
-      "pct_change": 12.5
-    },
-    {
-      "name": "Mana Drain",
-      "set": "2X2",
-      "set_full_name": "Double Masters 2022",
-      "scryfall_id": "456a2f03-8304-4512-804c-76653e30f436",
-      "collector_number": "348",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/456a2f03-8304-4512-804c-76653e30f436?format=image&version=normal",
-      "price_now": 129.99,
-      "price_before": 119.99,
-      "pct_change": 8.3
-    },
-    {
-      "name": "Mossborn Hydra",
-      "set": "FDN",
-      "set_full_name": "Foundations",
-      "scryfall_id": "b4fca15a-16bb-439a-9dfe-b5168918a4ed",
-      "collector_number": "399",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/b4fca15a-16bb-439a-9dfe-b5168918a4ed?format=image&version=normal",
-      "price_now": 129.99,
-      "price_before": 119.99,
-      "pct_change": 8.3
-    },
-    {
-      "name": "Deflecting Swat",
-      "set": "SLD",
-      "set_full_name": "Secret Lair Drop",
-      "scryfall_id": "e2294ef4-3b8e-44be-991a-c68287b1cd14",
-      "collector_number": "1552",
+      "name": "Mirror Universe",
+      "set": "LEG",
+      "set_full_name": "Legends",
+      "scryfall_id": "a8f05d5e-bb7d-4554-b880-f0c6b4688357",
+      "collector_number": "287",
       "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/e2294ef4-3b8e-44be-991a-c68287b1cd14?format=image&version=normal",
-      "price_now": 119.99,
-      "price_before": 109.99,
-      "pct_change": 9.1
+      "image_url": "https://api.scryfall.com/cards/a8f05d5e-bb7d-4554-b880-f0c6b4688357?format=image&version=normal",
+      "price_now": 449.99,
+      "price_before": 399.99,
+      "pct_change": 12.5
     },
     {
-      "name": "Upheaval",
-      "set": "ODY",
-      "set_full_name": "Odyssey",
-      "scryfall_id": "9e201229-34a6-48c8-a07c-d8aefcf5f8a7",
-      "collector_number": "113",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/9e201229-34a6-48c8-a07c-d8aefcf5f8a7?format=image&version=normal",
-      "price_now": 119.99,
-      "price_before": 109.99,
-      "pct_change": 9.1
+      "name": "Survival of the Fittest",
+      "set": "EXO",
+      "set_full_name": "Exodus",
+      "scryfall_id": "c060c178-3c0e-493f-b6f0-ead5b1d6f191",
+      "collector_number": "129",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/c060c178-3c0e-493f-b6f0-ead5b1d6f191?format=image&version=normal",
+      "price_now": 549.99,
+      "price_before": 499.99,
+      "pct_change": 10.0
     },
     {
-      "name": "Liliana of the Veil",
-      "set": "ISD",
-      "set_full_name": "Innistrad",
-      "scryfall_id": "ac506c17-adc8-49c6-9d8d-43db7cb1ec9d",
-      "collector_number": "105",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/ac506c17-adc8-49c6-9d8d-43db7cb1ec9d?format=image&version=normal",
-      "price_now": 139.99,
-      "price_before": 129.99,
-      "pct_change": 7.7
+      "name": "All Hallow's Eve",
+      "set": "LEG",
+      "set_full_name": "Legends",
+      "scryfall_id": "18787a2d-6688-47e9-94bc-ccf229df823f",
+      "collector_number": "88",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/18787a2d-6688-47e9-94bc-ccf229df823f?format=image&version=normal",
+      "price_now": 799.99,
+      "price_before": 749.99,
+      "pct_change": 6.7
+    },
+    {
+      "name": "The One Ring",
+      "set": "LTR",
+      "set_full_name": "The Lord of the Rings: Tales of Middle-earth",
+      "scryfall_id": "3b3f2e18-0cc3-42bf-af33-60b95c5e2e40",
+      "collector_number": "697",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/3b3f2e18-0cc3-42bf-af33-60b95c5e2e40?format=image&version=normal",
+      "price_now": 599.99,
+      "price_before": 549.99,
+      "pct_change": 9.1
     }
   ],
   "daily_losers": [
     {
-      "name": "Aggravated Assault",
-      "set": "WOT",
-      "set_full_name": "Wilds of Eldraine: Enchanting Tales",
-      "scryfall_id": "a5e5ec5c-c50d-4c26-a7ad-f28124c35f9b",
-      "collector_number": "76",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/a5e5ec5c-c50d-4c26-a7ad-f28124c35f9b?format=image&version=normal",
-      "price_now": 44.99,
-      "price_before": 109.99,
-      "pct_change": -59.1
+      "name": "Grim Monolith",
+      "set": "ULG",
+      "set_full_name": "Urza's Legacy",
+      "scryfall_id": "9ddc9fe1-17c8-4e1d-aeb8-c4214e881280",
+      "collector_number": "126",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/9ddc9fe1-17c8-4e1d-aeb8-c4214e881280?format=image&version=normal",
+      "price_now": 599.99,
+      "price_before": 649.99,
+      "pct_change": -7.7
+    },
+    {
+      "name": "Mishra's Factory",
+      "set": "ATQ",
+      "set_full_name": "Antiquities",
+      "scryfall_id": "ac09a506-427f-4636-bcfd-b40f8d511905",
+      "collector_number": "80d",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/ac09a506-427f-4636-bcfd-b40f8d511905?format=image&version=normal",
+      "price_now": 549.99,
+      "price_before": 599.99,
+      "pct_change": -8.3
     },
     {
       "name": "Coat of Arms",
@@ -220,6 +232,18 @@
       "pct_change": -7.7
     },
     {
+      "name": "Phyrexian Altar",
+      "set": "INV",
+      "set_full_name": "Invasion",
+      "scryfall_id": "25158cd5-749b-408c-9ab1-0f83e38730f7",
+      "collector_number": "306",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/25158cd5-749b-408c-9ab1-0f83e38730f7?format=image&version=normal",
+      "price_now": 799.99,
+      "price_before": 849.99,
+      "pct_change": -5.9
+    },
+    {
       "name": "Sylvan Library",
       "set": "LEG",
       "set_full_name": "Legends",
@@ -232,6 +256,18 @@
       "pct_change": -13.0
     },
     {
+      "name": "Nazg\u00fbl",
+      "set": "LTR",
+      "set_full_name": "The Lord of the Rings: Tales of Middle-earth",
+      "scryfall_id": "3a91aea3-3d04-4d66-bfbc-b039ccf1eb62",
+      "collector_number": "726",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/3a91aea3-3d04-4d66-bfbc-b039ccf1eb62?format=image&version=normal",
+      "price_now": 299.99,
+      "price_before": 329.99,
+      "pct_change": -9.1
+    },
+    {
       "name": "Buster Sword",
       "set": "FIN",
       "set_full_name": "Final Fantasy",
@@ -242,6 +278,66 @@
       "price_now": 199.99,
       "price_before": 229.99,
       "pct_change": -13.0
+    },
+    {
+      "name": "Natural Order",
+      "set": "G10",
+      "set_full_name": "Judge Gift Cards 2010",
+      "scryfall_id": "8c68f1e6-b1f2-4e04-beee-97abad3cd4d5",
+      "collector_number": "2",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/8c68f1e6-b1f2-4e04-beee-97abad3cd4d5?format=image&version=normal",
+      "price_now": 299.99,
+      "price_before": 329.99,
+      "pct_change": -9.1
+    },
+    {
+      "name": "Ocelot Pride",
+      "set": "SCH",
+      "set_full_name": "Store Championships",
+      "scryfall_id": "efbc5ec8-91ac-4a59-8f4d-577dc2d350c1",
+      "collector_number": "47",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/efbc5ec8-91ac-4a59-8f4d-577dc2d350c1?format=image&version=normal",
+      "price_now": 249.99,
+      "price_before": 279.99,
+      "pct_change": -10.7
+    },
+    {
+      "name": "Liliana of the Veil",
+      "set": "PWCS",
+      "set_full_name": "Planeswalker Championship Promos",
+      "scryfall_id": "18ba425e-a529-4080-9dcf-5246ffae0747",
+      "collector_number": "2023-3",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/18ba425e-a529-4080-9dcf-5246ffae0747?format=image&version=normal",
+      "price_now": 349.99,
+      "price_before": 379.99,
+      "pct_change": -7.9
+    },
+    {
+      "name": "Ragavan, Nimble Pilferer",
+      "set": "MUL",
+      "set_full_name": "Multiverse Legends",
+      "scryfall_id": "3a29b9b5-8c15-4058-a7d2-db7297635364",
+      "collector_number": "151",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/3a29b9b5-8c15-4058-a7d2-db7297635364?format=image&version=normal",
+      "price_now": 199.99,
+      "price_before": 229.99,
+      "pct_change": -13.0
+    },
+    {
+      "name": "Imperial Seal",
+      "set": "2X2",
+      "set_full_name": "Double Masters 2022",
+      "scryfall_id": "e71a6bd3-7478-4c3a-8ae0-98352ce28492",
+      "collector_number": "79",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/e71a6bd3-7478-4c3a-8ae0-98352ce28492?format=image&version=normal",
+      "price_now": 179.99,
+      "price_before": 199.99,
+      "pct_change": -10.0
     },
     {
       "name": "Rhystic Study",
@@ -266,102 +362,6 @@
       "price_now": 279.99,
       "price_before": 299.99,
       "pct_change": -6.7
-    },
-    {
-      "name": "Nether Spirit",
-      "set": "MMQ",
-      "set_full_name": "Mercadian Masques",
-      "scryfall_id": "220217c5-408c-40df-8133-da16b13d4f21",
-      "collector_number": "149",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/220217c5-408c-40df-8133-da16b13d4f21?format=image&version=normal",
-      "price_now": 229.99,
-      "price_before": 249.99,
-      "pct_change": -8.0
-    },
-    {
-      "name": "Tifa, Martial Artist",
-      "set": "FIC",
-      "set_full_name": "Final Fantasy Commander",
-      "scryfall_id": "ec975a48-5919-4666-9c60-b9fbe986f18c",
-      "collector_number": "214",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/ec975a48-5919-4666-9c60-b9fbe986f18c?format=image&version=normal",
-      "price_now": 379.99,
-      "price_before": 399.99,
-      "pct_change": -5.0
-    },
-    {
-      "name": "Nazg\u00fbl",
-      "set": "LTR",
-      "set_full_name": "The Lord of the Rings: Tales of Middle-earth",
-      "scryfall_id": "a8b11411-8f7d-4fb8-a262-11e857975418",
-      "collector_number": "723",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/a8b11411-8f7d-4fb8-a262-11e857975418?format=image&version=normal",
-      "price_now": 119.99,
-      "price_before": 129.99,
-      "pct_change": -7.7
-    },
-    {
-      "name": "Grim Tutor",
-      "set": "S99",
-      "set_full_name": "Starter 1999",
-      "scryfall_id": "ff00e877-3588-4ba9-a1f2-86f726157017",
-      "collector_number": "79",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/ff00e877-3588-4ba9-a1f2-86f726157017?format=image&version=normal",
-      "price_now": 109.99,
-      "price_before": 119.99,
-      "pct_change": -8.3
-    },
-    {
-      "name": "Reprocess",
-      "set": "7ED",
-      "set_full_name": "Seventh Edition",
-      "scryfall_id": "1dc8c769-f2d1-4ef3-bbcc-277f39a10dbd",
-      "collector_number": "159",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/1dc8c769-f2d1-4ef3-bbcc-277f39a10dbd?format=image&version=normal",
-      "price_now": 99.99,
-      "price_before": 109.99,
-      "pct_change": -9.1
-    },
-    {
-      "name": "Magus of the Candelabra",
-      "set": "TSP",
-      "set_full_name": "Time Spiral",
-      "scryfall_id": "960ba1a0-eb35-4622-a7c5-6f9eb1357e23",
-      "collector_number": "203",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/960ba1a0-eb35-4622-a7c5-6f9eb1357e23?format=image&version=normal",
-      "price_now": 99.99,
-      "price_before": 109.99,
-      "pct_change": -9.1
-    },
-    {
-      "name": "Mogg Fanatic",
-      "set": "F02",
-      "set_full_name": "Friday Night Magic 2002",
-      "scryfall_id": "f1a2c84b-53f2-48fd-9602-301b18e2813d",
-      "collector_number": "11",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/f1a2c84b-53f2-48fd-9602-301b18e2813d?format=image&version=normal",
-      "price_now": 109.99,
-      "price_before": 119.99,
-      "pct_change": -8.3
-    },
-    {
-      "name": "Lord Windgrace",
-      "set": "SLD",
-      "set_full_name": "Secret Lair Drop",
-      "scryfall_id": "da180aa8-7490-4165-bcc9-86b3ca697225",
-      "collector_number": "1184",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/da180aa8-7490-4165-bcc9-86b3ca697225?format=image&version=normal",
-      "price_now": 139.99,
-      "price_before": 149.99,
-      "pct_change": -6.7
     }
   ],
   "weekly_gainers": [
@@ -378,6 +378,18 @@
       "pct_change": 3.9
     },
     {
+      "name": "Volcanic Island",
+      "set": "3ED",
+      "set_full_name": "Revised Edition",
+      "scryfall_id": "b12e5430-0e80-47dd-80ac-85728b656a24",
+      "collector_number": "291",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/b12e5430-0e80-47dd-80ac-85728b656a24?format=image&version=normal",
+      "price_now": 1499.99,
+      "price_before": 1399.99,
+      "pct_change": 7.1
+    },
+    {
       "name": "Badlands",
       "set": "2ED",
       "set_full_name": "Unlimited Edition",
@@ -390,6 +402,54 @@
       "pct_change": 8.3
     },
     {
+      "name": "The Abyss",
+      "set": "LEG",
+      "set_full_name": "Legends",
+      "scryfall_id": "86a27d68-3e58-4ade-976d-36381beed451",
+      "collector_number": "120",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/86a27d68-3e58-4ade-976d-36381beed451?format=image&version=normal",
+      "price_now": 1099.99,
+      "price_before": 999.99,
+      "pct_change": 10.0
+    },
+    {
+      "name": "Diamond Valley",
+      "set": "ARN",
+      "set_full_name": "Arabian Nights",
+      "scryfall_id": "e85f6f21-15a0-4a36-be95-5a0299cd01a5",
+      "collector_number": "73",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/e85f6f21-15a0-4a36-be95-5a0299cd01a5?format=image&version=normal",
+      "price_now": 1099.99,
+      "price_before": 999.99,
+      "pct_change": 10.0
+    },
+    {
+      "name": "Drop of Honey",
+      "set": "ARN",
+      "set_full_name": "Arabian Nights",
+      "scryfall_id": "26e090d4-e7fe-403c-9aca-05c1b45ed238",
+      "collector_number": "47",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/26e090d4-e7fe-403c-9aca-05c1b45ed238?format=image&version=normal",
+      "price_now": 1099.99,
+      "price_before": 999.99,
+      "pct_change": 10.0
+    },
+    {
+      "name": "Sol Ring",
+      "set": "LTC",
+      "set_full_name": "Tales of Middle-earth Commander",
+      "scryfall_id": "7a8db21f-722b-4a07-985b-8d25a0b0006a",
+      "collector_number": "408",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/7a8db21f-722b-4a07-985b-8d25a0b0006a?format=image&version=normal",
+      "price_now": 3299.99,
+      "price_before": 3199.99,
+      "pct_change": 3.1
+    },
+    {
       "name": "Lion's Eye Diamond",
       "set": "MIR",
       "set_full_name": "Mirage",
@@ -400,6 +460,18 @@
       "price_now": 1199.99,
       "price_before": 1099.99,
       "pct_change": 9.1
+    },
+    {
+      "name": "Mirror Universe",
+      "set": "LEG",
+      "set_full_name": "Legends",
+      "scryfall_id": "a8f05d5e-bb7d-4554-b880-f0c6b4688357",
+      "collector_number": "287",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/a8f05d5e-bb7d-4554-b880-f0c6b4688357?format=image&version=normal",
+      "price_now": 449.99,
+      "price_before": 399.99,
+      "pct_change": 12.5
     },
     {
       "name": "Tropical Island",
@@ -438,6 +510,18 @@
       "pct_change": 5.9
     },
     {
+      "name": "Survival of the Fittest",
+      "set": "EXO",
+      "set_full_name": "Exodus",
+      "scryfall_id": "c060c178-3c0e-493f-b6f0-ead5b1d6f191",
+      "collector_number": "129",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/c060c178-3c0e-493f-b6f0-ead5b1d6f191?format=image&version=normal",
+      "price_now": 549.99,
+      "price_before": 499.99,
+      "pct_change": 10.0
+    },
+    {
       "name": "City in a Bottle",
       "set": "ARN",
       "set_full_name": "Arabian Nights",
@@ -460,90 +544,6 @@
       "price_now": 649.99,
       "price_before": 599.99,
       "pct_change": 8.3
-    },
-    {
-      "name": "Plateau",
-      "set": "3ED",
-      "set_full_name": "Revised Edition",
-      "scryfall_id": "c6ae9cff-8646-4069-8761-df734e067beb",
-      "collector_number": "284",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/c6ae9cff-8646-4069-8761-df734e067beb?format=image&version=normal",
-      "price_now": 549.99,
-      "price_before": 499.99,
-      "pct_change": 10.0
-    },
-    {
-      "name": "Ancient Tomb",
-      "set": "EOS",
-      "set_full_name": "Edge of Eternities: Stellar Sights",
-      "scryfall_id": "2c8b3180-6e29-484a-95f1-3e75af2766d3",
-      "collector_number": "46",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/2c8b3180-6e29-484a-95f1-3e75af2766d3?format=image&version=normal",
-      "price_now": 229.99,
-      "price_before": 199.99,
-      "pct_change": 15.0
-    },
-    {
-      "name": "Scrubland",
-      "set": "3ED",
-      "set_full_name": "Revised Edition",
-      "scryfall_id": "472034a2-0ba9-4876-ab7a-aa7013d603bb",
-      "collector_number": "286",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/472034a2-0ba9-4876-ab7a-aa7013d603bb?format=image&version=normal",
-      "price_now": 529.99,
-      "price_before": 499.99,
-      "pct_change": 6.0
-    },
-    {
-      "name": "Demonic Tutor",
-      "set": "STA",
-      "set_full_name": "Strixhaven Mystical Archive",
-      "scryfall_id": "99b6e466-784b-48a6-8e72-beff72f39231",
-      "collector_number": "90",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/99b6e466-784b-48a6-8e72-beff72f39231?format=image&version=normal",
-      "price_now": 279.99,
-      "price_before": 249.99,
-      "pct_change": 12.0
-    },
-    {
-      "name": "Ancient Copper Dragon",
-      "set": "CLB",
-      "set_full_name": "Commander Legends: Battle for Baldur's Gate",
-      "scryfall_id": "0c9ac08c-11ce-4e8a-8ea8-c18cfc745ac7",
-      "collector_number": "368",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/0c9ac08c-11ce-4e8a-8ea8-c18cfc745ac7?format=image&version=normal",
-      "price_now": 229.99,
-      "price_before": 199.99,
-      "pct_change": 15.0
-    },
-    {
-      "name": "Imperial Seal",
-      "set": "2X2",
-      "set_full_name": "Double Masters 2022",
-      "scryfall_id": "0163dd21-9f9f-4656-b0b2-7774be0b6ada",
-      "collector_number": "354",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/0163dd21-9f9f-4656-b0b2-7774be0b6ada?format=image&version=normal",
-      "price_now": 229.99,
-      "price_before": 199.99,
-      "pct_change": 15.0
-    },
-    {
-      "name": "Thunder Spirit",
-      "set": "LEG",
-      "set_full_name": "Legends",
-      "scryfall_id": "61a59775-b1cd-4ed0-8abf-c2b37f7be0d5",
-      "collector_number": "39",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/61a59775-b1cd-4ed0-8abf-c2b37f7be0d5?format=image&version=normal",
-      "price_now": 179.99,
-      "price_before": 159.99,
-      "pct_change": 12.5
     }
   ],
   "weekly_losers": [
@@ -644,6 +644,18 @@
       "pct_change": -7.1
     },
     {
+      "name": "Grim Monolith",
+      "set": "ULG",
+      "set_full_name": "Urza's Legacy",
+      "scryfall_id": "9ddc9fe1-17c8-4e1d-aeb8-c4214e881280",
+      "collector_number": "126",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/9ddc9fe1-17c8-4e1d-aeb8-c4214e881280?format=image&version=normal",
+      "price_now": 599.99,
+      "price_before": 649.99,
+      "pct_change": -7.7
+    },
+    {
       "name": "Serra's Sanctum",
       "set": "USG",
       "set_full_name": "Urza's Saga",
@@ -666,6 +678,18 @@
       "price_now": 599.99,
       "price_before": 649.99,
       "pct_change": -7.7
+    },
+    {
+      "name": "Mishra's Factory",
+      "set": "ATQ",
+      "set_full_name": "Antiquities",
+      "scryfall_id": "ac09a506-427f-4636-bcfd-b40f8d511905",
+      "collector_number": "80d",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/ac09a506-427f-4636-bcfd-b40f8d511905?format=image&version=normal",
+      "price_now": 549.99,
+      "price_before": 599.99,
+      "pct_change": -8.3
     },
     {
       "name": "Erhnam Djinn",
@@ -702,30 +726,6 @@
       "price_now": 749.99,
       "price_before": 799.99,
       "pct_change": -6.3
-    },
-    {
-      "name": "Mountain",
-      "set": "ARN",
-      "set_full_name": "Arabian Nights",
-      "scryfall_id": "c321d0e1-ff30-4424-979b-25e1a33e45d5",
-      "collector_number": "77",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/c321d0e1-ff30-4424-979b-25e1a33e45d5?format=image&version=normal",
-      "price_now": 399.99,
-      "price_before": 449.99,
-      "pct_change": -11.1
-    },
-    {
-      "name": "White Knight",
-      "set": "LEA",
-      "set_full_name": "Limited Edition Alpha",
-      "scryfall_id": "50abfba8-c9f9-4ebf-965a-4b425fe83129",
-      "collector_number": "43",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/50abfba8-c9f9-4ebf-965a-4b425fe83129?format=image&version=normal",
-      "price_now": 499.99,
-      "price_before": 549.99,
-      "pct_change": -9.1
     }
   ]
 }

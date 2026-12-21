@@ -1,32 +1,41 @@
 {
-  "generated_at": "2026-12-21T14:07:09.035328+00:00",
+  "generated_at": "2026-12-21T21:59:48.651269+00:00",
   "alerts": [
     {
-      "name": "Blood Crypt",
-      "set_name": "Star Trek",
+      "name": "Biorhythm",
+      "set_name": "Secret Lair Countdown",
+      "printing": "Normal",
+      "owner": "Joel",
+      "price_before": 13.99,
+      "price_now": 16.99,
+      "pct_change": 21.4
+    },
+    {
+      "name": "Gleaming Splendor",
+      "set_name": "The Hobbit",
       "printing": "Foil",
       "owner": "Joel",
-      "price_before": 9.99,
-      "price_now": 11.99,
-      "pct_change": 20.0
+      "price_before": 44.99,
+      "price_now": 49.99,
+      "pct_change": 11.1
     },
     {
-      "name": "Deflecting Swat",
-      "set_name": "Avatar: The Last Airbender Eternal",
-      "printing": "Normal",
+      "name": "Staff of Domination",
+      "set_name": "Commander Legends",
+      "printing": "Foil",
       "owner": "Joel",
-      "price_before": 99.99,
-      "price_now": 109.99,
-      "pct_change": 10.0
+      "price_before": 17.99,
+      "price_now": 19.99,
+      "pct_change": 11.1
     },
     {
-      "name": "Yume, Chronicler of Valor",
-      "set_name": "Mystery Booster Commander Edition",
+      "name": "Sheoldred, Whispering One",
+      "set_name": "Jumpstart",
       "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 6.49,
-      "price_now": 9.99,
-      "pct_change": 53.9
+      "owner": "Shared",
+      "price_before": 24.99,
+      "price_now": 27.99,
+      "pct_change": 12.0
     }
   ]
 }
