@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-21T17:22:17.685002+08:00",
+  "exported_at": "2026-12-21T17:27:19.902267+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -1451,6 +1451,27 @@
       "shipping_method": "SingPost Reg 2",
       "pickup_branch": "",
       "buyer_username": "DR_OZ",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000609776",
+      "created_at": "2026-12-21T17:22:00+08:00",
+      "created_display": "21/12/2026 17:22",
+      "item_name": "[FIN] Starting Town",
+      "items": [
+        {
+          "name": "[FIN] Starting Town",
+          "quantity": 1,
+          "foil": "0",
+          "price": 19.7
+        }
+      ],
+      "qty": 1,
+      "grand_total": 19.7,
+      "amount_to_receive": 19.01,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "BLUEDIAMONDS",
       "region": "SG"
     }
   ]
