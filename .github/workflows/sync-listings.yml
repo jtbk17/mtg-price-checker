@@ -1,0 +1,45 @@
+name: Sync TCGMP listings
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # every 30 minutes
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -q requests
+
+      - name: Export listings
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          TCGMP_SELLER_USER_ID: ${{ secrets.TCGMP_SELLER_USER_ID }}
+        run: |
+          python - <<'EOF'
+          import tcgmarketplace
+          from pathlib import Path
+          result = tcgmarketplace.export_my_listings(Path("docs/my_listings.json"))
+          if result is None:
+              raise SystemExit("Could not fetch listings — check TCGMP credentials")
+          print(f"Exported {len(result)} listings")
+          EOF
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/my_listings.json
+          git diff --cached --quiet || git commit -m "Sync TCGMP listings"
+          git push || (git pull --rebase && git push)
