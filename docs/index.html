@@ -1657,21 +1657,75 @@
         })
         .sort((a, b) => a.order.owner.localeCompare(b.order.owner) || a.box.localeCompare(b.box) || a.pulls[0].location.localeCompare(b.pulls[0].location));
       if (!paid.length) return;
-      const line = ({ order, pulls }) => {
+      const lineHtml = ({ order, pulls }) => {
         const wlItem = watchlistItems.find((i) => i.card_id === order.scryfallId && SHEET_FINISHES[i.printing] === order.finish);
         const imgUrl = (wlItem && wlItem.image_url) || (order.scryfallId ? `https://api.scryfall.com/cards/${order.scryfallId}?format=image&version=normal` : null);
         const nameHtml = imgUrl
           ? `<span class="play-copy-ref">${nameButton(order.name)}<span class="play-copy-tooltip"><img src="${escapeHtml(imgUrl)}" alt="" loading="lazy"></span></span>`
           : nameButton(order.name);
         const lineQty = pulls.reduce((s, p) => s + p.qty, 0);
-        const pulledRows = new Set(pulls.map((p) => p.row));
-        const altLocs = (order.locations || []).filter((l) => !pulledRows.has(l.row));
-        const altHtml = altLocs.length
-          ? ` <span class="meta">· also: ${altLocs.map((l) => `${escapeHtml(l.location)} (row ${l.row})`).join(", ")}</span>`
-          : "";
+        const pullsJson = escapeHtml(JSON.stringify(pulls));
         return `<li><label><input type="checkbox">
             <span>${pulls.map((p) => `<strong>${escapeHtml(p.location)}</strong>${pulls.length > 1 ? ` ×${p.qty}` : ""}${p.row ? ` <span class="meta">(row ${p.row})</span>` : ""}`).join(", ")}
-            · ${nameHtml}${lineQty > 1 ? ` ×${lineQty}` : ""} ${finishTag(order.finish)}${order.setCode ? ` <span class="meta">[${escapeHtml(order.setCode)}${order.collector ? ` #${escapeHtml(order.collector)}` : ""}]</span>` : ""}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}${tcgmpNote(order.tcgmp)}${altHtml}</span></label></li>`;
+            · ${nameHtml}${lineQty > 1 ? ` ×${lineQty}` : ""} ${finishTag(order.finish)}${order.setCode ? ` <span class="meta">[${escapeHtml(order.setCode)}${order.collector ? ` #${escapeHtml(order.collector)}` : ""}]</span>` : ""}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}${tcgmpNote(order.tcgmp)}</span></label>
+            <span class="missing-area"><button class="action-btn missing-btn meta" style="font-size:0.75em;padding:1px 6px;margin-left:6px;"
+              data-owner="${escapeHtml(order.owner)}" data-id="${escapeHtml(order.id)}"
+              data-scryfall="${escapeHtml(order.scryfallId)}" data-finish="${escapeHtml(order.finish)}"
+              data-pulls="${pullsJson}">Missing?</button></span></li>`;
+      };
+      const attachMissingHandlers = (container) => {
+        container.querySelectorAll(".missing-btn").forEach((missingBtn) => {
+          const { owner, id, scryfall, finish, pulls: pullsRaw } = missingBtn.dataset;
+          const pulls = JSON.parse(pullsRaw);
+          const missingArea = missingBtn.parentElement;
+          missingBtn.onclick = async () => {
+            missingBtn.disabled = true;
+            missingBtn.textContent = "…";
+            try {
+              const data = await sheetsApi("findAlternatives", { scryfallId: scryfall, finish });
+              missingArea.innerHTML = "";
+              const alts = data.alternatives || [];
+              if (!alts.length) {
+                missingArea.innerHTML = '<span class="meta">No copies found anywhere.</span>';
+                return;
+              }
+              const altEl = document.createElement("span");
+              altEl.className = "meta";
+              altEl.textContent = " Try: ";
+              alts.forEach(({ owner: altOwner, locations }) => {
+                locations.forEach((loc) => {
+                  const btn = document.createElement("button");
+                  btn.className = "action-btn";
+                  btn.style.cssText = "font-size:0.75em;padding:1px 6px;margin:0 2px;";
+                  const ownerTag = altOwner !== owner ? ` [${altOwner}]` : "";
+                  btn.textContent = `${loc.location} row ${loc.row}${ownerTag}`;
+                  btn.onclick = async () => {
+                    btn.disabled = true;
+                    btn.textContent = "…";
+                    try {
+                      await sheetsApi("reassignPull", {
+                        owner, id,
+                        fromRow: pulls[0].row, fromOwner: pulls[0].pullOwner || owner,
+                        toRow: loc.row, toLocation: loc.location, toOwner: altOwner,
+                      });
+                      renderOrders();
+                    } catch (e) {
+                      btn.disabled = false;
+                      btn.textContent = `${loc.location} row ${loc.row}${ownerTag}`;
+                      altEl.insertAdjacentHTML("beforeend", `<span style="color:red"> ${escapeHtml(e.message)}</span>`);
+                    }
+                  };
+                  altEl.appendChild(btn);
+                });
+              });
+              missingArea.appendChild(altEl);
+            } catch (e) {
+              missingBtn.disabled = false;
+              missingBtn.textContent = "Missing?";
+              missingArea.insertAdjacentHTML("beforeend", `<span class="meta" style="color:red"> ${escapeHtml(e.message)}</span>`);
+            }
+          };
+        });
       };
       // Owner -> box -> orders, in the sorted order above. An order split
       // across boxes sits under its first one and lists every location.
@@ -1693,12 +1747,13 @@
             ${owner.boxes.map((box) => `
               <div class="pick-box">
                 <div class="meta">Box ${escapeHtml(box.name)} · ${copies(box.items)} ${copies(box.items) === 1 ? "copy" : "copies"}</div>
-                <ul class="pick-list">${box.items.map(line).join("")}</ul>
+                <ul class="pick-list">${box.items.map(lineHtml).join("")}</ul>
               </div>`).join("")}
           </div>`).join("")}
         <div class="card-actions"></div>
         <div class="order-error"></div>
       `;
+      attachMissingHandlers(el);
       const actions = el.querySelector(".card-actions");
       const error = el.querySelector(".order-error");
       const boxes = [...el.querySelectorAll(".pick-list input")];

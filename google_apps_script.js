@@ -189,17 +189,17 @@ const ACTIONS = {
     }
     const inv = readInventory(req.owner);
     if (order.status === PAID) {
-      pulledRows(inv, order).forEach(({ row, qty }) => inv.add(row, "Pulled", -qty));
+      pulledRows(inv, order).forEach(({ row, qty, inv: pi }) => pi.add(row, "Pulled", -qty));
       update({ "Status": AWAITING, "Location": "", "Inventory row": "", "Paid": "" });
     } else if (order.status === SOLD) {
-      pulledRows(inv, order, "sold").forEach(({ row, qty }) => {
-        inv.add(row, "Sold", -qty);
-        inv.add(row, "Pulled", qty);
+      pulledRows(inv, order, "sold").forEach(({ row, qty, inv: pi }) => {
+        pi.add(row, "Sold", -qty);
+        pi.add(row, "Pulled", qty);
       });
       update({ "Status": PAID, "Closed": "" });
     } else if (order.status === CANCELLED && order.pulls.length) {
       // Cancelled after being paid: its copies went back in the box.
-      pulledRows(inv, order, "inBox").forEach(({ row, qty }) => inv.add(row, "Pulled", qty));
+      pulledRows(inv, order, "inBox").forEach(({ row, qty, inv: pi }) => pi.add(row, "Pulled", qty));
       update({ "Status": PAID, "Closed": "" });
     } else if (order.status === CANCELLED) {
       update({ "Status": AWAITING, "Closed": "" });
@@ -221,14 +221,14 @@ const ACTIONS = {
       const inv = invs[owner] || (invs[owner] = readInventory(owner));
       const rows = pulledRows(inv, order);
       rows.forEach(({ row, qty }) => need.set(row, (need.get(row) || 0) + qty));
-      return { inv, rows };
+      return { rows };
     });
     for (const [row, qty] of need) {
       if (row.pulled < qty) throw new Error(`Pulled is only ${row.pulled} at ${row.location} — fix Sold/Pulled by hand`);
     }
-    plans.forEach(({ inv, rows }) => rows.forEach(({ row, qty }) => {
-      inv.add(row, "Pulled", -qty);
-      inv.add(row, "Sold", qty);
+    plans.forEach(({ rows }) => rows.forEach(({ row, qty, inv: pi }) => {
+      pi.add(row, "Pulled", -qty);
+      pi.add(row, "Sold", qty);
     }));
     const closed = new Date();
     found.forEach(({ update }) => update({ "Status": SOLD, "Closed": closed }));
@@ -318,6 +318,48 @@ const ACTIONS = {
     return { locations: locationsOf(readInventory(req.owner), req.scryfallId, req.finish) };
   },
 
+  // All in-box locations for a card across every owner's inventory.
+  findAlternatives(req) {
+    const result = [];
+    for (const owner of Object.keys(SHEET_PROPERTIES)) {
+      if (!sheetIdFor(owner)) continue;
+      const locs = locationsOf(readInventory(owner), req.scryfallId, req.finish);
+      if (locs.length) result.push({ owner, locations: locs });
+    }
+    return { alternatives: result };
+  },
+
+  // Swap a pull from one slot/owner to another on a Paid order.
+  // Decrements Pulled on the old row and marks it Sold (missing).
+  // Increments Pulled on the new row (may be a different owner).
+  reassignPull(req) {
+    const { order, update } = findOrder(req.owner, req.id);
+    if (order.status !== PAID) throw new Error("Can only reassign pulls on a Paid order");
+    const fromOwner = req.fromOwner || req.owner;
+    const toOwner = req.toOwner || req.owner;
+    const pullIdx = order.pulls.findIndex((p) => p.row === req.fromRow && (p.pullOwner || req.owner) === fromOwner);
+    if (pullIdx < 0) throw new Error(`Pull from row ${req.fromRow} not found on this order`);
+    const oldPull = order.pulls[pullIdx];
+    // Undo old pull and mark as missing so it won't be relisted.
+    const fromInv = readInventory(fromOwner);
+    const fromRow = fromInv.rows.find((r) => r.row === req.fromRow);
+    if (!fromRow) throw new Error(`Row ${req.fromRow} not found in ${fromOwner}'s inventory`);
+    if (fromRow.pulled < oldPull.qty) throw new Error(`Pulled is only ${fromRow.pulled} at ${fromRow.location}`);
+    fromInv.add(req.fromRow, "Pulled", -oldPull.qty);
+    fromInv.add(req.fromRow, "Sold", oldPull.qty);
+    // Apply new pull.
+    const toInv = toOwner === fromOwner ? fromInv : readInventory(toOwner);
+    const toRow = toInv.rows.find((r) => r.row === req.toRow);
+    if (!toRow) throw new Error(`Row ${req.toRow} not found in ${toOwner}'s inventory`);
+    if (toRow.inBox < oldPull.qty) throw new Error(`Only ${toRow.inBox} in box at ${req.toLocation}`);
+    toInv.add(req.toRow, "Pulled", oldPull.qty);
+    // Update order.
+    const newPull = Object.assign({ row: req.toRow, location: req.toLocation, qty: oldPull.qty }, toOwner !== req.owner ? { pullOwner: toOwner } : {});
+    const newPulls = order.pulls.map((p, i) => i === pullIdx ? newPull : p);
+    update(pullsColumns(newPulls, req.owner));
+    return { order: findOrder(req.owner, req.id).order };
+  },
+
   // Brings TCGMP's paid, not yet dropped off orders (req.orders, from
   // docs/tcgmp_orders.json) into the sheets. Without req.apply it only says
   // what it would do.
@@ -382,9 +424,9 @@ const ACTIONS = {
     const { order, update } = findOrder(req.owner, req.id);
     if (order.status !== PAID) throw new Error(`Order is ${order.status}, not ${PAID}`);
     const inv = readInventory(req.owner);
-    pulledRows(inv, order).forEach(({ row, qty }) => {
-      inv.add(row, "Pulled", -qty);
-      inv.add(row, "Sold", qty);
+    pulledRows(inv, order).forEach(({ row, qty, inv: pi }) => {
+      pi.add(row, "Pulled", -qty);
+      pi.add(row, "Sold", qty);
     });
     update({ "Status": SOLD, "Closed": new Date() });
     return { order: findOrder(req.owner, req.id).order };
@@ -1471,26 +1513,38 @@ function locationsOf(inv, scryfallId, finish) {
 // How a paid order records where its copies came from. One row keeps the
 // plain form ("B01-02" / 3); several are listed with their counts
 // ("B01-01 ×3, B01-02 ×7" / "2 ×3, 3 ×7") — "×" so Sheets never reads them
-// as a number or a time.
-function pullsColumns(pulls) {
-  if (pulls.length === 1) return { "Location": pulls[0].location, "Inventory row": pulls[0].row };
+// as a number or a time. Cross-owner pulls are prefixed: "Shared:B01-02" / "Shared:3".
+function pullsColumns(pulls, orderOwner) {
+  const fmtLoc = (p) => (p.pullOwner && p.pullOwner !== orderOwner) ? `${p.pullOwner}:${p.location}` : p.location;
+  const fmtRow = (p) => (p.pullOwner && p.pullOwner !== orderOwner) ? `${p.pullOwner}:${p.row}` : String(p.row);
+  if (pulls.length === 1) return { "Location": fmtLoc(pulls[0]), "Inventory row": fmtRow(pulls[0]) };
   return {
-    "Location": pulls.map((p) => `${p.location} ×${p.qty}`).join(", "),
-    "Inventory row": pulls.map((p) => `${p.row} ×${p.qty}`).join(", "),
+    "Location": pulls.map((p) => `${fmtLoc(p)} ×${p.qty}`).join(", "),
+    "Inventory row": pulls.map((p) => `${fmtRow(p)} ×${p.qty}`).join(", "),
   };
 }
 
 function parsePulls(location, inventoryRow, qty) {
-  const rows = String(inventoryRow).match(/\d+\s*×\s*\d+/g);
-  if (!rows) {
-    const row = Number(inventoryRow);
-    return row ? [{ row, location: String(location), qty }] : [];
+  const locStr = String(location);
+  const rowStr = String(inventoryRow);
+  const parseOwner = (s) => { const m = s.match(/^([A-Za-z]+):(.+)$/); return m ? { pullOwner: m[1], val: m[2] } : { val: s }; };
+  // Multi-pull: entries contain "×"
+  const multi = rowStr.match(/(?:[A-Za-z]+:)?\d+\s*×\s*\d+/g);
+  if (multi) {
+    const locs = locStr.split(",").map((l) => l.replace(/\s*×\s*\d+\s*$/, "").trim());
+    return multi.map((r, i) => {
+      const { pullOwner, val } = parseOwner(r);
+      const [row, n] = val.split("×").map((x) => Number(x.trim()));
+      const { val: rawLoc } = parseOwner(locs[i] || "");
+      return Object.assign({ row, location: rawLoc, qty: n }, pullOwner ? { pullOwner } : {});
+    });
   }
-  const locations = String(location).split(",").map((l) => l.replace(/×\s*\d+\s*$/, "").trim());
-  return rows.map((r, i) => {
-    const [row, n] = r.split("×").map((x) => Number(x.trim()));
-    return { row, location: locations[i] || "", qty: n };
-  });
+  // Single pull
+  const { pullOwner, val } = parseOwner(rowStr);
+  const row = Number(val);
+  if (!row) return [];
+  const { val: loc } = parseOwner(locStr);
+  return [Object.assign({ row, location: loc, qty }, pullOwner ? { pullOwner } : {})];
 }
 
 // The rows a paid order pulled from, each checked against what it recorded
@@ -1498,17 +1552,23 @@ function parsePulls(location, inventoryRow, qty) {
 // — and that each still has the copies about to be moved out of `from`
 // (pulled, sold, or inBox when putting cancelled copies back).
 const FROM_LABELS = { pulled: "Pulled", sold: "Sold", inBox: "In box" };
+// Returns { row, qty, inv } per pull; inv is the owner-specific inventory
+// object for cross-owner pulls (when pullOwner differs from order.owner).
 function pulledRows(inv, order, from = "pulled") {
   if (!order.pulls.length) throw new Error("This order doesn't say which rows it pulled from — fix Sold/Pulled by hand");
+  const invCache = { [order.owner]: inv };
   return order.pulls.map((p) => {
-    const row = inv.rows.find((r) => r.row === p.row);
+    const pullInv = p.pullOwner
+      ? (invCache[p.pullOwner] || (invCache[p.pullOwner] = readInventory(p.pullOwner)))
+      : inv;
+    const row = pullInv.rows.find((r) => r.row === p.row);
     if (!row || row.scryfallId !== order.scryfallId || row.finish !== order.finish || row.location !== p.location) {
       throw new Error(`Inventory row ${p.row} no longer holds this card at ${p.location} — fix Sold/Pulled by hand`);
     }
     if (row[from] < p.qty) {
       throw new Error(`${FROM_LABELS[from]} is only ${row[from]} at ${row.location} — fix Sold/Pulled by hand`);
     }
-    return { row, qty: p.qty };
+    return { row, qty: p.qty, inv: pullInv };
   });
 }
 
