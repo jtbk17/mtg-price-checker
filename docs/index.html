@@ -843,7 +843,8 @@
         <div class="meta">${escapeHtml(deal.set_name || "")} #${escapeHtml(deal.collector_number || "")}</div>
         <div class="meta">${escapeHtml(FINISH_LABELS[deal.finish] || deal.finish)} · NM${deal.lang && deal.lang !== "en" ? ` · ${escapeHtml(deal.lang.toUpperCase())}` : ""}</div>
         <div class="meta tcg-marketplace">TCGMP from: ${formatPrice(deal.cheapest_price)}</div>
-        <div class="meta gog-price">${label}: ${formatPrice(deal.sell_at)}</div>
+        <div class="meta ck-buylist">CK buylist: ${formatPrice(deal.cardkingdom_buylist_price == null ? null : deal.cardkingdom_buylist_price * fxSgdPerUsd)}</div>
+        <div class="meta gog-price">GOG Cash: ${formatPrice(deal.cardkingdom_buylist_price == null ? null : deal.cardkingdom_buylist_price * GOG_CASH_MULTIPLIER)}</div>
         <div class="price margin">+${formatPrice(deal.margin)} <span class="meta margin">(+${deal.profit_pct.toFixed(0)}%)</span></div>
         <div class="supply">${copies} cop${copies === 1 ? "y" : "ies"} under ${label} · ${formatPrice(deal.total_profit)} total</div>
       `;
