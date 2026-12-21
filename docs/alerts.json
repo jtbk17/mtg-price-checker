@@ -1,4 +1,32 @@
 {
-  "generated_at": "2026-12-20T14:34:17.081311+00:00",
-  "alerts": []
+  "generated_at": "2026-12-21T14:07:09.035328+00:00",
+  "alerts": [
+    {
+      "name": "Blood Crypt",
+      "set_name": "Star Trek",
+      "printing": "Foil",
+      "owner": "Joel",
+      "price_before": 9.99,
+      "price_now": 11.99,
+      "pct_change": 20.0
+    },
+    {
+      "name": "Deflecting Swat",
+      "set_name": "Avatar: The Last Airbender Eternal",
+      "printing": "Normal",
+      "owner": "Joel",
+      "price_before": 99.99,
+      "price_now": 109.99,
+      "pct_change": 10.0
+    },
+    {
+      "name": "Yume, Chronicler of Valor",
+      "set_name": "Mystery Booster Commander Edition",
+      "printing": "Normal",
+      "owner": "Joel",
+      "price_before": 6.49,
+      "price_now": 9.99,
+      "pct_change": 53.9
+    }
+  ]
 }
