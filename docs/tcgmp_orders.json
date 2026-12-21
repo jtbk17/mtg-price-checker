@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-21T14:27:17.436493+08:00",
+  "exported_at": "2026-12-21T14:32:28.576346+08:00",
   "pending": [
     {
       "order_id": "SG0000606096",
@@ -1367,6 +1367,27 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Jurong Games Haven",
       "buyer_username": "EVIANCE",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000609529",
+      "created_at": "2026-12-21T14:29:00+08:00",
+      "created_display": "21/12/2026 14:29",
+      "item_name": "[SPM] Spider-Punk (V3 - Scene Borderless)",
+      "items": [
+        {
+          "name": "[SPM] Spider-Punk (V3 - Scene Borderless)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 4.99
+        }
+      ],
+      "qty": 1,
+      "grand_total": 4.99,
+      "amount_to_receive": 4.82,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "The Avid Collectors",
+      "buyer_username": "NLANSTER",
       "region": "SG"
     }
   ]
