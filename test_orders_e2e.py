@@ -151,7 +151,7 @@ with sync_playwright() as p:
     check("WTB button only on cards with an offer",
           frog().locator("text=Sold to WTB buyer").count() == 1 and sell("Psychic Frog").locator("text=Sold to WTB buyer").count() == 1
           and sell("No Offer").locator("text=Sold to WTB buyer").count() == 0
-          and [b.strip() for b in sell("No Offer").locator("button:not(.copy-name):not(.finish-swap)").all_inner_texts()] == ["Sold to GOG"])
+          and [b.strip() for b in sell("No Offer").locator("button:not(.copy-name):not(.finish-swap)").all_inner_texts()] == ["Sold to GOG", "Sold to CK direct"])
     check("listed card gets Sold on TCGMP instead",
           sell("Sol Ring").locator("text=Sold on TCGMP").count() == 1 and sell("Sol Ring").locator("text=Sold to WTB buyer").count() == 0)
 
@@ -250,7 +250,7 @@ with sync_playwright() as p:
 
     # ---- Listing orders via drops ("Looks sold?" UI sunsetted in dc9ea39f; set up state via API) ----
     gas.evaluate(
-        "s => doPost({postData:{contents: JSON.stringify({action:'offer',passcode:'pw',owner:'Joel',scryfallId:'sol',finish:'foil',qty:1,type:'Listing',source:s})}}).s",
+        "s => doPost({postData:{contents: JSON.stringify({action:'offer',passcode:'pw',owner:'Joel',name:'Sol Ring',scryfallId:'sol',finish:'foil',qty:1,type:'Listing',source:s})}}).s",
         sales["drops"][0]["id"])
     oj = orders("J")
     check("recorded into Joel's sheet with the drop as source",
@@ -264,7 +264,7 @@ with sync_playwright() as p:
         sales["drops"][0]["id"])
     check("...not even into the other owner's sheet", not dup2["ok"] and "already recorded" in dup2["error"], dup2)
     gas.evaluate(
-        "s => doPost({postData:{contents: JSON.stringify({action:'offer',passcode:'pw',owner:'Shared',scryfallId:'waste',finish:'normal',qty:1,type:'Listing',source:s})}}).s",
+        "s => doPost({postData:{contents: JSON.stringify({action:'offer',passcode:'pw',owner:'Shared',name:'Wasteland',scryfallId:'waste',finish:'normal',qty:1,type:'Listing',source:s})}}).s",
         sales["drops"][1]["id"])
     check("drop recorded with chosen copies", orders("S")[-1][2] == "Wasteland" and orders("S")[-1][6] == 1)
     pg.reload(); pg.wait_for_timeout(1000)
