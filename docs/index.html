@@ -680,7 +680,7 @@
 
     function renderPortfolioValue(items) {
       const total = items.reduce(
-        (sum, item) => sum + (item.latest_price != null ? item.latest_price * (item.quantity || 1) : 0),
+        (sum, item) => sum + (item.latest_price != null ? item.latest_price * fxSgdPerUsd * (item.quantity || 1) : 0),
         0
       );
       const totalCards = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
@@ -705,10 +705,10 @@
       const pct = gainPct(item);
       if (pct == null) return "";
       const qty = item.quantity || 1;
-      const total = (item.latest_price - item.purchase_price) * qty;
+      const total = (item.latest_price - item.purchase_price) * qty * fxSgdPerUsd;
       const direction = total >= 0 ? "up" : "down";
       const sign = total >= 0 ? "+" : "";
-      return `<div class="meta">Cost ${formatPrice(item.purchase_price)}/ea · <span class="delta ${direction}">${sign}${total.toFixed(2)} (${sign}${(pct * 100).toFixed(1)}%)</span></div>`;
+      return `<div class="meta">Cost ${formatPrice(item.purchase_price * fxSgdPerUsd)}/ea · <span class="delta ${direction}">${sign}${total.toFixed(2)} (${sign}${(pct * 100).toFixed(1)}%)</span></div>`;
     }
 
     // The price lines every watchlist-based card shows (watchlist, Good
@@ -716,9 +716,9 @@
     function priceLinesHtml(item, { ckPrice = false } = {}) {
       const buylist = item.cardkingdom_buylist_price;
       return `
-        ${ckPrice ? `<div class="meta">CK price: ${formatPrice(item.latest_price)}</div>` : ""}
+        ${ckPrice ? `<div class="meta">CK price: ${formatPrice(item.latest_price == null ? null : item.latest_price * fxSgdPerUsd)}</div>` : ""}
         ${gainLossHtml(item)}
-        <div class="meta ck-buylist">CK buylist: ${formatPrice(buylist)}</div>
+        <div class="meta ck-buylist">CK buylist: ${formatPrice(buylist == null ? null : buylist * fxSgdPerUsd)}</div>
         <div class="meta gog-price">GOG Cash: ${formatPrice(buylist == null ? null : buylist * GOG_CASH_MULTIPLIER)}</div>
         <div class="meta gog-price">GOG Credit: ${formatPrice(buylist == null ? null : buylist * GOG_CREDIT_MULTIPLIER)}</div>
         <div class="meta tcg-marketplace">TCGMP: ${formatPrice(item.tcgmarketplace_price)}</div>
@@ -727,7 +727,7 @@
     }
 
     function watchlistCard(item) {
-      const delta = deltaInfo(item.latest_price, item.previous_price);
+      const delta = deltaInfo(item.latest_price == null ? null : item.latest_price * fxSgdPerUsd, item.previous_price == null ? null : item.previous_price * fxSgdPerUsd);
       const qty = item.quantity || 1;
       const el = document.createElement("div");
       el.className = "card";
@@ -735,7 +735,7 @@
         ${cardImageHtml(item)}
         <div class="name">${nameButton(item.name)}${qty > 1 ? ` <span class="meta">×${qty}</span>` : ""}</div>
         ${cardMetaHtml(item)}
-        <div class="price">${formatPrice(item.latest_price)}${qty > 1 && item.latest_price != null ? ` <span class="meta">(${formatPrice(item.latest_price * qty)} total)</span>` : ""}</div>
+        <div class="price">${formatPrice(item.latest_price == null ? null : item.latest_price * fxSgdPerUsd)}${qty > 1 && item.latest_price != null ? ` <span class="meta">(${formatPrice(item.latest_price * fxSgdPerUsd * qty)} total)</span>` : ""}</div>
         ${delta ? `<div class="delta ${delta.direction}">${delta.text}</div>` : ""}
         ${priceLinesHtml(item)}
         <canvas></canvas>
@@ -790,7 +790,7 @@
     // buylist price.
     const THRESHOLDS = {
       gog: { multiplier: GOG_CASH_MULTIPLIER, label: "GOG Cash" },
-      ck: { multiplier: 1, label: "CK buylist" },
+      ck: { useFx: true, label: "CK buylist" },
     };
 
     function currentThreshold() {
@@ -802,9 +802,9 @@
     // under the threshold. Older deals.json files without listings can
     // only be shown at GOG Cash.
     function dealAt(d, threshold) {
-      const sellAt = d.cardkingdom_buylist_price * threshold.multiplier;
+      const sellAt = threshold.useFx ? d.cardkingdom_buylist_price * fxSgdPerUsd : d.cardkingdom_buylist_price * threshold.multiplier;
       if (!d.listings) {
-        if (threshold.multiplier !== GOG_CASH_MULTIPLIER) return null;
+        if (threshold.useFx) return null;
         const copies = d.copies_under_gog_cash;
         return {
           ...d,
