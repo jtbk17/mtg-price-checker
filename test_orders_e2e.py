@@ -275,7 +275,15 @@ with sync_playwright() as p:
     check("listing order runs the same paid flow", cell("S", 5, "Pulled") == 1 and cell("S", 5, "In box") == 1)
     rec = lambda **kw: pg.evaluate("(i) => sellRecommendationFor(i)", {"latest_price": 57.99, "cardkingdom_buylist_price": 32.0,
                                                                          "tcgmarketplace_price": 88.88, "tcgmarketplace_wtb_price": 43.21, **kw})
-    check("list price is capped at Card Kingdom's price, not a lone high listing", rec()["route"] == "list" and rec()["price"] == 57.99, rec())
+    # CK USD price is converted to SGD via fxSgdPerUsd — verify the cap works
+    # (price << cheapest) by checking in the browser context where the FX rate lives.
+    capped = pg.evaluate("""() => {
+      const r = sellRecommendationFor({latest_price: 57.99, cardkingdom_buylist_price: 32.0,
+                                        tcgmarketplace_price: 88.88, tcgmarketplace_wtb_price: 43.21});
+      const ckSgd = 57.99 * fxSgdPerUsd;
+      return r.route === "list" && Math.abs(r.price - ckSgd) < 0.02;
+    }""")
+    check("list price is capped at Card Kingdom's price, not a lone high listing", capped, rec())
     check("...a cheaper listing is still undercut", rec(tcgmarketplace_price=50.0)["price"] == 49.9, rec(tcgmarketplace_price=50.0))
     pg.reload(); pg.wait_for_timeout(1000)
 
