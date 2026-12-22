@@ -1,28 +1,6 @@
 {
-  "exported_at": "2026-12-22T15:27:34.807223+08:00",
+  "exported_at": "2026-12-22T15:32:27.292978+08:00",
   "pending": [
-    {
-      "order_id": "SG0000606120",
-      "created_at": "2026-12-19T00:49:00+08:00",
-      "created_display": "19/12/2026 00:49",
-      "item_name": "[C19] Sanctum of Eternity",
-      "items": [
-        {
-          "name": "[C19] Sanctum of Eternity",
-          "quantity": 1,
-          "foil": "0",
-          "price": 12.99,
-          "collector": "59"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 12.99,
-      "amount_to_receive": 12.54,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "buyer_username": "ANDYLIM",
-      "region": "SG"
-    },
     {
       "order_id": "SG0000606131",
       "created_at": "2026-12-19T00:56:00+08:00",
@@ -1869,6 +1847,70 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "buyer_username": "BENDIT",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000610971",
+      "created_at": "2026-12-22T15:28:00+08:00",
+      "created_display": "22/12/2026 15:28",
+      "item_name": "[MKC] Tainted Isle (+6 more)",
+      "items": [
+        {
+          "name": "[MKC] Tainted Isle",
+          "quantity": 1,
+          "foil": "0",
+          "price": 3.48,
+          "collector": "300"
+        },
+        {
+          "name": "[BFZ] Breaker of Armies",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.49,
+          "collector": "3"
+        },
+        {
+          "name": "[MOC] Fractured Powerstone",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.49,
+          "collector": "357"
+        },
+        {
+          "name": "[TLA] Obsessive Pursuit (V2 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.24,
+          "collector": "112"
+        },
+        {
+          "name": "[TLE] Diresight",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.29,
+          "collector": "162"
+        },
+        {
+          "name": "[MKC] Choked Estuary",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.58,
+          "collector": "254"
+        },
+        {
+          "name": "[MKC] Unshakable Tail (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.68,
+          "collector": "29"
+        }
+      ],
+      "qty": 7,
+      "grand_total": 7.25,
+      "amount_to_receive": 7.0,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Ang Mo Kio Games Haven",
+      "buyer_username": "ITSWAN",
       "region": "SG"
     }
   ]
