@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-22T16:32:08.136862+08:00",
+  "exported_at": "2026-12-22T16:37:23.808487+08:00",
   "pending": [
     {
       "order_id": "SG0000606216",
@@ -1302,94 +1302,6 @@
       "region": "MY"
     },
     {
-      "order_id": "SG0000609519",
-      "created_at": "2026-12-21T14:22:00+08:00",
-      "created_display": "21/12/2026 14:22",
-      "item_name": "[MH3] Shifting Woodland (V2-Borderless)",
-      "items": [
-        {
-          "name": "[MH3] Shifting Woodland (V2-Borderless)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 10.99,
-          "collector": "357"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 10.99,
-      "amount_to_receive": 10.61,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Jurong Games Haven",
-      "buyer_username": "EVIANCE",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000609529",
-      "created_at": "2026-12-21T14:29:00+08:00",
-      "created_display": "21/12/2026 14:29",
-      "item_name": "[SPM] Spider-Punk (V3 - Scene Borderless)",
-      "items": [
-        {
-          "name": "[SPM] Spider-Punk (V3 - Scene Borderless)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 4.99,
-          "collector": "207"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 4.99,
-      "amount_to_receive": 4.82,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "The Avid Collectors",
-      "buyer_username": "NLANSTER",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000609588",
-      "created_at": "2026-12-21T14:45:00+08:00",
-      "created_display": "21/12/2026 14:45",
-      "item_name": "[BRR] Soul-Guide Lantern (V1 - Retro)",
-      "items": [
-        {
-          "name": "[BRR] Soul-Guide Lantern (V1 - Retro)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.49,
-          "collector": "54"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.49,
-      "amount_to_receive": 0.47,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "buyer_username": "ZHAFSCAPE",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000609712",
-      "created_at": "2026-12-21T15:50:00+08:00",
-      "created_display": "21/12/2026 15:50",
-      "item_name": "[FRA] Karn, Argent Defender (V2)",
-      "items": [
-        {
-          "name": "[FRA] Karn, Argent Defender (V2)",
-          "quantity": 2,
-          "foil": "0",
-          "price": 0.99,
-          "collector": "320"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 1.98,
-      "amount_to_receive": 1.91,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "buyer_username": "KATANARIC",
-      "region": "SG"
-    },
-    {
       "order_id": "SG0000609753",
       "created_at": "2026-12-21T17:01:00+08:00",
       "created_display": "21/12/2026 17:01",
@@ -1409,123 +1321,6 @@
       "shipping_method": "SingPost Reg 2",
       "pickup_branch": "",
       "buyer_username": "DR_OZ",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000609776",
-      "created_at": "2026-12-21T17:22:00+08:00",
-      "created_display": "21/12/2026 17:22",
-      "item_name": "[FIN] Starting Town",
-      "items": [
-        {
-          "name": "[FIN] Starting Town",
-          "quantity": 1,
-          "foil": "0",
-          "price": 19.7,
-          "collector": "289"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 19.7,
-      "amount_to_receive": 19.01,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "buyer_username": "BLUEDIAMONDS",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000609795",
-      "created_at": "2026-12-21T17:43:00+08:00",
-      "created_display": "21/12/2026 17:43",
-      "item_name": "[M3C] Desert Warfare (V2-Extended Art)",
-      "items": [
-        {
-          "name": "[M3C] Desert Warfare (V2-Extended Art)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.47,
-          "collector": "64"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.47,
-      "amount_to_receive": 0.45,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "The Avid Collectors",
-      "buyer_username": "WORMM",
-      "region": "SG"
-    },
-    {
-      "order_id": "MY0000522936",
-      "created_at": "2026-12-21T18:48:00+08:00",
-      "created_display": "21/12/2026 18:48",
-      "item_name": "[MH3] Nyxborn Hydra (+1 more)",
-      "items": [
-        {
-          "name": "[MH3] Nyxborn Hydra",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.29,
-          "collector": "164"
-        },
-        {
-          "name": "[MKM] Doppelgang (V2 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 1.49,
-          "collector": "198"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 1.78,
-      "amount_to_receive": 1.72,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "The Weatherlight Enterprise",
-      "buyer_username": "CORNEOON",
-      "region": "MY"
-    },
-    {
-      "order_id": "SG0000609950",
-      "created_at": "2026-12-21T19:19:00+08:00",
-      "created_display": "21/12/2026 19:19",
-      "item_name": "[DMU] Contaminated Aquifer",
-      "items": [
-        {
-          "name": "[DMU] Contaminated Aquifer",
-          "quantity": 1,
-          "foil": "1",
-          "price": 0.99,
-          "collector": "245"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.99,
-      "amount_to_receive": 0.96,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "buyer_username": "HUMJIBO",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610051",
-      "created_at": "2026-12-21T20:55:00+08:00",
-      "created_display": "21/12/2026 20:55",
-      "item_name": "[MH3] Glimpse the Impossible",
-      "items": [
-        {
-          "name": "[MH3] Glimpse the Impossible",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.12,
-          "collector": "124"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.12,
-      "amount_to_receive": 0.11,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "buyer_username": "DOTSBOI",
       "region": "SG"
     },
     {
@@ -1576,28 +1371,6 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "buyer_username": "PUSHTOSTART",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610264",
-      "created_at": "2026-12-21T23:17:00+08:00",
-      "created_display": "21/12/2026 23:17",
-      "item_name": "[MH3] Hydroelectric Specimen // Hydroelectric Laboratory",
-      "items": [
-        {
-          "name": "[MH3] Hydroelectric Specimen // Hydroelectric Laboratory",
-          "quantity": 1,
-          "foil": "0",
-          "price": 2.79,
-          "collector": "240"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 2.79,
-      "amount_to_receive": 2.69,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "buyer_username": "ALANTAY",
       "region": "SG"
     },
     {
