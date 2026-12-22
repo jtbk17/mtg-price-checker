@@ -32,6 +32,14 @@ def sheets_post(passcode, payload):
     return data
 
 
+def _pulls_for(drop_entry, all_candidates):
+    """Return the pulls list for the matching candidate order, or [] if missing."""
+    for o in all_candidates:
+        if o.get("id") == drop_entry.get("id") and o.get("owner") == drop_entry.get("owner"):
+            return o.get("pulls") or []
+    return []
+
+
 def run():
     passcode = os.environ.get("SHEETS_PASSCODE")
     if not passcode:
@@ -69,6 +77,24 @@ def run():
 
     if not to_drop:
         logger.info("No completed orders found — nothing to do")
+        return
+
+    # Filter out orders with no inventory row (pulls=[]) — they need manual fixing.
+    cand_map = {(c["owner"], c["id"]): c for c in candidates}
+    no_pulls = [o for o in to_drop if not _pulls_for(o, candidates)]
+    if no_pulls:
+        names = ", ".join(
+            cand_map.get((o["owner"], o["id"]), {}).get("name", o["id"])
+            for o in no_pulls
+        )
+        logger.warning(
+            "Skipping %d order(s) with no inventory row — fix column J by hand: %s",
+            len(no_pulls), names,
+        )
+    to_drop = [o for o in to_drop if _pulls_for(o, candidates)]
+
+    if not to_drop:
+        logger.info("All completed orders lack inventory rows — nothing to auto-mark")
         return
 
     # 3. Mark them all as dropped off in the sheet.
