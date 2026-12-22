@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-22T23:37:07.848157+08:00",
+  "exported_at": "2026-12-22T23:42:12.773830+08:00",
   "pending": [
     {
       "order_id": "SG0000609753",
@@ -435,6 +435,28 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Jurong Games Haven",
       "buyer_username": "THEBADJOKE",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000611601",
+      "created_at": "2026-12-22T23:39:00+08:00",
+      "created_display": "22/12/2026 23:39",
+      "item_name": "[EOE] Adagia, Windswept Bastion (V1 - Regular)",
+      "items": [
+        {
+          "name": "[EOE] Adagia, Windswept Bastion (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 6.49,
+          "collector": "250"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 6.49,
+      "amount_to_receive": 6.26,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "ANTIVIOLENC3",
       "region": "SG"
     }
   ]
