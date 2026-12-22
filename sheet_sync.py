@@ -76,7 +76,10 @@ def validate_rows(sheet_rows):
         raise ValueError("Sheet has no rows — refusing to sync an empty inventory")
     for r in rows:
         if not (r.get("In box") or "").strip():
-            r["In box"] = "0"
+            qty = max(0, int(r.get("Qty") or 0))
+            sold = max(0, int(r.get("Sold") or 0))
+            pulled = max(0, int(r.get("Pulled") or 0))
+            r["In box"] = str(max(0, qty - sold - pulled))
     bad = [r for r in rows if not (r.get("In box") or "").strip().isdigit() or not (r.get("Scryfall ID") or "").strip()]
     if bad:
         names = ", ".join((r.get("Name") or "?") for r in bad[:5])
