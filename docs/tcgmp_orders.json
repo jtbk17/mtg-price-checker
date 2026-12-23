@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-23T18:42:15.136246+08:00",
+  "exported_at": "2026-12-23T18:47:15.077790+08:00",
   "pending": [
     {
       "order_id": "SG0000609753",
@@ -588,6 +588,28 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "buyer_username": "JACE111",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000612438",
+      "created_at": "2026-12-23T18:43:00+08:00",
+      "created_display": "23/12/2026 18:43",
+      "item_name": "[PLST] Sorin, Solemn Visitor",
+      "items": [
+        {
+          "name": "[PLST] Sorin, Solemn Visitor",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.47,
+          "collector": "ktk-202"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.47,
+      "amount_to_receive": 0.45,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "China Town Games Haven",
+      "buyer_username": "BINARYPIKA",
       "region": "SG"
     }
   ]
