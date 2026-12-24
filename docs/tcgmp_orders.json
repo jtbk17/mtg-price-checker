@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-24T23:52:36.916669+08:00",
+  "exported_at": "2026-12-24T23:57:25.998056+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -1002,6 +1002,28 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "buyer_username": "KARUDE",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614016",
+      "created_at": "2026-12-24T23:51:00+08:00",
+      "created_display": "24/12/2026 23:51",
+      "item_name": "[SLC] Field of the Dead (V1)",
+      "items": [
+        {
+          "name": "[SLC] Field of the Dead (V1)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 29.89,
+          "collector": "6"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 29.89,
+      "amount_to_receive": 28.84,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Beauty World Games Haven",
+      "buyer_username": "COSMOSMSBS",
       "region": "SG"
     }
   ]
