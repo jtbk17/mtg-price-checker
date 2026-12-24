@@ -106,12 +106,21 @@ def _sell_route(item, fx):
     # GoG Cash: same numerical value as CK buylist but in SGD (1:1 parity) × bonus.
     gog = ck_bl * _GOG_MULT if ck_bl is not None else None  # already SGD — no FX
 
-    if cheapest is None:
-        return "review", None
-
     # Convert USD prices to SGD for comparisons with TCGMP prices.
     ck_sgd    = ck    * fx if ck    is not None else None  # CK market in SGD
     ck_bl_sgd = ck_bl * fx if ck_bl is not None else None  # CK buylist in SGD
+
+    if cheapest is None:
+        # No competitor listed — price at CK market if we have it, otherwise review.
+        if ck_sgd:
+            floor = max(
+                (gog * (1 + _RULES["floorOverGog"])) / (1 - _RULES["tcgmpFee"]) if gog is not None else 0.0,
+                ck_bl_sgd / (1 - _RULES["tcgmpFee"]) if ck_bl_sgd is not None else 0.0,
+                wtb if wtb is not None else 0.0,
+            )
+            price = round(max(ck_sgd, floor, 0.05), 2)
+            return "list", price
+        return "review", None
 
     # Only flag doubtful when TCGMP is suspiciously below CK — the ceiling already
     # caps us at ck_sgd when competitors are above it, so no sanity check needed there.

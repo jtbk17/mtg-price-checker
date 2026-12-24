@@ -62,9 +62,6 @@ def main():
         if not key or key not in snapshot:
             continue
         our_price = snapshot[key]["price"]
-        cheapest = item.get("tcgmarketplace_price")
-        if cheapest is None:
-            continue
         route, new_price = _sell_route(item, fx)
         if route == "review":
             skipped_review += 1
@@ -126,7 +123,7 @@ def main():
         print(
             f"  {direction}  {name} ({set_name}, {finish}) "
             f"${our_price:.2f} → ${new_price:.2f}  "
-            f"[market={cheapest:.2f}, qty={total_qty}]"
+            f"[market={'none' if cheapest is None else f'{cheapest:.2f}'}, qty={total_qty}]"
         )
         to_delete.extend(ids)
         relist_payload.append({
