@@ -116,7 +116,9 @@ def _sell_route(item, fx):
     # Only flag doubtful when TCGMP is suspiciously below CK — the ceiling already
     # caps us at ck_sgd when competitors are above it, so no sanity check needed there.
     # Bulk cards (ck_sgd < $1) are always listed regardless — the market is just cheap.
-    if ck_sgd and ck_sgd >= 1.0 and cheapest < ck_sgd / _RULES["sanityFactor"]:
+    # Use CK USD (not SGD) for the lower-bound check: FX conversion adds ~30% artificial
+    # strictness since TCGMP prices are in SGD but naturally trade below CK USD.
+    if ck and ck_sgd and ck_sgd >= 1.0 and cheapest < ck / _RULES["sanityFactor"]:
         return "review", None
 
     undercut = _RULES["undercutBig"] if cheapest >= _RULES["switchPrice"] else _RULES["undercutSmall"]

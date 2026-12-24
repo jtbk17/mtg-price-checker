@@ -1016,7 +1016,8 @@
       const ckSgd   = ck   != null ? ck   * fxSgdPerUsd : null;  // CK market in SGD
       const ckBlSgd = ckBl != null ? ckBl * fxSgdPerUsd : null;  // CK buylist in SGD
       // Bulk cards (ckSgd < $1) are always listed regardless — the market is just cheap.
-      if (ckSgd && ckSgd >= 1.0 && cheapest < ckSgd / SELL_RULES.sanityFactor) {
+      // Use CK USD (not SGD) for the lower-bound check: FX adds ~30% artificial strictness.
+      if (ck != null && ckSgd && ckSgd >= 1.0 && cheapest < ck / SELL_RULES.sanityFactor) {
         return { route: "review", reason: `Listing ${formatPrice(cheapest)} vs CK ${formatPrice(ckSgd)} SGD looks off` };
       }
       const undercut = cheapest >= SELL_RULES.switchPrice ? SELL_RULES.undercutBig : SELL_RULES.undercutSmall;
