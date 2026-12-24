@@ -115,7 +115,8 @@ def _sell_route(item, fx):
 
     # Only flag doubtful when TCGMP is suspiciously below CK — the ceiling already
     # caps us at ck_sgd when competitors are above it, so no sanity check needed there.
-    if ck_sgd and cheapest < ck_sgd / _RULES["sanityFactor"]:
+    # Bulk cards (ck_sgd < $1) are always listed regardless — the market is just cheap.
+    if ck_sgd and ck_sgd >= 1.0 and cheapest < ck_sgd / _RULES["sanityFactor"]:
         return "review", None
 
     undercut = _RULES["undercutBig"] if cheapest >= _RULES["switchPrice"] else _RULES["undercutSmall"]
@@ -125,7 +126,7 @@ def _sell_route(item, fx):
         wtb if wtb is not None else 0.0,
     )
     ceiling = min(cheapest - undercut, ck_sgd) if ck_sgd else cheapest - undercut
-    price   = round(max(ceiling, floor, 0.01), 2)
+    price   = round(max(ceiling, floor, 0.05), 2)
     realistic_sale = min(price, ck_sgd) if ck_sgd else price
 
     if wtb is not None and wtb >= realistic_sale * _RULES["wtbShareOfSale"]:

@@ -970,7 +970,7 @@
       // GOG pays out with none, so comparisons against GOG use what a TCGMP
       // sale actually brings in.
       tcgmpFee: 0.04,
-      sanityFactor: 3,      // cheapest listing vs CK price beyond 3x either way: likely a data error
+      sanityFactor: 3,      // if TCGMP cheapest < CK/3 and CK >= $1: likely a data error, review manually
     };
     const ROUTES = {
       pending: { label: "Needs approval", className: "tcg-marketplace" },
@@ -1015,7 +1015,8 @@
       // Convert USD prices to SGD for all comparisons with TCGMP prices.
       const ckSgd   = ck   != null ? ck   * fxSgdPerUsd : null;  // CK market in SGD
       const ckBlSgd = ckBl != null ? ckBl * fxSgdPerUsd : null;  // CK buylist in SGD
-      if (ckSgd && (cheapest > ckSgd * SELL_RULES.sanityFactor || cheapest < ckSgd / SELL_RULES.sanityFactor)) {
+      // Bulk cards (ckSgd < $1) are always listed regardless — the market is just cheap.
+      if (ckSgd && ckSgd >= 1.0 && cheapest < ckSgd / SELL_RULES.sanityFactor) {
         return { route: "review", reason: `Listing ${formatPrice(cheapest)} vs CK ${formatPrice(ckSgd)} SGD looks off` };
       }
       const undercut = cheapest >= SELL_RULES.switchPrice ? SELL_RULES.undercutBig : SELL_RULES.undercutSmall;
@@ -1026,7 +1027,7 @@
       );
       // Never above CK SGD-equivalent: a lone high listing is one seller's ask, not proof it sells there.
       const ceiling = ckSgd ? Math.min(cheapest - undercut, ckSgd) : cheapest - undercut;
-      const price = Math.round(Math.max(ceiling, floor, 0.01) * 100) / 100;
+      const price = Math.round(Math.max(ceiling, floor, 0.05) * 100) / 100;
       const realisticSale = ckSgd ? Math.min(price, ckSgd) : price;
       if (wtb != null && wtb >= realisticSale * SELL_RULES.wtbShareOfSale) return { route: "wtb", price: wtb, gog, cheapest, wtb };
       if (gog != null && gog * (1 + SELL_RULES.gogWithin) > cheapest * (1 - SELL_RULES.tcgmpFee)) return { route: "gog", price: gog, gog, cheapest, wtb };
