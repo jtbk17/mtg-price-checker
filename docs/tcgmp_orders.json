@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-25T01:27:18.191398+08:00",
+  "exported_at": "2026-12-25T01:32:06.719057+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -1217,6 +1217,175 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "JANKENPON",
       "buyer_username": "LEOCYJ",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614160",
+      "created_at": "2026-12-25T01:26:00+08:00",
+      "created_display": "25/12/2026 01:26",
+      "item_name": "[MH3] Molten Gatekeeper (+21 more)",
+      "items": [
+        {
+          "name": "[MH3] Molten Gatekeeper",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.29,
+          "collector": "128"
+        },
+        {
+          "name": "[M20] Soulmender",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.09,
+          "collector": "37"
+        },
+        {
+          "name": "[MH2] Thornglint Bridge",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.09,
+          "collector": "258"
+        },
+        {
+          "name": "[MH3] Foreboding Landscape",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.11,
+          "collector": "221"
+        },
+        {
+          "name": "[MH3] Twisted Landscape (V1-Regular)",
+          "quantity": 4,
+          "foil": "0",
+          "price": 0.09,
+          "collector": "232"
+        },
+        {
+          "name": "[MH3] Tranquil Landscape (V1-Regular)",
+          "quantity": 4,
+          "foil": "0",
+          "price": 0.09,
+          "collector": "231"
+        },
+        {
+          "name": "[MH3] Sheltering Landscape",
+          "quantity": 3,
+          "foil": "0",
+          "price": 0.09,
+          "collector": "227"
+        },
+        {
+          "name": "[MH3] Contaminated Landscape",
+          "quantity": 3,
+          "foil": "0",
+          "price": 0.09,
+          "collector": "218"
+        },
+        {
+          "name": "[MH3] Bountiful Landscape",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.09,
+          "collector": "217"
+        },
+        {
+          "name": "[MH3] Foreboding Landscape",
+          "quantity": 3,
+          "foil": "0",
+          "price": 0.09,
+          "collector": "221"
+        },
+        {
+          "name": "[MH3] Twisted Landscape (V1-Regular)",
+          "quantity": 2,
+          "foil": "1",
+          "price": 0.11,
+          "collector": "232"
+        },
+        {
+          "name": "[DSK] Leyline of Mutation (V1 - Regular)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.11,
+          "collector": "188"
+        },
+        {
+          "name": "[MKM] Magnifying Glass",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.11,
+          "collector": "255"
+        },
+        {
+          "name": "[MSC] Wall Off",
+          "quantity": 4,
+          "foil": "1",
+          "price": 0.09,
+          "collector": "614"
+        },
+        {
+          "name": "[MSH] Invisible Woman, Sue Storm (V2)",
+          "quantity": 5,
+          "foil": "1",
+          "price": 0.1,
+          "collector": "323"
+        },
+        {
+          "name": "[MSC] General Thunderbolt Ross",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.11,
+          "collector": "595"
+        },
+        {
+          "name": "[M20] Glaring Aegis",
+          "quantity": 3,
+          "foil": "0",
+          "price": 0.1,
+          "collector": "18"
+        },
+        {
+          "name": "[CMR] Merchant Raiders",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.12,
+          "collector": "81"
+        },
+        {
+          "name": "[NEO] Anchor to Reality",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.1,
+          "collector": "45"
+        },
+        {
+          "name": "[SNC] Celestial Regulator",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.09,
+          "collector": "174"
+        },
+        {
+          "name": "[SNC] Prizefight",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.11,
+          "collector": "154"
+        },
+        {
+          "name": "[CMR] Ingenuity Engine",
+          "quantity": 3,
+          "foil": "0",
+          "price": 0.12,
+          "collector": "317"
+        }
+      ],
+      "qty": 46,
+      "grand_total": 4.69,
+      "amount_to_receive": 4.23,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "China Town Games Haven",
+      "buyer_username": "WAFFLECRISPS",
       "region": "SG"
     }
   ]
