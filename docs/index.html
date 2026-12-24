@@ -2742,6 +2742,16 @@
         watchlistItems = data.items || [];
         if (data.fx_sgd_per_usd) fxSgdPerUsd = data.fx_sgd_per_usd;
 
+        // Merge server-side keep flags so "Keep this" persists across browsers.
+        try {
+          const kfResp = await fetch("keep_flags.json", { cache: "no-store" });
+          if (kfResp.ok) {
+            const kfData = await kfResp.json();
+            (kfData.kept || []).forEach(id => keptCards.add(id));
+            localStorage.setItem("keptCards", JSON.stringify([...keptCards]));
+          }
+        } catch (_) {}
+
         const owners = [...new Set(watchlistItems.map((i) => i.owner).filter(Boolean))].sort();
         const ownerSelect = document.getElementById("owner-select");
         ownerSelect.innerHTML =

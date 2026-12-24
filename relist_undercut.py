@@ -50,7 +50,8 @@ def main():
         owners = set(args.owner)
         items = [i for i in items if i.get("owner") in owners]
 
-    # Find listed cards where a competitor is cheaper than our listed price.
+    # Find listed cards where the price should change — either we're being
+    # undercut and need to lower, or competitors are gone and we can raise.
     to_relist = []
     skipped_review = 0
     skipped_other = 0
@@ -62,8 +63,7 @@ def main():
             continue
         our_price = snapshot[key]["price"]
         cheapest = item.get("tcgmarketplace_price")
-        # Only act when someone is undercutting us (they're cheaper).
-        if cheapest is None or cheapest >= our_price:
+        if cheapest is None:
             continue
         route, new_price = _sell_route(item, fx)
         if route == "review":
@@ -72,8 +72,8 @@ def main():
         if route in ("wtb", "gog"):
             skipped_other += 1
             continue
-        # Already at or below the target — nothing to do.
-        if new_price is None or new_price >= our_price:
+        # Skip if change is trivial (< 1 cent in either direction).
+        if new_price is None or abs(new_price - our_price) < 0.01:
             continue
         to_relist.append({**item, "_our_price": our_price, "_new_price": new_price, "_key": key})
 
@@ -85,7 +85,13 @@ def main():
             print(f"  ({skipped_other} skipped — WTB/GoG route is better)")
         return
 
-    print(f"Found {len(to_relist)} undercut listing(s) to reprice:\n")
+    n_raise = sum(1 for i in to_relist if i["_new_price"] > i["_our_price"])
+    n_lower = len(to_relist) - n_raise
+    summary = ", ".join(filter(None, [
+        f"{n_lower} to lower" if n_lower else "",
+        f"{n_raise} to raise" if n_raise else "",
+    ]))
+    print(f"Found {len(to_relist)} listing(s) to reprice ({summary}):\n")
 
     # Fetch live listings once to get listing_id values.
     print("Fetching live listings from TCGMP...", flush=True)
@@ -116,10 +122,11 @@ def main():
         condition = rows[0].get("crd_condition") or "NM"
         foil = FINISH_TO_FOIL.get(finish, 0)
 
+        direction = "RAISE " if new_price > our_price else "LOWER"
         print(
-            f"  REPRICE  {name} ({set_name}, {finish}) "
+            f"  {direction}  {name} ({set_name}, {finish}) "
             f"${our_price:.2f} → ${new_price:.2f}  "
-            f"[cheapest={cheapest:.2f}, qty={total_qty}]"
+            f"[market={cheapest:.2f}, qty={total_qty}]"
         )
         to_delete.extend(ids)
         relist_payload.append({

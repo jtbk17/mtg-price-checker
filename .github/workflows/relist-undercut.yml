@@ -1,6 +1,8 @@
 name: Reprice undercut listings
 
 on:
+  schedule:
+    - cron: "0 1,7,13,19 * * *"   # every 6 h (1am/7am/1pm/7pm UTC)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -39,11 +41,11 @@ jobs:
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
         run: |
           python -u relist_undercut.py \
-            ${{ github.event.inputs.dry_run != 'false' && '--dry-run' || '' }} \
+            ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run != 'false') && '--dry-run' || '' }} \
             ${{ github.event.inputs.owner != '' && format('--owner {0}', github.event.inputs.owner) || '' }}
 
       - name: Commit refreshed listings snapshot
-        if: ${{ github.event.inputs.dry_run == 'false' }}
+        if: ${{ github.event_name == 'schedule' || github.event.inputs.dry_run == 'false' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
