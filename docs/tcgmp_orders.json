@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-25T03:07:24.101156+08:00",
+  "exported_at": "2026-12-25T03:12:27.946427+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -1466,6 +1466,35 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "buyer_username": ".23R0.",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614242",
+      "created_at": "2026-12-25T03:07:00+08:00",
+      "created_display": "25/12/2026 03:07",
+      "item_name": "[EOE] Watery Grave (V1 - Regular) (+1 more)",
+      "items": [
+        {
+          "name": "[EOE] Watery Grave (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 12.4,
+          "collector": "261"
+        },
+        {
+          "name": "[EOE] Sacred Foundry (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 9.69,
+          "collector": "256"
+        }
+      ],
+      "qty": 2,
+      "grand_total": 22.09,
+      "amount_to_receive": 21.32,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "HELLOTHISISKAN",
       "region": "SG"
     }
   ]
