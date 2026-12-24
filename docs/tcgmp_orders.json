@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-25T00:57:09.519373+08:00",
+  "exported_at": "2026-12-25T01:02:17.078557+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -1089,6 +1089,42 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Ang Mo Kio Games Haven",
       "buyer_username": "THANEGARRUS",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614119",
+      "created_at": "2026-12-25T00:57:00+08:00",
+      "created_display": "25/12/2026 00:57",
+      "item_name": "[M20] Sephara, Sky's Blade (+2 more)",
+      "items": [
+        {
+          "name": "[M20] Sephara, Sky's Blade",
+          "quantity": 1,
+          "foil": "0",
+          "price": 2.79,
+          "collector": "36"
+        },
+        {
+          "name": "[FDN] Authority of the Consuls",
+          "quantity": 1,
+          "foil": "0",
+          "price": 7.49,
+          "collector": "137"
+        },
+        {
+          "name": "[KTK] Dragon Throne of Tarkir",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.79,
+          "collector": "219"
+        }
+      ],
+      "qty": 3,
+      "grand_total": 11.07,
+      "amount_to_receive": 10.68,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Jurong Games Haven",
+      "buyer_username": "ANDZHU1986",
       "region": "SG"
     }
   ]
