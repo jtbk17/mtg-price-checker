@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-25T00:17:14.690103+08:00",
+  "exported_at": "2026-12-25T00:22:17.332116+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -1024,6 +1024,42 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "buyer_username": "COSMOSMSBS",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614057",
+      "created_at": "2026-12-25T00:20:00+08:00",
+      "created_display": "25/12/2026 00:20",
+      "item_name": "[DFT] Stock Up (+2 more)",
+      "items": [
+        {
+          "name": "[DFT] Stock Up",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.29,
+          "collector": "67"
+        },
+        {
+          "name": "[DSK] Vengeful Possession",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.19,
+          "collector": "162"
+        },
+        {
+          "name": "[SOC] Scorched Geyser (V2 - Extended Art)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.79,
+          "collector": "102"
+        }
+      ],
+      "qty": 3,
+      "grand_total": 3.27,
+      "amount_to_receive": 3.16,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Ang Mo Kio Games Haven",
+      "buyer_username": "THANEGARRUS",
       "region": "SG"
     }
   ]
