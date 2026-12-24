@@ -1,23 +1,14 @@
 {
-  "generated_at": "2026-12-23T14:07:43.101548+00:00",
+  "generated_at": "2026-12-24T14:07:55.700242+00:00",
   "alerts": [
     {
-      "name": "Hushwood Verge",
-      "set_name": "Duskmourn: House of Horror",
+      "name": "Vigor",
+      "set_name": "Secret Lair Countdown",
       "printing": "Foil",
       "owner": "Joel",
-      "price_before": 17.99,
-      "price_now": 19.99,
-      "pct_change": 11.1
-    },
-    {
-      "name": "Zhulodok, Void Gorger",
-      "set_name": "Commander Masters",
-      "printing": "Foil",
-      "owner": "Shared",
-      "price_before": 39.99,
-      "price_now": 44.99,
-      "pct_change": 12.5
+      "price_before": 29.99,
+      "price_now": 32.99,
+      "pct_change": 10.0
     }
   ]
 }
