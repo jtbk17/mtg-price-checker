@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-24T21:12:01.774014+08:00",
+  "exported_at": "2026-12-24T21:17:06.783013+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -872,6 +872,42 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "buyer_username": "BITEMELA",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613750",
+      "created_at": "2026-12-24T21:01:00+08:00",
+      "created_display": "24/12/2026 21:01",
+      "item_name": "[FDN] Exsanguinate (+2 more)",
+      "items": [
+        {
+          "name": "[FDN] Exsanguinate",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.78,
+          "collector": "173"
+        },
+        {
+          "name": "[SOA] Requisition Raid (V3 - Showcase)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.13,
+          "collector": "10"
+        },
+        {
+          "name": "[WOE] Stroke of Midnight (V1 - Regular)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.79,
+          "collector": "33"
+        }
+      ],
+      "qty": 3,
+      "grand_total": 1.7,
+      "amount_to_receive": 1.64,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Beauty World Games Haven",
+      "buyer_username": "MPTCG",
       "region": "SG"
     }
   ]
