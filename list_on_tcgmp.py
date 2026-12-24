@@ -113,7 +113,9 @@ def _sell_route(item, fx):
     ck_sgd    = ck    * fx if ck    is not None else None  # CK market in SGD
     ck_bl_sgd = ck_bl * fx if ck_bl is not None else None  # CK buylist in SGD
 
-    if ck_sgd and (cheapest > ck_sgd * _RULES["sanityFactor"] or cheapest < ck_sgd / _RULES["sanityFactor"]):
+    # Only flag doubtful when TCGMP is suspiciously below CK — the ceiling already
+    # caps us at ck_sgd when competitors are above it, so no sanity check needed there.
+    if ck_sgd and cheapest < ck_sgd / _RULES["sanityFactor"]:
         return "review", None
 
     undercut = _RULES["undercutBig"] if cheapest >= _RULES["switchPrice"] else _RULES["undercutSmall"]
