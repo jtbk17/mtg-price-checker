@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-25T00:22:17.332116+08:00",
+  "exported_at": "2026-12-25T00:27:14.652736+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -1024,6 +1024,35 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "buyer_username": "COSMOSMSBS",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614072",
+      "created_at": "2026-12-25T00:20:00+08:00",
+      "created_display": "25/12/2026 00:20",
+      "item_name": "[MH3] Molten Gatekeeper (+1 more)",
+      "items": [
+        {
+          "name": "[MH3] Molten Gatekeeper",
+          "quantity": 4,
+          "foil": "0",
+          "price": 0.22,
+          "collector": "128"
+        },
+        {
+          "name": "[MH3] Malevolent Rumble",
+          "quantity": 4,
+          "foil": "0",
+          "price": 0.89,
+          "collector": "161"
+        }
+      ],
+      "qty": 8,
+      "grand_total": 4.44,
+      "amount_to_receive": 4.28,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Jurong Games Haven",
+      "buyer_username": "COLDVIANS",
       "region": "SG"
     },
     {
