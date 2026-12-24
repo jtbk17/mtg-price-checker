@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-24T22:32:04.825678+08:00",
+  "exported_at": "2026-12-24T22:37:07.013055+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -908,6 +908,42 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "buyer_username": "MPTCG",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613865",
+      "created_at": "2026-12-24T22:32:00+08:00",
+      "created_display": "24/12/2026 22:32",
+      "item_name": "[MH3] Thraben Charm (+2 more)",
+      "items": [
+        {
+          "name": "[MH3] Thraben Charm",
+          "quantity": 3,
+          "foil": "0",
+          "price": 0.49,
+          "collector": "45"
+        },
+        {
+          "name": "[LTR] Eagles of the North (V1)",
+          "quantity": 3,
+          "foil": "0",
+          "price": 0.35,
+          "collector": "7"
+        },
+        {
+          "name": "[MID] Lunarch Veteran // Luminous Phantom",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.99,
+          "collector": "27"
+        }
+      ],
+      "qty": 7,
+      "grand_total": 3.51,
+      "amount_to_receive": 3.39,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Ang Mo Kio Games Haven",
+      "buyer_username": "SIROVENS",
       "region": "SG"
     }
   ]
