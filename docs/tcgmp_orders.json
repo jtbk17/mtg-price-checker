@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-24T15:27:01.398765+08:00",
+  "exported_at": "2026-12-24T15:32:02.883592+08:00",
   "pending": [
     {
       "order_id": "SG0000609753",
@@ -800,6 +800,56 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "buyer_username": "DAMONMTG",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613423",
+      "created_at": "2026-12-24T15:29:00+08:00",
+      "created_display": "24/12/2026 15:29",
+      "item_name": "[MH3] Envoy of the Ancestors (+4 more)",
+      "items": [
+        {
+          "name": "[MH3] Envoy of the Ancestors",
+          "quantity": 1,
+          "foil": "1",
+          "price": 1.18,
+          "collector": "23"
+        },
+        {
+          "name": "[PLC] Mana Tithe",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.98,
+          "collector": "25"
+        },
+        {
+          "name": "[SOA] Requisition Raid (V3 - Showcase)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.13,
+          "collector": "10"
+        },
+        {
+          "name": "[FDN] Divine Resilience",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.09,
+          "collector": "10"
+        },
+        {
+          "name": "[MH3] Pearl Medallion (V1-Regular)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 12.99,
+          "collector": "294"
+        }
+      ],
+      "qty": 5,
+      "grand_total": 15.37,
+      "amount_to_receive": 14.83,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Jurong Games Haven",
+      "buyer_username": "FONT3025",
       "region": "SG"
     }
   ]
