@@ -89,26 +89,23 @@ def lookup_finish(item):
     return "etched" if printing == "Etched Foil" else printing
 
 
-def _sell_route(item, fx):
+def _sell_route(item, fx=None):
     """Return (route, price) mirroring sellRecommendationFor() in docs/index.html.
 
-    fx: USD→SGD exchange rate (call get_fx_rate() once per batch, pass here).
-
     Routes: "list", "review", "wtb", "gog"
-    All prices returned are in SGD.
-    GoG Cash is already quoted in SGD (1:1 numerical parity with CK buylist USD × multiplier).
-    CK buylist and CK market price are in USD and are converted via fx.
+    All prices are in SGD.  TCGMP convention is CK USD used 1:1 as SGD —
+    no FX conversion applied to CK prices.
     """
     cheapest = item.get("tcgmarketplace_price")       # SGD
     wtb      = item.get("tcgmarketplace_wtb_price")   # SGD
-    ck_bl    = item.get("cardkingdom_buylist_price")   # USD
-    ck       = item.get("latest_price")                # USD
-    # GoG Cash: same numerical value as CK buylist but in SGD (1:1 parity) × bonus.
-    gog = ck_bl * _GOG_MULT if ck_bl is not None else None  # already SGD — no FX
+    ck_bl    = item.get("cardkingdom_buylist_price")   # USD used as SGD (1:1)
+    ck       = item.get("latest_price")                # USD used as SGD (1:1)
+    # GoG Cash: CK buylist USD × bonus, treated as SGD (same 1:1 convention).
+    gog = ck_bl * _GOG_MULT if ck_bl is not None else None
 
-    # Convert USD prices to SGD for comparisons with TCGMP prices.
-    ck_sgd    = ck    * fx if ck    is not None else None  # CK market in SGD
-    ck_bl_sgd = ck_bl * fx if ck_bl is not None else None  # CK buylist in SGD
+    # CK prices used directly as SGD — no FX conversion.
+    ck_sgd    = ck
+    ck_bl_sgd = ck_bl
 
     if cheapest is None:
         # No competitor listed — price at CK market if we have it, otherwise review.
@@ -125,9 +122,7 @@ def _sell_route(item, fx):
     # Only flag doubtful when TCGMP is suspiciously below CK — the ceiling already
     # caps us at ck_sgd when competitors are above it, so no sanity check needed there.
     # Bulk cards (ck_sgd < $1) are always listed regardless — the market is just cheap.
-    # Use CK USD (not SGD) for the lower-bound check: FX conversion adds ~30% artificial
-    # strictness since TCGMP prices are in SGD but naturally trade below CK USD.
-    if ck and ck_sgd and ck_sgd >= 1.0 and cheapest < ck / _RULES["sanityFactor"]:
+    if ck_sgd and ck_sgd >= 1.0 and cheapest < ck_sgd / _RULES["sanityFactor"]:
         return "review", None
 
     undercut = _RULES["undercutBig"] if cheapest >= _RULES["switchPrice"] else _RULES["undercutSmall"]
@@ -168,9 +163,6 @@ def main():
     if not WATCHLIST_FILE.exists():
         print(f"Error: {WATCHLIST_FILE} not found — run the nightly refresh first")
         sys.exit(1)
-
-    fx = get_fx_rate()
-    print(f"USD/SGD rate: {fx:.4f}", flush=True)
 
     data  = json.loads(WATCHLIST_FILE.read_text())
     items = data.get("items", [])
@@ -229,7 +221,7 @@ def main():
         unlisted_qty = listable_qty - listed_qty
         is_keep_one  = item.get("owner") in KEEP_ONE_OWNERS
 
-        route, price = _sell_route(item, fx)
+        route, price = _sell_route(item)
 
         if route == "wtb":
             skipped["wtb"] += 1

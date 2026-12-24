@@ -19,7 +19,7 @@ from pathlib import Path
 
 import tcgmarketplace
 from delist_review import live_listings
-from list_on_tcgmp import FINISH_TO_FOIL, KEEP_ONE_OWNERS, _sell_route, get_fx_rate
+from list_on_tcgmp import FINISH_TO_FOIL, KEEP_ONE_OWNERS, _sell_route
 
 ROOT = Path(__file__).parent
 WATCHLIST_FILE  = ROOT / "docs" / "watchlist.json"
@@ -38,9 +38,6 @@ def main():
     if not MY_LISTINGS_FILE.exists():
         print(f"Error: {MY_LISTINGS_FILE} not found — run the nightly refresh first")
         sys.exit(1)
-
-    fx = get_fx_rate()
-    print(f"USD/SGD rate: {fx:.4f}", flush=True)
 
     data = json.loads(WATCHLIST_FILE.read_text())
     snapshot = json.loads(MY_LISTINGS_FILE.read_text()).get("listings", {})
@@ -62,7 +59,7 @@ def main():
         if not key or key not in snapshot:
             continue
         our_price = snapshot[key]["price"]
-        route, new_price = _sell_route(item, fx)
+        route, new_price = _sell_route(item)
         if route == "review":
             skipped_review += 1
             continue
