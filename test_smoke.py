@@ -2948,25 +2948,41 @@ class TestBulkListConditionCodes(unittest.TestCase):
         self.assertEqual([p["condition"] for p in post.call_args.kwargs["json"]],
                          ["NM", "SP", "DMG", "NM", "NM"])
 
-class TestDoubtfulPricesAreNotAutoListed(unittest.TestCase):
-    def test_review_route_is_held_for_every_owner(self):
+class TestAutoListingRoutes(unittest.TestCase):
+    def _list(self, items):
+        """Runs list_on_tcgmp over `items`; the cards it sent to TCGMP."""
         import list_on_tcgmp
+
         card = {"name": "X", "set_name": "Set", "quantity": 3, "printing": "Normal"}
-        items = [dict(card, owner="Shared", latest_price=5.0, tcgmarketplace_price=None),
-                 dict(card, owner="Shared", latest_price=5.0, tcgmarketplace_price=50.0),
-                 dict(card, owner="Joel", latest_price=5.0, tcgmarketplace_price=None)]
         with tempfile.TemporaryDirectory() as d:
             watchlist = Path(d) / "watchlist.json"
-            watchlist.write_text(json.dumps({"items": items}))
+            watchlist.write_text(json.dumps({"items": [dict(card, **i) for i in items]}))
             with mock.patch.object(list_on_tcgmp, "WATCHLIST_FILE", watchlist), \
                  mock.patch.object(list_on_tcgmp, "KEEP_FLAGS_FILE", Path(d) / "none.json"), \
-                 mock.patch.object(list_on_tcgmp.tcgmarketplace, "find_id") as find_id, \
+                 mock.patch.object(list_on_tcgmp.tcgmarketplace, "find_id", return_value=7), \
                  mock.patch.object(list_on_tcgmp.tcgmarketplace, "bulk_list") as bulk_list, \
                  mock.patch.dict("os.environ", {"TCGMP_TOKEN": "x"}), \
                  mock.patch("sys.argv", ["list_on_tcgmp.py", "--no-refresh"]):
                 list_on_tcgmp.main()
-        find_id.assert_not_called()
-        bulk_list.assert_not_called()
+        return bulk_list
+
+    def test_doubtful_prices_are_held_for_every_owner(self):
+        self._list([
+            # TCGMP under a third of Card Kingdom's price.
+            {"owner": "Shared", "latest_price": 5.0, "tcgmarketplace_price": 1.0},
+            {"owner": "Joel", "latest_price": 5.0, "tcgmarketplace_price": 0.5},
+            # No price to go on at all.
+            {"owner": "Shared", "latest_price": None, "tcgmarketplace_price": None},
+        ]).assert_not_called()
+
+    def test_no_competing_listing_auto_lists_at_card_kingdoms_price(self):
+        bulk_list = self._list([{"owner": "Shared", "latest_price": 5.0, "tcgmarketplace_price": None}])
+        bulk_list.assert_called_once()
+        self.assertIn("5.0", str(bulk_list.call_args))
+
+    def test_joels_dearer_cards_still_wait_for_approval(self):
+        self._list([{"owner": "Joel", "latest_price": 5.0, "tcgmarketplace_price": None}]).assert_not_called()
+
 
 class TestListOneCardChecksLiveListings(unittest.TestCase):
     def test_second_tap_does_not_list_a_foil_again(self):

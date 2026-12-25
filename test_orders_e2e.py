@@ -131,6 +131,10 @@ with sync_playwright() as p:
     def looks_sold():
         return pg.locator("#orders-list .card", has_text="Looks sold?")
 
+    def confirm_pull(order):
+        # Marking paid only assigns the rows; Pulled moves once this is tapped.
+        order.get_by_role("button", name="Confirm pull").click(); pg.wait_for_timeout(600)
+
     frog = lambda: sell("Psychic Frog")
 
     # ---- connecting ----
@@ -196,9 +200,15 @@ with sync_playwright() as p:
           boxes.nth(0).is_checked() and not boxes.nth(1).is_checked() and c.locator('.pick [type="number"]').nth(1).is_disabled())
     boxes.nth(0).uncheck(); boxes.nth(1).check()
     c.locator("text=Pull 1 & mark paid").click(); pg.wait_for_timeout(500)
-    check("paid: Pulled=1 on B01-02 only", cell("S", 2, "Pulled") == 1 and cell("S", 2, "In box") == 0 and cell("S", 1, "Pulled") == "")
-    check("paid order shows where it came from, with row", order_card("pulled from B01-02 (row 3)").count() == 1)
-    order_card("pulled from B01-02").locator("text=Dropped off").click(); pg.wait_for_timeout(500)
+    check("paid: rows assigned, nothing pulled until confirmed", cell("S", 2, "Pulled") == "" and cell("S", 2, "In box") == 1)
+    refused = gas.evaluate("""() => { const s = __books.S.Orders; const h = s.rows[0];
+        const id = s.rows.find((x) => x[h.indexOf("Card")] === "Psychic Frog" && x[h.indexOf("Status")] === "Paid")[h.indexOf("Order")];
+        return JSON.parse(doPost({postData:{contents: JSON.stringify({action:'droppedOffMany',passcode:'pw',orders:[{owner:'Shared',id}]})}}).s); }""")
+    check("can't be dropped off before the pull is confirmed", not refused["ok"] and "Confirm Pull" in refused["error"], refused)
+    confirm_pull(order_card("pull from B01-02"))
+    check("pull confirmed: Pulled=1 on B01-02 only", cell("S", 2, "Pulled") == 1 and cell("S", 2, "In box") == 0 and cell("S", 1, "Pulled") == "")
+    check("paid order shows where it came from, with row", order_card("pull from B01-02 (row 3)").count() == 1)
+    order_card("pull from B01-02").locator("text=Dropped off").click(); pg.wait_for_timeout(500)
     check("dropped off: Pulled -> Sold", cell("S", 2, "Pulled") == "" and cell("S", 2, "Sold") == 1 and cell("S", 2, "In box") == 0)
 
     # ---- one order, copies spread over several boxes ----
@@ -224,11 +234,12 @@ with sync_playwright() as p:
     qty.nth(2).fill("2")
     check("1 + 7 + 2 = 10: ready", "Picking 10 of 10" in bc.inner_text() and bc.locator("text=Pull 10 & mark paid").is_enabled())
     bc.locator("text=Pull 10 & mark paid").click(); pg.wait_for_timeout(600)
+    confirm_pull(order_card("Bulk Card ×10"))
     check("each row gets its own Pulled", [cell("S", r, "Pulled") for r in (6, 7, 8)] == [1, 7, 2])
     o = orders("S")[-1]
     check("order records every location and row", o[8] == "B05-01 ×1, B05-02 ×7, B05-03 ×2" and o[9] == "7 ×1, 8 ×7, 9 ×2", o[8:10])
     check("order card shows the split",
-          order_card("pulled from B05-01 ×1 (row 7), B05-02 ×7 (row 8), B05-03 ×2 (row 9)").count() == 1)
+          order_card("pull from B05-01 ×1 (row 7), B05-02 ×7 (row 8), B05-03 ×2 (row 9)").count() == 1)
     order_card("Bulk Card ×10").locator("text=Dropped off").click(); pg.wait_for_timeout(600)
     check("dropped off: each row's Pulled moved to its Sold",
           [cell("S", r, "Pulled") for r in (6, 7, 8)] == ["", "", ""] and [cell("S", r, "Sold") for r in (6, 7, 8)] == [1, 7, 2])
@@ -237,6 +248,7 @@ with sync_playwright() as p:
     bc = order_card("Bulk Card ×7")
     bc.locator("text=Buyer paid").click(); pg.wait_for_timeout(400)
     bc.locator("text=Pull 7 & mark paid").click(); pg.wait_for_timeout(600)
+    confirm_pull(order_card("Bulk Card ×7"))
     check("second split (5 + 2) pulled", [cell("S", r, "Pulled") for r in (6, 7, 8)] == [5, 2, ""])
     order_card("Bulk Card ×7").locator("text=Cancelled — put back").click(); pg.wait_for_timeout(600)
     check("cancel after a split pull puts every row back", [cell("S", r, "Pulled") for r in (6, 7, 8)] == ["", "", ""])
@@ -272,18 +284,12 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     check("single location shown as Take from", "Take from B04-02 ×2 (row 6)" in wc.inner_text(), wc.inner_text())
     wc.locator("text=Buyer paid").click(); pg.wait_for_timeout(400); wc.locator("text=Pull 1 & mark paid").click(); pg.wait_for_timeout(500)
+    confirm_pull(order_card("Wasteland").filter(has_text="pull from"))
     check("listing order runs the same paid flow", cell("S", 5, "Pulled") == 1 and cell("S", 5, "In box") == 1)
     rec = lambda **kw: pg.evaluate("(i) => sellRecommendationFor(i)", {"latest_price": 57.99, "cardkingdom_buylist_price": 32.0,
                                                                          "tcgmarketplace_price": 88.88, "tcgmarketplace_wtb_price": 43.21, **kw})
-    # CK USD price is converted to SGD via fxSgdPerUsd — verify the cap works
-    # (price << cheapest) by checking in the browser context where the FX rate lives.
-    capped = pg.evaluate("""() => {
-      const r = sellRecommendationFor({latest_price: 57.99, cardkingdom_buylist_price: 32.0,
-                                        tcgmarketplace_price: 88.88, tcgmarketplace_wtb_price: 43.21});
-      const ckSgd = 57.99 * fxSgdPerUsd;
-      return r.route === "list" && Math.abs(r.price - ckSgd) < 0.02;
-    }""")
-    check("list price is capped at Card Kingdom's price, not a lone high listing", capped, rec())
+    # Card Kingdom's USD price is used 1:1 as SGD, as on TCGMP.
+    check("list price is capped at Card Kingdom's price, not a lone high listing", rec()["route"] == "list" and rec()["price"] == 57.99, rec())
     check("...a cheaper listing is still undercut", rec(tcgmarketplace_price=50.0)["price"] == 49.9, rec(tcgmarketplace_price=50.0))
     pg.reload(); pg.wait_for_timeout(1000)
 
@@ -299,7 +305,7 @@ with sync_playwright() as p:
     check("a change is one call (its answer carries the list)", calls[n:] == ["cancel"], calls[n:])
     check("only cancelled orders get Delete",
           pg.locator("#orders-list .card", has_text="Awaiting drop-off").locator("text=Delete").count() == 0
-          and pg.locator("#orders-list .card", has_text="pulled from").locator("text=Delete").count() == 0
+          and pg.locator("#orders-list .card", has_text="pull from").locator("text=Delete").count() == 0
           and joel_sol().locator("text=Delete").count() == 1)
     rows_before = len(orders("J"))
     joel_sol().locator("text=Delete").click(); pg.wait_for_timeout(600)
@@ -327,24 +333,28 @@ with sync_playwright() as p:
     check("order card shows the after-fee amount", "You get $2.40 after TCGMP's 4%" in card_for("Bulk Card", "Awaiting drop-off").inner_text())
     bc = card_for("Bulk Card", "Awaiting drop-off")
     bc.locator("text=Buyer paid").click(); pg.wait_for_timeout(400); bc.locator("text=Pull 1 & mark paid").click(); pg.wait_for_timeout(600)
+    confirm_pull(card_for("Bulk Card", "pull from").filter(has_text="$2.50"))
     row_pulled = lambda: [cell("S", r, "Pulled") for r in (6, 7, 8)]
     after_paid = row_pulled()
-    card_for("Bulk Card", "pulled from").locator("text=Undo paid").click(); pg.wait_for_timeout(600)
+    card_for("Bulk Card", "pull from").locator("text=Undo paid").click(); pg.wait_for_timeout(600)
     check("Undo paid: back to awaiting payment, copies back in the box",
           card_for("Bulk Card", "Awaiting drop-off").count() == 1 and row_pulled() == ["", "", ""] and after_paid != ["", "", ""])
     bc = card_for("Bulk Card", "Awaiting drop-off")
     bc.locator("text=Buyer paid").click(); pg.wait_for_timeout(400); bc.locator("text=Pull 1 & mark paid").click(); pg.wait_for_timeout(600)
+    confirm_pull(card_for("Bulk Card", "pull from").filter(has_text="$2.50"))
     sold_before = [cell("S", r, "Sold") for r in (6, 7, 8)]
-    card_for("Bulk Card", "pulled from").locator("text=Dropped off").click(); pg.wait_for_timeout(600)
+    card_for("Bulk Card", "pull from").locator("text=Dropped off").click(); pg.wait_for_timeout(600)
     card_for("Bulk Card ", "Sold · dropped off").filter(has_text="$2.50").locator("text=Undo drop-off").click(); pg.wait_for_timeout(600)
     check("Undo drop-off: back to paid, Sold moved back to Pulled",
           [cell("S", r, "Sold") for r in (6, 7, 8)] == sold_before and row_pulled() == after_paid
-          and card_for("Bulk Card", "pulled from").filter(has_text="$2.50").count() == 1)
-    card_for("Bulk Card", "pulled from").filter(has_text="$2.50").locator("text=Cancelled — put back").click(); pg.wait_for_timeout(600)
+          and card_for("Bulk Card", "pull from").filter(has_text="$2.50").count() == 1)
+    card_for("Bulk Card", "pull from").filter(has_text="$2.50").locator("text=Cancelled — put back").click(); pg.wait_for_timeout(600)
     check("cancel after paid puts it back", row_pulled() == ["", "", ""])
     card_for("Bulk Card", "Cancelled").filter(has_text="$2.50").locator("text=Undo cancel").click(); pg.wait_for_timeout(600)
-    check("Undo cancel (was paid): pulled again from the same rows", row_pulled() == after_paid
-          and card_for("Bulk Card", "pulled from").filter(has_text="$2.50").count() == 1)
+    check("Undo cancel (was paid): same rows assigned, waiting to be confirmed", row_pulled() == ["", "", ""]
+          and card_for("Bulk Card", "pull from").filter(has_text="$2.50").count() == 1)
+    confirm_pull(card_for("Bulk Card", "pull from").filter(has_text="$2.50"))
+    check("...and confirming pulls them again", row_pulled() == after_paid)
     old_undo = gas.evaluate("""() => { const s = __books.S.Orders; const h = s.rows[0];
         const r = s.rows.find((x) => x[h.indexOf("Card")] === "Old Card"); return r[h.indexOf("Status")]; }""")
     gas.evaluate("""() => { const s = __books.S.Orders; const h = s.rows[0];
@@ -366,7 +376,7 @@ with sync_playwright() as p:
     n = len(calls)
     panel.locator(f"text=Mark {n_paid} dropped off").click(); pg.wait_for_timeout(800)
     check("all dropped off in one call", calls[n:] == ["droppedOffMany"] and panel.is_hidden()
-          and order_card("pulled from").count() == 0, calls[n:])
+          and order_card("pull from").count() == 0, calls[n:])
     check("their copies moved from Pulled to Sold", row_pulled() == ["", "", ""])
 
     # ---- the pick list split by whose boxes, then by box ----
@@ -480,6 +490,7 @@ with sync_playwright() as p:
     pulled0, sold0 = waste_row("Pulled"), waste_row("Sold")
     wc("To pull for GOG").locator("text=Pull it").click(); pg.wait_for_timeout(400)
     wc("To pull for GOG").locator("text=Pull 1 for GOG").click(); pg.wait_for_timeout(700)
+    wc("bring to GOG").get_by_role("button", name="Confirm I pulled it").click(); pg.wait_for_timeout(700)
     check("pulled: Pulled +1 on its row", waste_row("Pulled") == pulled0 + 1)
     check("then: bring to GOG", wc("bring to GOG").count() == 1 and wc("bring to GOG").locator("text=Sold at GOG").count() == 1)
     check("pick list marks it as going to GOG", "to GOG" in pg.inner_text("#orders-paid"))
@@ -788,11 +799,11 @@ with sync_playwright() as p:
     c.locator("text=Buyer paid").click(); pg.wait_for_timeout(400); c.locator("text=Pull 1 & mark paid").click(); pg.wait_for_timeout(500)
     gas.evaluate("() => { const r = __books.S.Inventory.rows; [r[1], r[3]] = [r[3], r[1]]; }")
     before = gas.evaluate("() => JSON.stringify(__books.S.Inventory.rows)")
-    order_card("pulled from B01-01 (row 2)").locator("text=Dropped off").click(); pg.wait_for_timeout(500)
+    order_card("pull from B01-01 (row 2)").locator("text=Dropped off").click(); pg.wait_for_timeout(500)
     check("moved row detected, nothing written",
           "fix Sold/Pulled by hand" in pg.inner_text("#orders-list") and gas.evaluate("() => JSON.stringify(__books.S.Inventory.rows)") == before)
     gas.evaluate("() => { __props.PASSCODE = 'new'; }")
-    order_card("pulled from B01-01 (row 2)").locator("text=Dropped off").click(); pg.wait_for_timeout(500)
+    order_card("pull from B01-01 (row 2)").locator("text=Dropped off").click(); pg.wait_for_timeout(500)
     check("revoked passcode -> connect form back, sale buttons gone",
           pg.is_visible("#orders-connect") and pg.locator("text=Sold to WTB buyer").count() == 0 and pg.locator("text=Sold on TCGMP").count() == 0)
     check("no page errors", not errs, errs)
@@ -946,15 +957,16 @@ with sync_playwright() as p:
            {"order_id": "SG3", "items": [{"name": "[X] Zed Card", "quantity": 1}]}]
     before = inv_rows("J")
     plan = intake_api(action="tcgmpSync", orders=tcg)["tcgmp"]
-    check("tcgmp: preview matches listing order; both-finishes and no spare unmatched", [p["action"] for p in plan] == ["pay", "unmatched", "unmatched"], plan)
+    check("tcgmp: preview matches listing order; both-finishes waits for a pick; the spare copy is matched too", [p["action"] for p in plan] == ["pay", "unmatched", "pay"], plan)
     check("tcgmp: preview writes nothing", inv_rows("J") == before)
     out = intake_api(action="tcgmpSync", orders=tcg, apply=True)
     applied = [p for p in out["tcgmp"] if p.get("action") == "pay"]
-    check("tcgmp: apply adds one Paid order with its slot", len(applied) == 1 and applied[0]["orderId"] == "SG1" and applied[0]["location"] == "B09-01", applied)
+    check("tcgmp: apply adds a Paid order per copy with its slot", [(p["orderId"], p["location"]) for p in applied] == [("SG1", "B09-01"), ("SG3", "B09-01")], applied)
     after = inv_rows("J")
     again = intake_api(action="tcgmpSync", orders=tcg, apply=True)["tcgmp"]
     check("tcgmp: a second sync pulls nothing more", again[0]["action"] == "linked" and inv_rows("J") == after, again)
     zed_rows = gas.evaluate("() => readOrders('Joel').orders.filter(o => o.tcgmp === 'SG1')")
+    intake_api(action="confirmPull", owner="Joel", id=zed_rows[0]["id"])
     intake_api(action="droppedOff", owner="Joel", id=zed_rows[0]["id"])
     check("tcgmp: dropped off stays done", intake_api(action="tcgmpSync", orders=tcg[:1], apply=True)["tcgmp"][0]["action"] == "done")
 
@@ -966,7 +978,7 @@ with sync_playwright() as p:
     tp.reload(); tp.wait_for_timeout(1500)
     panel = tp.locator("#tcgmp-pending")
     panel.locator("text=Preview matching").click(); tp.wait_for_timeout(700)
-    check("tcgmp ui: preview shows the slot", "add as Paid" in panel.inner_text() and "B09-04" in panel.inner_text(), panel.inner_text())
+    check("tcgmp ui: preview shows the slot", "mark offer Paid" in panel.inner_text() and "B09-04" in panel.inner_text(), panel.inner_text())
     panel.locator("text=Write these to the sheets").click(); tp.wait_for_timeout(900)
     check("tcgmp ui: moves into the Paid list with buyer and amount", not panel.is_visible()
           and "SG9 · BUYER" in tp.locator("#orders-paid").inner_text() and not tp_errs, (tp.locator("#orders-paid").inner_text(), tp_errs))
@@ -974,15 +986,17 @@ with sync_playwright() as p:
     # an earlier sale of the same card must not stand in for a new order
     gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-05', 'Twice Sold', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 2, '$1', 'twice', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
     first = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "OLD", "created": "2020-01-01T00:00:00Z", "items": [{"name": "[X] Twice Sold", "quantity": 1}]}])
-    old = [o for o in first["orders"] if o.get("tcgmp") == "OLD"][0]
+    check("tcgmp: an unlisted card gets its order made on the spot", first["tcgmp"][0]["action"] == "pay", first["tcgmp"])
+    old = [o for o in intake_api(action="list")["orders"] if o.get("tcgmp") == "OLD"][0]
+    intake_api(action="confirmPull", owner="Joel", id=old["id"])
     intake_api(action="droppedOff", owner="Joel", id=old["id"])
     new = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "NEW", "created": "2099-01-01T00:00:00Z", "items": [{"name": "[X] Twice Sold", "quantity": 1}]}])
-    check("tcgmp: a later order for the same card pulls its own copy", new["tcgmp"][0]["action"] == "add", new["tcgmp"])
+    check("tcgmp: a later order for the same card pulls its own copy", new["tcgmp"][0]["action"] == "pay", new["tcgmp"])
     # an open WTB offer for the card is marked paid rather than duplicated
     gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-06', 'Offered Card', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 1, '$1', 'offd', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
     intake_api(action="offer", owner="Joel", name="Offered Card", set="Set", finish="normal", scryfallId="offd", qty=1, type="Listing", source="e2e-offer")
     paid = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "OFF", "items": [{"name": "[X] Offered Card", "quantity": 1}]}])
-    mine = [o for o in paid["orders"] if o["name"] == "Offered Card"]
+    mine = [o for o in intake_api(action="list")["orders"] if o["name"] == "Offered Card"]
     check("tcgmp: an open offer becomes Paid, once", paid["tcgmp"][0]["action"] == "pay" and len(mine) == 1 and mine[0]["status"] == "Paid", (paid["tcgmp"], mine))
     # swapping a wrongly logged finish
     gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-07', 'Swap Card', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 2, '$1', 'swap', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
