@@ -90,6 +90,14 @@ jobs:
           echo "Could not push docs data after 3 attempts" >&2
           exit 1
 
+      - name: Mark completed TCGMP orders as dropped off
+        continue-on-error: true
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
+        run: python auto_dropoff.py
+
       - name: Upload updated databases and id cache
         id: upload
         if: always() && steps.download.outcome == 'success'
