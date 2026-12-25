@@ -2659,9 +2659,9 @@ class CompletedOrdersTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def _run(self, argv, orders):
+    def _run(self, argv, orders, version=18):
         with patch.object(self.sco.auto_tcgmp_sync, "fetch_orders", return_value=orders) as fetch, \
-             patch.object(self.sco.auto_tcgmp_sync, "sheets_post", return_value={"ok": True, "tcgmp": []}) as post:
+             patch.object(self.sco.auto_tcgmp_sync, "sheets_post", return_value={"ok": True, "tcgmp": [], "version": version}) as post:
             self.sco.main(argv)
         return fetch, post
 
@@ -2681,6 +2681,10 @@ class CompletedOrdersTests(unittest.TestCase):
         fetch, post = self._run(["--order", "OLD", "--apply"], [self._order("OLD", 30)])
         self.assertEqual(fetch.call_args.args[1], ["OLD"])
         self.assertIs(post.call_args.args[1]["apply"], True)
+
+    def test_an_older_script_only_previews(self):
+        _, post = self._run(["--apply"], [self._order("NEW", 2)], version=17)
+        self.assertIs(post.call_args.args[1]["apply"], False)
 
     def test_nothing_to_sync_never_calls_the_sheets(self):
         _, post = self._run([], [])
@@ -2949,9 +2953,10 @@ class TestBulkListConditionCodes(unittest.TestCase):
                          ["NM", "SP", "DMG", "NM", "NM"])
 
 class TestAutoListingRoutes(unittest.TestCase):
-    def _list(self, items):
+    def _list(self, items, orders=(), live=None):
         """Runs list_on_tcgmp over `items`; the cards it sent to TCGMP."""
         import list_on_tcgmp
+        from stock import Stock
 
         card = {"name": "X", "set_name": "Set", "quantity": 3, "printing": "Normal"}
         with tempfile.TemporaryDirectory() as d:
@@ -2960,6 +2965,8 @@ class TestAutoListingRoutes(unittest.TestCase):
             with mock.patch.object(list_on_tcgmp, "WATCHLIST_FILE", watchlist), \
                  mock.patch.object(list_on_tcgmp, "KEEP_FLAGS_FILE", Path(d) / "none.json"), \
                  mock.patch.object(list_on_tcgmp.tcgmarketplace, "find_id", return_value=7), \
+                 mock.patch.object(list_on_tcgmp.tcgmarketplace, "get_my_listings", return_value=live or {}), \
+                 mock.patch.object(list_on_tcgmp.stock, "load", side_effect=lambda data: Stock(data["items"], orders)), \
                  mock.patch.object(list_on_tcgmp.tcgmarketplace, "bulk_list") as bulk_list, \
                  mock.patch.dict("os.environ", {"TCGMP_TOKEN": "x"}), \
                  mock.patch("sys.argv", ["list_on_tcgmp.py", "--no-refresh"]):
@@ -2980,6 +2987,28 @@ class TestAutoListingRoutes(unittest.TestCase):
         bulk_list.assert_called_once()
         self.assertIn("5.0", str(bulk_list.call_args))
 
+    CARD = {"owner": "Shared", "quantity": 1, "card_id": "a", "latest_price": 0.5, "tcgmarketplace_price": None,
+            "tcgmarketplace_listing_key": "7|0|en|NM"}
+    SALE = {"owner": "Shared", "status": "Paid", "scryfallId": "a", "finish": "normal", "qty": 1, "tcgmp": "SG1",
+            "pulls": [{"row": 2, "qty": 1}], "pulledOn": None}
+
+    def test_a_sold_card_waiting_to_be_pulled_is_not_listed_again(self):
+        self._list([self.CARD], [self.SALE]).assert_not_called()
+        self._list([dict(self.CARD, quantity=3)], [self.SALE]).assert_called_once()
+
+    def test_nothing_is_listed_when_the_orders_cannot_be_read(self):
+        with mock.patch("stock.Stock", side_effect=RuntimeError("sheet down")), \
+             mock.patch("tcgmarketplace._session.post") as post, self.assertRaises(SystemExit):
+            self._list([self.CARD])
+        post.assert_not_called()
+
+    def test_owners_sharing_a_listing_are_counted_together(self):
+        two = [dict(self.CARD, quantity=2), dict(self.CARD, owner="Joel", quantity=2)]
+        sent = self._list(two, live={"7|0|en|NM": {"quantity": 1, "price": 1}}).call_args.args[0]
+        # 2 Shared + 1 Joel (he keeps one) - 1 already live.
+        self.assertEqual(sum(i["quantity"] for i in sent), 2)
+        self._list(two, live={"7|0|en|NM": {"quantity": 3, "price": 1}}).assert_not_called()
+
     def test_joels_dearer_cards_still_wait_for_approval(self):
         self._list([{"owner": "Joel", "latest_price": 5.0, "tcgmarketplace_price": None}]).assert_not_called()
 
@@ -2997,6 +3026,7 @@ class TestListOneCardChecksLiveListings(unittest.TestCase):
                  mock.patch.object(tm, "find_id", return_value=7), \
                  mock.patch.object(tm, "get_my_listings", return_value={"7|1|en|NM": {"quantity": 1, "price": 5}}), \
                  mock.patch.object(tm, "bulk_list") as bulk_list, \
+                 mock.patch.object(list_one_card.stock, "load", side_effect=lambda data: list_one_card.stock.Stock(data["items"])), \
                  mock.patch("sys.argv", ["list_one_card.py", "v"]):
                 try:
                     list_one_card.main()
@@ -3018,12 +3048,172 @@ class TestListOneCardChecksLiveListings(unittest.TestCase):
                      mock.patch.object(tm, "get_my_listings", return_value=live), \
                      mock.patch.object(tm, "get_token", return_value="t"), \
                      mock.patch.object(tm, "bulk_list") as bulk_list, \
-                     mock.patch("sys.argv", ["list_one_card.py", "v"]):
+                     mock.patch.object(list_one_card.stock, "load", side_effect=lambda data: list_one_card.stock.Stock(data["items"])), \
+                 mock.patch("sys.argv", ["list_one_card.py", "v"]):
                     try:
                         list_one_card.main()
                     except SystemExit:
                         pass
                 self.assertEqual(bulk_list.call_count, calls)
+
+class FakeShop:
+    """TCGMP's shop, as far as the repricer sees it."""
+
+    def __init__(self, listings, lose=0, broken_list=0):
+        self.rows = {n: {"listing_id": n, "key": k, "product_id": int(k.split("|")[0]), "quantity": q, "price": p}
+                     for n, (k, q, p) in enumerate(listings, 1)}
+        self.lose, self.broken_list = lose, broken_list
+
+    def live(self):
+        return [dict(r) for r in self.rows.values()]
+
+    def delete(self, url, json, headers, timeout):
+        for i in json["list"]:
+            self.rows.pop(i, None)
+        return mock.Mock()
+
+    def bulk_list(self, items, token):
+        if self.lose:
+            self.lose -= 1
+            return
+        for i in items:
+            n = max(self.rows, default=100) + 1
+            self.rows[n] = {"listing_id": n, "key": f"{i['product_id']}|{i['foil']}|{i['language'].lower()}|{i['condition']}",
+                            "product_id": i["product_id"], "quantity": i["quantity"], "price": i["price"]}
+        if self.broken_list:
+            self.broken_list -= 1
+            raise RuntimeError("timed out")
+
+    def summary(self):
+        out = {}
+        for r in self.rows.values():
+            q, _ = out.get(r["key"], (0, 0))
+            out[r["key"]] = (q + r["quantity"], r["price"])
+        return out
+
+
+class RepriceTests(unittest.TestCase):
+    KEY = "7|0|en|NM"
+
+    def card(self, **over):
+        return {"owner": "Shared", "name": "X", "set_name": "Set", "set_code": "x", "collector_number": "1", "card_id": "a",
+                "printing": "Normal", "quantity": 2, "latest_price": 5.0, "tcgmarketplace_price": 3.0,
+                "tcgmarketplace_listing_key": self.KEY, **over}
+
+    def run_it(self, shop, items, orders=(), args=(), ledger=None):
+        """Runs the repricer; (failed, what it saved in the ledger)."""
+        import relist_undercut as r
+        from stock import Stock
+        with tempfile.TemporaryDirectory() as d:
+            watchlist, book = Path(d) / "watchlist.json", Path(d) / "pending.json"
+            watchlist.write_text(json.dumps({"items": items}))
+            if ledger is not None:
+                book.write_text(json.dumps(ledger))
+            with mock.patch.object(r, "WATCHLIST_FILE", watchlist), mock.patch.object(r, "LEDGER", book), \
+                 mock.patch.object(r, "CHECK_WAIT", 0), mock.patch.object(r, "live_listings", shop.live), \
+                 mock.patch.object(r.stock, "load", side_effect=lambda data: Stock(data["items"], orders)), \
+                 mock.patch.object(r.tcgmarketplace, "get_token", return_value="t"), \
+                 mock.patch.object(r.tcgmarketplace, "bulk_list", shop.bulk_list), \
+                 mock.patch.object(r.tcgmarketplace, "export_my_listings"), \
+                 mock.patch.object(r.tcgmarketplace._session, "post", shop.delete), \
+                 mock.patch.dict("os.environ", {"GITHUB_ACTIONS": ""}), \
+                 mock.patch("sys.argv", ["relist_undercut.py", *args]):
+                try:
+                    r.main()
+                    failed = False
+                except SystemExit:
+                    failed = True
+            return failed, json.loads(book.read_text()) if book.exists() else None
+
+    def test_a_listing_two_owners_share_keeps_its_quantity(self):
+        shop = FakeShop([(self.KEY, 3, 4.0)])
+        failed, left = self.run_it(shop, [self.card(), self.card(owner="Joel", quantity=1)])
+        self.assertEqual((failed, left, shop.summary()), (False, [], {self.KEY: (3, 2.99)}))
+
+    def test_too_many_copies_are_cut_to_what_is_in_stock_and_unsold(self):
+        shop = FakeShop([(self.KEY, 8, 2.99)])
+        sale = {"owner": "Shared", "status": "Paid", "scryfallId": "a", "finish": "normal", "qty": 1, "pulls": [{"row": 2, "qty": 1}]}
+        self.run_it(shop, [self.card(quantity=3)], [sale])
+        self.assertEqual(shop.summary(), {self.KEY: (2, 2.99)})
+
+    def test_preview_changes_nothing(self):
+        shop = FakeShop([(self.KEY, 8, 4.0)])
+        self.assertEqual(self.run_it(shop, [self.card()], args=["--dry-run"]), (False, None))
+        self.assertEqual(shop.summary(), {self.KEY: (8, 4.0)})
+
+    def test_a_listing_under_gog_cash_is_raised(self):
+        # GOG pays 1.15 x 2 = 2.30; 2.00 less TCGMP's 4% is under that.
+        shop = FakeShop([(self.KEY, 1, 2.0)])
+        self.run_it(shop, [self.card(cardkingdom_buylist_price=2.0, tcgmarketplace_price=2.1)])
+        price = shop.summary()[self.KEY][1]
+        self.assertGreater(price * 0.96, 2.3)
+
+    def test_a_failed_relist_is_tried_again(self):
+        shop = FakeShop([(self.KEY, 2, 4.0)], lose=1)
+        failed, left = self.run_it(shop, [self.card()])
+        self.assertEqual((failed, left, shop.summary()), (False, [], {self.KEY: (2, 2.99)}))
+
+    def test_an_error_after_listing_does_not_list_twice(self):
+        shop = FakeShop([(self.KEY, 2, 4.0)], broken_list=1)
+        self.run_it(shop, [self.card()])
+        self.assertEqual(shop.summary(), {self.KEY: (2, 2.99)})
+
+    def test_lost_listings_stop_the_run_and_come_back_next_time(self):
+        other = "8|0|en|NM"
+        shop = FakeShop([(self.KEY, 2, 4.0), (other, 1, 9.0)], lose=9)
+        failed, left = self.run_it(shop, [self.card()])
+        self.assertTrue(failed)
+        self.assertEqual([e["key"] for e in left], [self.KEY])
+        self.assertEqual(shop.summary(), {other: (1, 9.0)})
+        shop.lose = 0
+        failed, left = self.run_it(shop, [self.card()], ledger=left)
+        self.assertEqual((failed, left, shop.summary()[self.KEY]), (False, [], (2, 2.99)))
+
+    def test_a_lost_listing_that_has_since_sold_is_not_restored(self):
+        shop = FakeShop([("8|0|en|NM", 1, 9.0)], lose=0)
+        entry = {"key": self.KEY, "name": "X", "listing": {"product_id": 7, "quantity": 2, "price": 2.99,
+                                                          "language": "EN", "condition": "NM", "foil": 0}}
+        sale = {"owner": "Shared", "status": "Paid", "scryfallId": "a", "finish": "normal", "qty": 2, "pulls": [{"row": 2, "qty": 2}]}
+        self.run_it(shop, [self.card()], [sale], ledger=[entry])
+        self.assertNotIn(self.KEY, shop.summary())
+
+    def test_two_versions_on_one_product_are_left_alone(self):
+        shop = FakeShop([(self.KEY, 5, 4.0)])
+        self.run_it(shop, [self.card(), self.card(collector_number="334", card_id="b")])
+        self.assertEqual(shop.summary(), {self.KEY: (5, 4.0)})
+
+
+class StockTests(unittest.TestCase):
+    ITEM = {"owner": "Shared", "name": "X", "set_code": "MH3", "collector_number": "5", "card_id": "a", "printing": "Foil", "quantity": 3}
+
+    def test_what_counts_as_already_gone(self):
+        from stock import Stock
+        sale = {"owner": "Joel", "status": "Paid", "scryfallId": "a", "finish": "foil", "qty": 1, "name": "X", "tcgmp": "SG1",
+                "pulls": [{"row": 2, "qty": 1, "pullOwner": "Shared"}]}
+        now = "2026-12-25T12:00:00+00:00"
+        free = lambda orders, pending=(): Stock([self.ITEM], orders, pending, now).free(self.ITEM)
+        self.assertEqual(free([sale]), 2)
+        self.assertEqual(free([dict(sale, pulledOn="2026-12-25T10:00:00.000Z")]), 3)  # already out of the count
+        self.assertEqual(free([dict(sale, pulledOn="2026-12-25T11:58:00.000Z")]), 2)  # maybe not yet
+        self.assertEqual(free([dict(sale, status="Cancelled")]), 3)
+        order = {"order_id": "SG1", "items": [{"name": "[MH3] X (V1)", "foil": "1", "collector": "5", "quantity": 1}]}
+        self.assertEqual(free([], [order]), 2)
+        self.assertEqual(free([sale], [order]), 2)  # in the sheet already: counted once
+
+
+class OrderProblemTests(unittest.TestCase):
+    def test_each_problem_is_told_once(self):
+        import auto_tcgmp_sync as a
+        rows = [{"orderId": "SG1", "lineKey": "SG1:0", "card": "[X] A", "action": "unmatched", "why": "no copy"},
+                {"orderId": "SG2", "lineKey": "SG2:0", "card": "[X] B", "action": "linked", "wrongVersion": "other"},
+                {"orderId": "SG3", "lineKey": "SG3:0", "card": "[X] C", "action": "linked"}]
+        found = a.problems_in(rows)
+        self.assertEqual(sorted(found), ["SG1:0", "SG2:0"])
+        with mock.patch.object(a.telegram_notify, "send_message") as send:
+            told = a.tell_about(found, {})
+            a.tell_about(found, told)
+        send.assert_called_once()
+
 
 class TestListingIdentity(unittest.TestCase):
     def test_language_and_etched_come_from_what_the_watchlist_holds(self):
@@ -3046,6 +3236,7 @@ class TestListingIdentity(unittest.TestCase):
                  mock.patch.object(tm, "get_my_listings", return_value={}), \
                  mock.patch.object(tm, "get_token", return_value="t"), \
                  mock.patch.object(tm, "bulk_list") as bulk_list, \
+                 mock.patch.object(list_one_card.stock, "load", side_effect=lambda data: list_one_card.stock.Stock(data["items"])), \
                  mock.patch("sys.argv", ["list_one_card.py", "v", "--qty", "1"]):
                 list_one_card.main()
         sent = bulk_list.call_args.args[0][0]

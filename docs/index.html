@@ -1466,6 +1466,7 @@
       const visibleRows = tcgmpPlan ? tcgmpPlan.filter(needsAttention) : null;
       const doneCount = tcgmpPlan ? tcgmpPlan.filter((p) => p.action === "done" || p.action === "linked").length : 0;
       const cantMatch = tcgmpPlan ? tcgmpPlan.filter((p) => p.action === "unmatched" && !p.candidates) : [];
+      const wrongVersion = tcgmpPlan ? tcgmpPlan.filter((p) => p.wrongVersion) : [];
       el.innerHTML = `
         <h3>On TCGMP, not in the list yet (${missing.length})</h3>
         <p class="meta">TCGMP last checked: ${escapeHtml(tcgmpExported)}</p>
@@ -1474,7 +1475,8 @@
             ? visibleRows.map(planRow).join("")
             : missing.map((o) => `<li><strong>${escapeHtml(o.order_id)}</strong> · ${escapeHtml(o.item_name)} · ${money(o.amount_to_receive)}</li>`).join("")}
           ${doneCount ? `<li class="meta">${doneCount} line${doneCount > 1 ? "s" : ""} already in sheets</li>` : ""}
-          ${cantMatch.length ? `<li class="meta">${cantMatch.length} can't match: ${cantMatch.map((p) => escapeHtml(p.card)).join(", ")}</li>` : ""}
+          ${cantMatch.length ? `<li class="meta">${cantMatch.length} can't match: ${cantMatch.map((p) => escapeHtml(p.why ? `${p.card} (${p.why})` : p.card)).join("; ")}</li>` : ""}
+          ${wrongVersion.map((p) => `<li><strong>${escapeHtml(p.orderId)}</strong> · ${escapeHtml(p.card)} — wrong version: ${escapeHtml(p.wrongVersion)}</li>`).join("")}
         </ul>
         <div class="card-actions"></div>
         <div class="order-error"></div>

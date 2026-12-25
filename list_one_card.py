@@ -13,6 +13,7 @@ import json
 import sys
 from pathlib import Path
 
+import stock
 import tcgmarketplace
 from list_on_tcgmp import (
     FINISH_TO_FOIL, KEEP_ONE_OWNERS, LISTABLE_LANGS, _sell_route, card_language, get_fx_rate, lookup_finish)
@@ -92,7 +93,20 @@ def main():
         product_id, foil, lang, tcgmarketplace.CONDITION_CODES.get(item.get("condition") or "Near Mint", "NM"))
     live = mine.get(key)
     listed = live["quantity"] if live else 0
-    to_list = listable - listed
+    try:
+        on_hand = stock.load(data)
+    except Exception as exc:
+        print(f"Error: couldn't check open orders, so nothing was listed: {exc}")
+        sys.exit(1)
+    if on_hand.mixed_versions(key):
+        print(f"{name} ({set_name}): two versions are tied to TCGMP product {product_id} — list this one by hand")
+        sys.exit(1)
+    # Copies already sold but not pulled yet still count in `quantity`, and
+    # another owner's copies of this card share the listing.
+    keep = 1 if item.get("owner") in KEEP_ONE_OWNERS else 0
+    listable = min(listable, on_hand.free(item))
+    others = max(0, on_hand.free_for_key(key, item, KEEP_ONE_OWNERS) - on_hand.free(item, keep))
+    to_list = min(listable, listable + others - listed)
     if to_list <= 0:
         print(f"{name} ({set_name}): nothing unlisted to list (listable={listable}, already listed={listed})")
         sys.exit(0)

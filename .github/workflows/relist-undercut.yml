@@ -38,8 +38,15 @@ jobs:
 
       - run: pip install requests
 
+      # The script pushes backups/reprice-pending.json itself, before it
+      # deletes anything.
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
       - name: Reprice undercut listings
         env:
+          SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
         run: |
@@ -48,11 +55,17 @@ jobs:
             ${{ github.event.inputs.owner != '' && format('--owner {0}', github.event.inputs.owner) || '' }}
 
       - name: Commit refreshed listings snapshot
-        if: ${{ github.event_name == 'schedule' || github.event.inputs.dry_run == 'false' }}
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event.inputs.dry_run == 'false') }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add docs/my_listings.json
           git diff --cached --quiet || git commit -m "Relist undercut: refresh snapshot"
           git pull --rebase origin main
           git push
+
+      - name: Say so on Telegram if it failed
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python -c "import os, telegram_notify as t; t.send_message('Repricing failed, some listings may be off the shop until the next run. ' + os.environ['RUN_URL'])"

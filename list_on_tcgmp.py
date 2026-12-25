@@ -27,6 +27,8 @@ import sys
 from pathlib import Path
 
 import requests
+
+import stock
 import tcgmarketplace
 
 logger = logging.getLogger("tcg-price-checker")
@@ -87,6 +89,23 @@ def lookup_finish(item):
     """find_id() only knows etched cards as "etched", not the sheet's "Etched Foil"."""
     printing = item.get("printing", "Normal")
     return "etched" if printing == "Etched Foil" else printing
+
+
+def price_floor(item):
+    """The least a listing may ask: above GOG Cash and Card Kingdom's buylist
+    after TCGMP's fee, and no lower than a buyer's standing offer."""
+    ck_bl = item.get("cardkingdom_buylist_price")
+    wtb = item.get("tcgmarketplace_wtb_price")
+    return max(
+        ck_bl * _GOG_MULT * (1 + _RULES["floorOverGog"]) / (1 - _RULES["tcgmpFee"]) if ck_bl is not None else 0.0,
+        wtb if wtb is not None else 0.0,
+    )
+
+
+def below_gog(item, price):
+    """Whether selling at `price` nets less than GOG Cash pays."""
+    ck_bl = item.get("cardkingdom_buylist_price")
+    return ck_bl is not None and price * (1 - _RULES["tcgmpFee"]) < ck_bl * _GOG_MULT
 
 
 def _sell_route(item, fx=None):
@@ -202,6 +221,19 @@ def main():
         print("No unlisted cards found.")
         return
 
+    # What's live now, read before the orders: a copy that sells in between is
+    # then counted twice (listed too few) rather than not at all (sold twice).
+    live = tcgmarketplace.get_my_listings()
+    if live is None:
+        print("Error: couldn't read the shop's live listings, so nothing was listed")
+        sys.exit(1)
+    try:
+        on_hand = stock.load(data)
+    except Exception as exc:
+        print(f"Error: couldn't check open orders, so nothing was listed: {exc}")
+        sys.exit(1)
+    queued = {}
+
     print(f"Found {len(to_list)} card(s) with unlisted quantity (owners: {', '.join(all_owners)}):\n")
 
     payload = []
@@ -216,9 +248,6 @@ def main():
         finish   = item.get("printing", "Normal")
         foil     = FINISH_TO_FOIL.get(finish, 0)
         lang     = card_language(item)
-        listed_qty   = item.get("tcgmarketplace_listed_qty") or 0
-        listable_qty = item.get("_listable", item.get("quantity") or 0)
-        unlisted_qty = listable_qty - listed_qty
         is_keep_one  = item.get("owner") in KEEP_ONE_OWNERS
 
         route, price = _sell_route(item)
@@ -246,7 +275,6 @@ def main():
             skipped["pending"] += 1
             continue
 
-        qty = unlisted_qty
         price_source = "TCGMP"
 
         if lang not in LISTABLE_LANGS:
@@ -264,6 +292,19 @@ def main():
             print(f"  SKIP  {name} ({set_name}, {finish}) — product not found on TCGMP")
             skipped["no_id"] += 1
             continue
+
+        key = tcgmarketplace.listing_key(
+            product_id, foil, lang, tcgmarketplace.CONDITION_CODES.get(item.get("condition") or "Near Mint", "NM"))
+        if on_hand.mixed_versions(key):
+            print(f"  SKIP  {name} ({set_name}, {finish}) — two versions are tied to TCGMP product {product_id}")
+            continue
+        listed = live.get(key, {}).get("quantity", 0) + queued.get(key, 0)
+        qty = min(on_hand.free(item, keep=1 if is_keep_one else 0),
+                  on_hand.free_for_key(key, item, KEEP_ONE_OWNERS) - listed)
+        if qty <= 0:
+            print(f"  SKIP  {name} ({set_name}, {finish}) — every copy is listed or sold")
+            continue
+        queued[key] = queued.get(key, 0) + qty
 
         print(f"  LIST×{qty}  {name} ({set_name}, {finish}) @ ${price:.2f}  [{price_source}, id={product_id}]")
         payload.append({

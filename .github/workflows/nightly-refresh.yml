@@ -259,6 +259,9 @@ jobs:
       vars.AUTO_LISTING == 'on' && !cancelled() && needs.refresh.outputs.prices_pushed == 'true' &&
       (needs.refresh.outputs.shared_synced == 'true' || needs.refresh.outputs.joel_synced == 'true')
     runs-on: ubuntu-latest
+    concurrency:
+      group: relist-undercut  # never while the repricer has listings off the shop
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
         with:
@@ -280,6 +283,7 @@ jobs:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
           TCGMP_TOKEN: ${{ secrets.TCGMP_TOKEN }}
+          SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SHARED_SYNCED: ${{ needs.refresh.outputs.shared_synced }}
           JOEL_SYNCED: ${{ needs.refresh.outputs.joel_synced }}
@@ -295,3 +299,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -f tcgmarketplace_id_cache.json ]; then gh release upload data tcgmarketplace_id_cache.json --clobber; fi
+
+      - name: Say so on Telegram if it failed
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python -c "import os, telegram_notify as t; t.send_message('The nightly auto-listing failed. ' + os.environ['RUN_URL'])"

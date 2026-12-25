@@ -1,8 +1,11 @@
 name: Sync completed TCGMP orders to sheet
 
-# On demand: records sales that completed on TCGMP before auto_tcgmp_sync.py
-# could match them (see sync_completed_orders.py). Previews by default.
+# Nightly, and on demand: records sales that completed on TCGMP before
+# auto_tcgmp_sync.py could match them (see sync_completed_orders.py). Run by
+# hand, it previews by default.
 on:
+  schedule:
+    - cron: "40 12 * * *"  # 8:40pm SGT, ahead of the 10pm listing run
   workflow_dispatch:
     inputs:
       order_ids:
@@ -39,9 +42,13 @@ jobs:
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
           SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
           ORDER_IDS: ${{ github.event.inputs.order_ids }}
-          DRY_RUN: ${{ github.event.inputs.dry_run }}
+          DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || github.event.inputs.dry_run }}
+          NOTIFY: ${{ github.event_name == 'schedule' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           args=()
           for id in ${ORDER_IDS//,/ }; do args+=(--order "$id"); done
           if [ "$DRY_RUN" = "false" ]; then args+=(--apply); fi
+          if [ "$NOTIFY" = "true" ]; then args+=(--notify); fi
           python -u sync_completed_orders.py "${args[@]}"

@@ -4,6 +4,7 @@ and auto-apply tcgmpSync for unambiguous matches. Replaces the manual
 Runs every 5 min via auction-deals.yml.
 """
 
+import html
 import json
 import logging
 import os
@@ -12,6 +13,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import tcgmarketplace
+import telegram_notify
 
 logger = logging.getLogger("tcg-price-checker")
 
@@ -61,6 +63,8 @@ def fetch_orders(statuses, order_ids=None) -> list[dict]:
         def _item_dict(i):
             d = {"name": i["name"].strip(), "quantity": i["quantity"], "foil": i.get("crd_foil"),
                  "price": round(float(i.get("price") or 0), 2) or None}
+            if i.get("crd_language"):
+                d["language"] = str(i["crd_language"]).lower()
             product_id = i.get("product_id")
             if product_id:
                 collector = tcgmarketplace._fetch_printing_number(product_id)
@@ -106,7 +110,33 @@ def print_rows(rows):
             line += f" ({r.get('why','?')})"
         else:
             line += f" [{r.get('owner','')}]"
+        if r.get("wrongVersion"):
+            line += f" WRONG VERSION: {r['wrongVersion']}"
         print(line)
+
+
+def problems_in(rows):
+    """{order line: what's wrong} for the lines that need a person."""
+    found = {}
+    for r in rows:
+        why = r.get("wrongVersion")
+        if r.get("action") == "unmatched":
+            why = r.get("why") or "more than one copy fits, pick one on the dashboard"
+        if why:
+            found[str(r.get("lineKey") or r.get("orderId"))] = f"{r.get('orderId')} {r.get('card')}: {why}"
+    return found
+
+
+def tell_about(problems, already_told):
+    """Telegram, once per problem. Returns the ones that have been told."""
+    new = {k: v for k, v in problems.items() if already_told.get(k) != v}
+    if new:
+        try:
+            telegram_notify.send_message("TCGMP orders that need you:\n" + "\n".join(html.escape(v) for v in new.values()))
+        except Exception as exc:
+            logger.warning("Couldn't send the order alert: %s", exc)
+            return {k: v for k, v in problems.items() if k not in new}
+    return problems
 
 
 def sheets_post(passcode, payload):
@@ -122,7 +152,16 @@ def run():
     pending = fetch_pending()
 
     # Update tcgmp_orders.json for the dashboard panel.
-    OUT.write_text(json.dumps({"exported_at": datetime.now(SGT).isoformat(), "pending": pending}, indent=2, ensure_ascii=False))
+    try:
+        told = json.loads(OUT.read_text()).get("problems") or {}
+    except (OSError, ValueError):
+        told = {}
+
+    def export(problems):
+        OUT.write_text(json.dumps({"exported_at": datetime.now(SGT).isoformat(), "pending": pending, "problems": problems},
+                                  indent=2, ensure_ascii=False))
+
+    export(told)
     print(f"Exported {len(pending)} pending TCGMP order(s) → {OUT}")
 
     passcode = os.environ.get("SHEETS_PASSCODE")
@@ -136,6 +175,7 @@ def run():
     print(f"Calling tcgmpSync(apply=True) for {len(pending)} order(s)…")
     rows = sync_to_sheets(passcode, pending, apply=True)
     print_rows(rows)
+    export(tell_about(problems_in(rows), told))
 
     applied = sum(1 for r in rows if r.get("action") in ("add", "pay", "link"))
     unmatched = sum(1 for r in rows if r.get("action") == "unmatched")

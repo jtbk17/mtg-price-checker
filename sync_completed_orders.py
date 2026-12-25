@@ -9,6 +9,8 @@ Without --order, only orders from the last RECENT_DAYS are looked at: the
 Apps Script recognises a sale recorded by hand (no TCGMP number on it) only
 that far back, and would pull a second copy for an older one.
 
+Runs nightly; --apply needs Apps Script 18, whose matching is exact.
+
 Usage (previews unless --apply is given):
     python sync_completed_orders.py
     python sync_completed_orders.py --apply
@@ -16,14 +18,17 @@ Usage (previews unless --apply is given):
 """
 
 import argparse
+import html
 import os
 import sys
 from datetime import datetime, timedelta
 
 import auto_tcgmp_sync
+import telegram_notify
 from auto_dropoff import COMPLETED_STATUSES
 
 RECENT_DAYS = 14  # same as google_apps_script.js
+EXACT_VERSIONS = 18  # the Apps Script version that only matches exact versions
 
 
 def recent(orders, now=None):
@@ -35,6 +40,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Record completed TCGMP sales in the sheets")
     parser.add_argument("--order", action="append", metavar="ID", help="only this order (repeat for more)")
     parser.add_argument("--apply", action="store_true", help="write to the sheets instead of previewing")
+    parser.add_argument("--notify", action="store_true", help="Telegram the sales found and any that need a person")
     args = parser.parse_args(argv)
 
     passcode = os.environ.get("SHEETS_PASSCODE")
@@ -52,8 +58,20 @@ def main(argv=None):
         print("No completed orders to sync")
         return
 
+    if args.apply:
+        version = auto_tcgmp_sync.sheets_post(passcode, {"action": "list"}).get("version") or 0
+        if version < EXACT_VERSIONS:
+            print(f"Apps Script is version {version}; previewing only until {EXACT_VERSIONS} is deployed")
+            args.apply = False
+
     rows = auto_tcgmp_sync.sync_to_sheets(passcode, orders, apply=args.apply)
     auto_tcgmp_sync.print_rows(rows)
+    if args.notify:
+        lines = [f"{r['orderId']} {r['card']}: " + ("recorded" if args.apply else "missing from the sheets")
+                 for r in rows if r.get("action") == "pay"]
+        lines += auto_tcgmp_sync.problems_in(rows).values()
+        if lines:
+            telegram_notify.send_message("Completed TCGMP sales missing from the sheets:\n" + "\n".join(html.escape(x) for x in lines[:40]))
     print("Done." if args.apply else "Preview only, nothing written.")
 
 

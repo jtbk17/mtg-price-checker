@@ -78,8 +78,9 @@ const RECENT_DAYS = 14;
 // per box, and moving the latest batch between boxes; 12: a summary per
 // drop-off day for each sheet; 13: decks; 14: TCGMP order sync;
 // 15: manual pull confirmation — Pulled is no longer auto-set on payment;
-// 17: each order records when its pull was confirmed, "Pulled on").
-const VERSION = 17;
+// 17: each order records when its pull was confirmed, "Pulled on";
+// 18: a TCGMP order only matches the exact version it sold).
+const VERSION = 18;
 const BOXES_TAB = "Boxes";
 const BOXES_HEADERS = ["Box", "Slots", "Set"];
 const BOX_PATTERN = /^B\d{2}$/;
@@ -889,7 +890,18 @@ function tcgmpCard(item) {
   const price = item.price != null && item.price !== "" ? Number(item.price) || null : null;
   const collector = item.collector ? String(item.collector).toLowerCase() : "";
   return { label: String(item.name || "").trim(), set: m ? m[1].toLowerCase() : "", name: frontFace(m ? m[2] : item.name),
-    foil, qty: Number(item.quantity) || 1, price, collector };
+    foil, qty: Number(item.quantity) || 1, price, collector, language: String(item.language || "").trim().toLowerCase() };
+}
+
+// Whether an inventory row is the very version a TCGMP line sold: name, set,
+// collector number, finish and (when TCGMP gives it) language. A set or
+// number missing on either side can't confirm anything, so it's a no.
+function sameVersion(row, card) {
+  return frontFace(row.name) === card.name
+    && !!card.set && row.setCode === card.set
+    && !!card.collector && row.collector === card.collector
+    && (card.foil === null || (row.finish !== "normal") === card.foil)
+    && (!card.language || (row.language || "en") === card.language);
 }
 
 function frontFace(name) {
@@ -900,10 +912,12 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
   userPicks = userPicks || {};
   const books = Object.keys(SHEET_PROPERTIES).filter(sheetIdFor).map((owner) => {
     const inv = readInventory(owner);
-    const byId = {};
-    inv.rows.forEach((r) => (byId[r.scryfallId] = r));
-    return { owner, inv, byId, orders: readOrders(owner).orders };
+    return { owner, inv, orders: readOrders(owner).orders };
   });
+  // Either sheet can name the version of an order: its copy may be in the
+  // other owner's box.
+  const byId = {};
+  books.forEach((book) => book.inv.rows.forEach((r) => (byId[r.scryfallId] = byId[r.scryfallId] || []).push(r)));
   // Subtract inBox for copies already promised to Paid orders but not yet
   // physically pulled, so this sync run doesn't claim the same copies again.
   books.forEach((book) => {
@@ -923,14 +937,12 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
   const used = {};
   const lines = [];
   tcgmpOrders.forEach((t) => (t.items || []).forEach((item, idx) => lines.push({ id: String(t.order_id), lineKey: `${t.order_id}:${idx}`, created: t.created, card: tcgmpCard(item) })));
-  const sameCard = (book, o, card) => {
-    const row = book.byId[o.scryfallId];
-    return frontFace(o.name) === card.name && o.qty === card.qty && sameFinish(o.finish, card.foil)
-      && (!card.set || !row || !row.setCode || row.setCode === card.set);
-  };
-  const findOrderFor = (card, test) => {
+  const alike = (o, card) => frontFace(o.name) === card.name && o.qty === card.qty && sameFinish(o.finish, card.foil);
+  const rowsOf = (o) => (byId[o.scryfallId] || []).filter((r) => r.finish === o.finish);
+  const sameCard = (o, card) => alike(o, card) && rowsOf(o).some((r) => sameVersion(r, card));
+  const findOrderFor = (card, test, same = sameCard) => {
     for (const book of books) {
-      const order = book.orders.find((o) => !used[`${book.owner}:${o.id}`] && test(o) && sameCard(book, o, card));
+      const order = book.orders.find((o) => !used[`${book.owner}:${o.id}`] && test(o) && same(o, card));
       if (order) {
         used[`${book.owner}:${order.id}`] = true;
         return { book, order };
@@ -940,7 +952,14 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
   };
 
   // Lines already linked by an earlier sync first, so nothing else claims them.
-  lines.forEach((line) => (line.hit = findOrderFor(line.card, (o) => o.tcgmp === line.id)));
+  // Exact versions first; what's left over on that order is still this sale,
+  // so it's never pulled again, but a different version on it is reported.
+  const onOrder = (line) => (o) => o.tcgmp === line.id;
+  lines.forEach((line) => (line.hit = findOrderFor(line.card, onOrder(line))));
+  lines.filter((line) => !line.hit).forEach((line) => {
+    line.hit = findOrderFor(line.card, onOrder(line), alike);
+    line.wrong = !!line.hit && !!line.card.collector && rowsOf(line.hit.order).length > 0;
+  });
   const recent = Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000;
   // A sheet line marked before the TCGMP order existed is an earlier sale of
   // the same card, not this one.
@@ -952,7 +971,14 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     const { id, lineKey, card } = line;
     const out = (action, extra) => Object.assign({ orderId: id, lineKey, card: card.label, qty: card.qty, action }, extra);
     const known = (hit, action) => out(action, { owner: hit.book.owner, id: hit.order.id, location: hit.order.location });
-    if (line.hit) return known(line.hit, line.hit.order.status === SOLD ? "done" : "linked");
+    if (line.hit) {
+      const row = known(line.hit, line.hit.order.status === SOLD ? "done" : "linked");
+      if (line.wrong) {
+        const has = rowsOf(line.hit.order)[0];
+        row.wrongVersion = `the sheet has [${has.setCode.toUpperCase()}] #${has.collector}, the buyer ordered [${card.set.toUpperCase()}] #${card.collector}`;
+      }
+      return row;
+    }
     // Already in a sheet (marked paid or dropped off by hand): only note the
     // TCGMP number on it, never pull a second copy.
     const paid = findOrderFor(card, unlinked(PAID, line.created)) || findOrderFor(card, unlinked(SOLD, line.created));
@@ -960,25 +986,36 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
       if (apply) findOrder(paid.book.owner, paid.order.id).update({ "TCGMP order": id });
       return known(paid, paid.order.status === SOLD ? "done" : "link");
     }
-    // Match to any Listing-type order that hasn't been sold or cancelled yet,
-    // using its scryfallId to identify the right physical copy.
-    const anyPendingListing = (o) => !o.tcgmp && o.type === "Listing" && o.status !== SOLD && o.status !== "Cancelled";
-    let waiting = findOrderFor(card, unlinked(AWAITING)) || findOrderFor(card, anyPendingListing);
+    let waiting = findOrderFor(card, unlinked(AWAITING));
+    // A sale in the sheet that looks like this one but can't be checked (its
+    // card is in no inventory row): pulling another copy could be a second one.
+    const unsure = !waiting && [PAID, SOLD, AWAITING].some((status) =>
+      books.some((book) => book.orders.some((o) => !used[`${book.owner}:${o.id}`] && unlinked(status, line.created)(o) && alike(o, card) && !rowsOf(o).length)));
+    if (unsure) return out("unmatched", { why: "the sheet has a sale of this card that doesn't say which version — add this order number to it by hand" });
     // No Listing order: card was auto-listed outside the dashboard. Search
     // inventory by name+finish to auto-create the Listing order on the fly.
     if (!waiting) {
+      if (!card.set || !card.collector) return out("unmatched", { why: "TCGMP didn't say which version this is — trying again next sync" });
       const invMatches = [];
       books.forEach((book) => book.inv.rows.forEach((r) => {
-        if (frontFace(r.name) === card.name && sameFinish(r.finish, card.foil) && r.inBox > 0
-            && (!card.set || !r.setCode || r.setCode === card.set)
-            && (!card.collector || !r.collector || r.collector === card.collector))
-          invMatches.push({ book, row: r });
+        if (r.inBox > 0 && sameVersion(r, card)) invMatches.push({ book, row: r });
       }));
-      if (invMatches.length === 0) return out("unmatched", { why: "no listing in the sheets — create a Listing order first" });
+      if (!invMatches.length) return out("unmatched", { why: "this exact version isn't in the boxes" });
       const pick = userPicks[lineKey];
-      const matched = pick
-        ? invMatches.find((m) => `${m.book.owner}|${m.row.row}` === pick)
-        : invMatches.length === 1 ? invMatches[0] : null;
+      let matched = null;
+      if (pick) {
+        matched = invMatches.find((m) => `${m.book.owner}|${m.row.row}` === pick);
+      } else {
+        // Several slots of one card are no choice to make. Two finishes, or
+        // two owners who could each fill it, are.
+        const oneCard = new Set(invMatches.map((m) => `${m.row.scryfallId}|${m.row.finish}`)).size === 1;
+        const spare = (owner) => invMatches.filter((m) => m.book.owner === owner).reduce((n, m) => n + m.row.inBox, 0)
+          - (KEEP_ONE_OWNERS.indexOf(owner) >= 0 ? 1 : 0);
+        const owners = Array.from(new Set(invMatches.map((m) => m.book.owner)));
+        const able = owners.filter((owner) => spare(owner) >= card.qty);
+        const owner = owners.length === 1 ? owners[0] : able.length === 1 ? able[0] : null;
+        if (oneCard && owner) matched = invMatches.find((m) => m.book.owner === owner);
+      }
       if (!matched) {
         return out("unmatched", {
           candidates: invMatches.map((m) => ({ key: `${m.book.owner}|${m.row.row}`, owner: m.book.owner, location: m.row.location, finish: m.row.finish }))
@@ -1002,9 +1039,11 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     // Search all books: the physical copy may be in a different owner's box.
     books.forEach((book) => book.inv.rows.forEach((r) => {
       if (r.scryfallId === waiting.order.scryfallId && r.finish === waiting.order.finish && r.inBox > 0)
-        found.push({ book, row: r });
+        if (!card.language || (r.language || "en") === card.language) found.push({ book, row: r });
     }));
     if (!found.length) return out("unmatched", { why: "no copy in the boxes" });
+    // The seller's own copies before the other owner's.
+    found.sort((a, b) => (b.book.owner === waiting.book.owner) - (a.book.owner === waiting.book.owner));
     // Pull from all found copies across any location or owner, in order, until
     // the order is filled.  Only flag unmatched if the total available is still
     // less than what was ordered.
@@ -1017,7 +1056,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     });
     if (need > 0) return out("unmatched", { why: `only ${card.qty - need} of ${card.qty} in the boxes` });
     const orderBook = waiting.book;
-    const where = pullsColumns(picks.map((p) => ({ row: p.row.row, location: p.row.location, qty: p.qty })));
+    const where = pullsColumns(picks.map((p) => ({ row: p.row.row, location: p.row.location, qty: p.qty, pullOwner: p.book.owner })), orderBook.owner);
     if (apply) {
       const fields = Object.assign({ "Status": PAID, "Paid": new Date(), "TCGMP order": id }, where);
       findOrder(orderBook.owner, waiting.order.id).update(fields);
@@ -1780,6 +1819,7 @@ function readInventory(owner) {
       row: i + 2,
       setCode: optional(r, "Set code"),
       collector: optional(r, "Collector #"),
+      language: optional(r, "Language"),
       price: num(optional(r, "Price (USD)").replace(/[$,]/g, "")),
       location: String(r[col["Location"]]),
       name: String(r[col["Name"]]),

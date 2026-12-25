@@ -169,17 +169,15 @@ def _pick_match(results, set_name, set_code=None, collector_number=None, etched=
             numbers = [n or _fetch_printing_number(r["id"]) for r, n in zip(same_set, numbers)]
         exact = [r for r, n in zip(same_set, numbers) if n == target_number]
         if not exact:
-            # Couldn't confirm the exact printing. Still safe to fall back
-            # on the set if it has only one printing listed — but not if
-            # it has several (or any we couldn't identify), since guessing
-            # between them is exactly what produced wildly wrong prices
-            # before.
-            if len(same_set) != 1 and (len(set(numbers)) != 1 or None in numbers):
+            # A product whose number is known and different is another version,
+            # even when it's the only one listed. Only a lone product with no
+            # number at all can still be this card.
+            if len(same_set) != 1 or numbers[0] is not None:
                 return None
             exact = same_set
         same_set = exact
     same_finish = [r for r in same_set if _is_etched(r) == etched]
-    return (same_finish or same_set or [None])[0]
+    return (same_finish or [None])[0]
 
 
 def lookup_args(card, finish=None, name=None, set_name=None, condition=None):

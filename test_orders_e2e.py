@@ -961,9 +961,9 @@ with sync_playwright() as p:
       s.rows.push([loc, name, 'X', 'Set', '1', foil, 'rare', 'near_mint', 'en', qty, '$1', id, '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; } }""")
     gas.evaluate("""() => doPost({ postData: { contents: JSON.stringify({ action: 'offer', passcode: 'pw', owner: 'Joel',
         name: 'Zed Card', scryfallId: 'zed', finish: 'normal', qty: 1, type: 'Listing', price: 1 }) } })""")
-    tcg = [{"order_id": "SG1", "items": [{"name": "[X] Zed Card (V2 - Showcase)", "quantity": 1}]},
-           {"order_id": "SG2", "items": [{"name": "[X] Two Ways", "quantity": 1}]},
-           {"order_id": "SG3", "items": [{"name": "[X] Zed Card", "quantity": 1}]}]
+    tcg = [{"order_id": "SG1", "items": [{"name": "[X] Zed Card (V2 - Showcase)", "quantity": 1, "collector": "1"}]},
+           {"order_id": "SG2", "items": [{"name": "[X] Two Ways", "quantity": 1, "collector": "1"}]},
+           {"order_id": "SG3", "items": [{"name": "[X] Zed Card", "quantity": 1, "collector": "1"}]}]
     before = inv_rows("J")
     plan = intake_api(action="tcgmpSync", orders=tcg)["tcgmp"]
     check("tcgmp: preview matches listing order; both-finishes waits for a pick; the spare copy is matched too", [p["action"] for p in plan] == ["pay", "unmatched", "pay"], plan)
@@ -983,7 +983,7 @@ with sync_playwright() as p:
     gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-04', 'Button Card', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 1, '$1', 'btn', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
     tp, tp_errs = open_dashboard(test_html)
     tp.route("**/tcgmp_orders.json", lambda r: r.fulfill(json={"exported_at": "2026-11-20T10:00:00+08:00", "pending": [
-        {"order_id": "SG9", "item_name": "[X] Button Card", "qty": 1, "buyer_username": "BUYER", "amount_to_receive": 2.5, "created_at": "2026-11-19T10:00:00+08:00"}]}))
+        {"order_id": "SG9", "item_name": "[X] Button Card", "qty": 1, "buyer_username": "BUYER", "amount_to_receive": 2.5, "created_at": "2026-11-19T10:00:00+08:00", "items": [{"name": "[X] Button Card", "quantity": 1, "collector": "1"}]}]}))
     tp.reload(); tp.wait_for_timeout(1500)
     panel = tp.locator("#tcgmp-pending")
     panel.locator("text=Preview matching").click(); tp.wait_for_timeout(700)
@@ -994,19 +994,60 @@ with sync_playwright() as p:
 
     # an earlier sale of the same card must not stand in for a new order
     gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-05', 'Twice Sold', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 2, '$1', 'twice', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
-    first = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "OLD", "created": "2020-01-01T00:00:00Z", "items": [{"name": "[X] Twice Sold", "quantity": 1}]}])
+    first = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "OLD", "created": "2020-01-01T00:00:00Z", "items": [{"name": "[X] Twice Sold", "quantity": 1, "collector": "1"}]}])
     check("tcgmp: an unlisted card gets its order made on the spot", first["tcgmp"][0]["action"] == "pay", first["tcgmp"])
     old = [o for o in intake_api(action="list")["orders"] if o.get("tcgmp") == "OLD"][0]
     intake_api(action="confirmPull", owner="Joel", id=old["id"])
     intake_api(action="droppedOff", owner="Joel", id=old["id"])
-    new = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "NEW", "created": "2099-01-01T00:00:00Z", "items": [{"name": "[X] Twice Sold", "quantity": 1}]}])
+    new = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "NEW", "created": "2099-01-01T00:00:00Z", "items": [{"name": "[X] Twice Sold", "quantity": 1, "collector": "1"}]}])
     check("tcgmp: a later order for the same card pulls its own copy", new["tcgmp"][0]["action"] == "pay", new["tcgmp"])
     # an open WTB offer for the card is marked paid rather than duplicated
     gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-06', 'Offered Card', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 1, '$1', 'offd', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
     intake_api(action="offer", owner="Joel", name="Offered Card", set="Set", finish="normal", scryfallId="offd", qty=1, type="Listing", source="e2e-offer")
-    paid = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "OFF", "items": [{"name": "[X] Offered Card", "quantity": 1}]}])
+    paid = intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": "OFF", "items": [{"name": "[X] Offered Card", "quantity": 1, "collector": "1"}]}])
     mine = [o for o in intake_api(action="list")["orders"] if o["name"] == "Offered Card"]
     check("tcgmp: an open offer becomes Paid, once", paid["tcgmp"][0]["action"] == "pay" and len(mine) == 1 and mine[0]["status"] == "Paid", (paid["tcgmp"], mine))
+    # ---- only the exact version sold ----
+    def stock_row(book, name, number, sid, qty=1, foil="normal", lang="en", loc="B09-20"):
+        gas.evaluate("""([b, r]) => { const s = __books[b].Inventory; s.rows.push(r); s.maxRows = s.rows.length; }""",
+                     [book, [loc, name, "X", "Set", number, foil, "rare", "near_mint", lang, qty, "$1", sid, "2026-11-01", "", "", "", "", ""]])
+
+    def sync(oid, name, number, foil="0", qty=1, **more):
+        item = {"name": f"[X] {name}", "quantity": qty, "foil": foil, "collector": number, **more}
+        return intake_api(action="tcgmpSync", apply=True, orders=[{"order_id": oid, "created": "2026-11-19T00:00:00Z", "items": [item]}])["tcgmp"][0]
+
+    def order_of(oid):
+        return [o for o in intake_api(action="list")["orders"] if o.get("tcgmp") == oid]
+
+    stock_row("J", "Many Arts", "10", "art10", qty=3)
+    stock_row("J", "Many Arts", "20", "art20", qty=3)
+    check("versions: the ordered number is the one picked", sync("V1", "Many Arts (V2)", "20")["action"] == "pay" and order_of("V1")[0]["scryfallId"] == "art20", order_of("V1"))
+    none = sync("V2", "Many Arts (V3)", "30")
+    check("versions: another version is never used instead", none["action"] == "unmatched" and not order_of("V2"), none)
+    blank = sync("V3", "Many Arts", "")
+    check("versions: no number from TCGMP matches nothing", blank["action"] == "unmatched" and not order_of("V3"), blank)
+    intake_api(action="offer", owner="Joel", name="Many Arts", set="Set", finish="normal", scryfallId="art10", qty=1, type="Listing", source="e2e-arts")
+    check("versions: an open sale of another version isn't taken over", sync("V4", "Many Arts (V2)", "20")["action"] == "pay" and order_of("V4")[0]["scryfallId"] == "art20", order_of("V4"))
+    gas.evaluate("""() => { const o = readOrders('Joel').orders.find((o) => o.tcgmp === 'V4'); findOrder('Joel', o.id).update({ 'Scryfall ID': 'art10' }); }""")
+    wrong = sync("V4", "Many Arts (V2)", "20")
+    check("versions: a wrong one already linked is reported, not pulled again", wrong["action"] == "linked" and "#10" in wrong.get("wrongVersion", "") and len(order_of("V4")) == 1, wrong)
+    stock_row("J", "Two Tongues", "11", "tongue", lang="ja", qty=2)
+    check("versions: a Japanese copy doesn't fill an English order", sync("V5", "Two Tongues", "11", language="en")["action"] == "unmatched")
+    check("versions: but fills a Japanese one", sync("V6", "Two Tongues", "11", language="ja")["action"] == "pay")
+    stock_row("S", "Two Slots", "12", "slots", loc="B09-21")
+    stock_row("S", "Two Slots", "12", "slots", loc="B09-22")
+    check("versions: one card in two slots needs no pick", sync("V7", "Two Slots", "12")["action"] == "pay")
+    stock_row("J", "Keep Mine", "13", "keep", loc="B09-23")
+    stock_row("S", "Keep Mine", "13", "keep", loc="B09-24")
+    kept = sync("V8", "Keep Mine", "13")
+    check("versions: Joel's only copy is left alone when Shared has one", kept["action"] == "pay" and kept["owner"] == "Shared" and kept["location"] == "B09-24", kept)
+    intake_api(action="offer", owner="Shared", name="Keep Mine", set="Set", finish="normal", scryfallId="keep", qty=1, type="Listing", source="e2e-keep")
+    cross = sync("V9", "Keep Mine", "13")
+    pulls = order_of("V9")[0]["pulls"]
+    check("versions: a copy from the other owner's box says whose it is", cross["action"] == "pay" and pulls[0].get("pullOwner") == "Joel", (cross, pulls))
+    done = intake_api(action="confirmPull", owner="Shared", id=order_of("V9")[0]["id"])
+    check("versions: confirming it counts the right sheet's row", done.get("ok") and [r[14] for r in inv_rows("J") if r[1] == "Keep Mine"] == [1], (done.get("error"), [r for r in inv_rows("J") if r[1] == "Keep Mine"]))
+
     # swapping a wrongly logged finish
     gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-07', 'Swap Card', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 2, '$1', 'swap', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
     swapped = intake_api(action="changeFinish", owner="Joel", scryfallId="swap", **{"from": "normal"})

@@ -52,6 +52,7 @@ jobs:
         env:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
           QTY: ${{ github.event.inputs.qty }}
         run: |
           DRY="${{ github.event.inputs.dry_run }}"
