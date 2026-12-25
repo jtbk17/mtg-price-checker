@@ -1,28 +1,6 @@
 {
-  "exported_at": "2026-12-25T10:32:46.126581+08:00",
+  "exported_at": "2026-12-25T10:37:04.317955+08:00",
   "pending": [
-    {
-      "order_id": "SG0000610403",
-      "created_at": "2026-12-22T00:40:00+08:00",
-      "created_display": "22/12/2026 00:40",
-      "item_name": "[FRA] Jace's Machinations (V2)",
-      "items": [
-        {
-          "name": "[FRA] Jace's Machinations (V2)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.76,
-          "collector": "337"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.76,
-      "amount_to_receive": 0.73,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "buyer_username": "SEAN ZHOU",
-      "region": "SG"
-    },
     {
       "order_id": "SG0000610420",
       "created_at": "2026-12-22T00:43:00+08:00",
@@ -1496,6 +1474,28 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "buyer_username": "MRSTHSTH",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614620",
+      "created_at": "2026-12-25T10:35:00+08:00",
+      "created_display": "25/12/2026 10:35",
+      "item_name": "[DFT] Full Throttle (V2 - Regular)",
+      "items": [
+        {
+          "name": "[DFT] Full Throttle (V2 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 5.99,
+          "collector": "127"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 5.99,
+      "amount_to_receive": 5.78,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "RIBINGUBI",
       "region": "SG"
     }
   ]
