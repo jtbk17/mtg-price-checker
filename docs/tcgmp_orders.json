@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-26T00:42:14.300308+08:00",
+  "exported_at": "2026-12-26T00:47:24.923864+08:00",
   "pending": [
     {
       "order_id": "SG0000611146",
@@ -1358,6 +1358,28 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "China Town Games Haven",
       "buyer_username": "ERNEST GOH",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000615461",
+      "created_at": "2026-12-26T00:41:00+08:00",
+      "created_display": "26/12/2026 00:41",
+      "item_name": "[ELD] Dance of the Manse (V1 - Regular)",
+      "items": [
+        {
+          "name": "[ELD] Dance of the Manse (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.99,
+          "collector": "186"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.99,
+      "amount_to_receive": 0.96,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "China Town Games Haven",
+      "buyer_username": "WEIBIN.KELVIN",
       "region": "SG"
     }
   ]
