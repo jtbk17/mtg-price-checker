@@ -393,9 +393,14 @@ const ACTIONS = {
       const fromInv = readInventory(fromOwner);
       const fromRow = fromInv.rows.find((r) => r.row === req.fromRow);
       if (!fromRow) throw new Error(`Row ${req.fromRow} not found in ${fromOwner}'s inventory`);
-      if (fromRow.pulled < oldPull.qty) throw new Error(`Pulled is only ${fromRow.pulled} at ${fromRow.location}`);
-      fromInv.add(req.fromRow, "Pulled", -oldPull.qty);
-      fromInv.add(req.fromRow, "Sold", oldPull.qty);
+      if (fromRow.pulled >= oldPull.qty) {
+        // Card was already pulled from box and is now missing — undo the pull.
+        fromInv.add(req.fromRow, "Pulled", -oldPull.qty);
+        fromInv.add(req.fromRow, "Sold", oldPull.qty);
+      } else if (fromRow.inBox < oldPull.qty) {
+        throw new Error(`Card not available at ${fromRow.location} — Pulled is 0 and In box is ${fromRow.inBox}`);
+      }
+      // else: card still in box, not yet pulled — just reassign the order pointer without touching inventory.
     }
     // Apply new pull on the destination inventory.
     const toInv = hasOldPull && toOwner === fromOwner ? fromInv : readInventory(toOwner);
