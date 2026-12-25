@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-25T18:07:09.470337+08:00",
+  "exported_at": "2026-12-25T18:12:15.455095+08:00",
   "pending": [
     {
       "order_id": "SG0000610971",
@@ -1400,6 +1400,28 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "buyer_username": "CH3RN",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000615012",
+      "created_at": "2026-12-25T18:08:00+08:00",
+      "created_display": "25/12/2026 18:08",
+      "item_name": "[FRA] Variable Chaser // Arc of Fortune (V2)",
+      "items": [
+        {
+          "name": "[FRA] Variable Chaser // Arc of Fortune (V2)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.99,
+          "collector": "426"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.99,
+      "amount_to_receive": 0.96,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "PERRY79",
       "region": "SG"
     }
   ]
