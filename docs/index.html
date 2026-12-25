@@ -1658,7 +1658,7 @@
     // one go.
     function renderPaidPanel() {
       const el = document.getElementById("orders-paid");
-      const boxOf = (location) => (String(location).match(/^B\d+-\d+/) || ["Other"])[0];
+      const boxOf = (location) => (String(location).match(/^B\d+/) || ["Other"])[0];
       const paid = saleOrders
         .filter((o) => o.status === "Paid")
         .flatMap((o) => {
