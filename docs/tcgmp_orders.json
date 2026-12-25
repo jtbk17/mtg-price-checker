@@ -1,56 +1,6 @@
 {
-  "exported_at": "2026-12-25T07:52:18.184108+08:00",
+  "exported_at": "2026-12-25T07:59:04.796034+08:00",
   "pending": [
-    {
-      "order_id": "SG0000610193",
-      "created_at": "2026-12-21T22:44:00+08:00",
-      "created_display": "21/12/2026 22:44",
-      "item_name": "[FRA] Pyre Rhymer // Molten Tide (V2) (+4 more)",
-      "items": [
-        {
-          "name": "[FRA] Pyre Rhymer // Molten Tide (V2)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.41,
-          "collector": "429"
-        },
-        {
-          "name": "[SOS] Blazing Firesinger // Seething Song",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.18,
-          "collector": "109"
-        },
-        {
-          "name": "[TLA] Redirect Lightning (V1 - Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 19.99,
-          "collector": "151"
-        },
-        {
-          "name": "[TLE] Avatar Roku, Firebender (V2 - Extended Art)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 16.99,
-          "collector": "191"
-        },
-        {
-          "name": "[SPG] Flesh Duplicate",
-          "quantity": 1,
-          "foil": "0",
-          "price": 13.99,
-          "collector": "161"
-        }
-      ],
-      "qty": 5,
-      "grand_total": 51.56,
-      "amount_to_receive": 49.76,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "buyer_username": "PUSHTOSTART",
-      "region": "SG"
-    },
     {
       "order_id": "SG0000610403",
       "created_at": "2026-12-22T00:40:00+08:00",
@@ -1524,6 +1474,28 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "buyer_username": "BUBBLES",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614518",
+      "created_at": "2026-12-25T07:54:00+08:00",
+      "created_display": "25/12/2026 07:54",
+      "item_name": "[FRA] Avatar of Burgeoning Echoes (V2)",
+      "items": [
+        {
+          "name": "[FRA] Avatar of Burgeoning Echoes (V2)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.99,
+          "collector": "348"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.99,
+      "amount_to_receive": 0.96,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "buyer_username": "MRSTHSTH",
       "region": "SG"
     }
   ]
