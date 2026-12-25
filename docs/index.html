@@ -2056,6 +2056,9 @@
         actionButton(actions, gog ? "GOG didn't take it — put back" : "Cancelled — put back", () => {
           if (confirm(`Put ${order.qty} back in the box at ${pulledFrom(order)}?`)) run("cancel");
         });
+        if (order.pulls.length) actionButton(actions, "Cancel — will rescan", () => {
+          if (confirm(`Mark the original slot as gone and rescan the card into a new location?`)) run("cancelAndRescan");
+        });
       } else if (order.status === "Cancelled" && scriptVersion >= 4) {
         actionButton(actions, "Delete", () => run("remove"));
       }

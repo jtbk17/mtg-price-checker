@@ -758,6 +758,26 @@ const ACTIONS = {
     update({ "Status": CANCELLED, "Closed": new Date() });
     return { order: findOrder(req.owner, req.id).order };
   },
+
+  // Cancel a Paid order whose physically-pulled card will be rescanned into
+  // a new inventory location rather than returned to its original slot.
+  // The original inventory row is marked Sold (copy has left that location);
+  // the user then rescans the card through intake to add it at a new location.
+  cancelAndRescan(req) {
+    const { order, update } = findOrder(req.owner, req.id);
+    if (order.status !== PAID) throw new Error(`Order is ${order.status}, not ${PAID}`);
+    if (!order.pulls.length) throw new Error("This order has no inventory row — use cancel instead");
+    const inv = readInventory(req.owner);
+    order.pulls.forEach((p) => {
+      const pullInv = p.pullOwner ? readInventory(p.pullOwner) : inv;
+      const row = pullInv.rows.find((r) => r.row === p.row);
+      if (!row) return;
+      if (row.pulled >= p.qty) pullInv.add(row, "Pulled", -p.qty);
+      pullInv.add(row, "Sold", p.qty);
+    });
+    update({ "Status": CANCELLED, "Closed": new Date() });
+    return { order: findOrder(req.owner, req.id).order };
+  },
 };
 
 // What a swap moves: the deck lines (or part of one) going back, and the
