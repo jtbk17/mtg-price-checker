@@ -20,7 +20,7 @@ it returns.
 Only cards new to the watchlist go through import_rows (the slow part:
 Scryfall, Card Kingdom and TCGMP lookups); a changed count on a card
 already tracked is just written, which keeps sheet_sync_job.py's
-every-30-minutes run cheap.
+every-5-minutes run cheap.
 """
 
 import csv

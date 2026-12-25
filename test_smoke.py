@@ -2588,6 +2588,122 @@ class SheetSyncTests(unittest.TestCase):
         mock_import.assert_not_called()
 
 
+class SheetSyncJobTests(unittest.TestCase):
+    """sheet_sync_job.main() with the sheets, release and database stubbed."""
+
+    def setUp(self):
+        import sheet_sync_job
+
+        self.job = sheet_sync_job
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp_dir.cleanup)
+        self.fingerprints = Path(self.tmp_dir.name) / "fp.txt"
+        self.texts = {"shared-id": "shared v1", "joel-id": "joel v1"}
+        self.bad = set()
+        self.synced = []
+        for p in (
+            patch.object(self.job, "FINGERPRINT_FILE", str(self.fingerprints)),
+            patch.object(self.job, "sheets", return_value=[("Shared", "shared-id"), ("Joel", "joel-id")]),
+            patch.object(self.job.sheet_sync, "fetch_csv", side_effect=lambda sheet_id: self.texts[sheet_id]),
+            patch.object(self.job.sheet_sync, "parse_rows", side_effect=lambda text: [text]),
+            patch.object(self.job.sheet_sync, "sync", side_effect=self._sync),
+            patch.object(self.job.release_sync, "sync", side_effect=lambda name, operation, **kw: operation()),
+            patch.object(self.job.subprocess, "run"),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _sync(self, owner, rows):
+        if owner in self.bad:
+            raise ValueError("bad sheet")
+        self.synced.append(owner)
+        return False
+
+    def test_both_owners_sync_then_only_the_changed_sheet(self):
+        self.job.main()
+        self.assertEqual(self.synced, ["Shared", "Joel"])
+        self.job.main()
+        self.assertEqual(self.synced, ["Shared", "Joel"])
+        self.texts["shared-id"] = "shared v2"
+        self.job.main()
+        self.assertEqual(self.synced, ["Shared", "Joel", "Shared"])
+
+    def test_fingerprint_from_the_old_format_resyncs_everything(self):
+        self.fingerprints.write_text("ab" * 32)
+        self.job.main()
+        self.assertEqual(self.synced, ["Shared", "Joel"])
+
+    def test_one_bad_sheet_does_not_block_the_other_and_is_retried(self):
+        self.bad.add("Shared")
+        with self.assertRaisesRegex(RuntimeError, "Shared"):
+            self.job.main()
+        self.assertEqual(self.synced, ["Joel"])
+        self.assertEqual(list(json.loads(self.fingerprints.read_text())), ["Joel"])
+        self.bad.clear()
+        self.job.main()
+        self.assertEqual(self.synced, ["Joel", "Shared"])
+
+    def test_unreachable_sheet_does_not_block_the_other(self):
+        del self.texts["shared-id"]
+        with self.assertRaisesRegex(RuntimeError, "Shared"):
+            self.job.main()
+        self.assertEqual(self.synced, ["Joel"])
+
+
+class CompletedOrdersTests(unittest.TestCase):
+    def setUp(self):
+        import sync_completed_orders
+
+        self.sco = sync_completed_orders
+        env = patch.dict(os.environ, {"SHEETS_PASSCODE": "x"})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def _run(self, argv, orders):
+        with patch.object(self.sco.auto_tcgmp_sync, "fetch_orders", return_value=orders) as fetch, \
+             patch.object(self.sco.auto_tcgmp_sync, "sheets_post", return_value={"ok": True, "tcgmp": []}) as post:
+            self.sco.main(argv)
+        return fetch, post
+
+    def _order(self, order_id, days_ago):
+        from datetime import datetime, timedelta
+
+        created = datetime.now(self.sco.auto_tcgmp_sync.SGT) - timedelta(days=days_ago)
+        return {"order_id": order_id, "created_at": created.isoformat(), "items": []}
+
+    def test_default_previews_recent_orders_only(self):
+        _, post = self._run([], [self._order("OLD", 30), self._order("NEW", 2)])
+        payload = post.call_args.args[1]
+        self.assertEqual([o["order_id"] for o in payload["orders"]], ["NEW"])
+        self.assertIs(payload["apply"], False)
+
+    def test_named_order_is_synced_whatever_its_age(self):
+        fetch, post = self._run(["--order", "OLD", "--apply"], [self._order("OLD", 30)])
+        self.assertEqual(fetch.call_args.args[1], ["OLD"])
+        self.assertIs(post.call_args.args[1]["apply"], True)
+
+    def test_nothing_to_sync_never_calls_the_sheets(self):
+        _, post = self._run([], [])
+        post.assert_not_called()
+
+    def test_fetch_orders_keeps_only_the_wanted_statuses(self):
+        ats = self.sco.auto_tcgmp_sync
+        statuses = {"A": 1, "B": 9, "C": 3}
+
+        def get(url, **kw):
+            resp = MagicMock()
+            if url.endswith("view-all"):
+                resp.json.return_value = {"data": {"data": [{"type": 1, "ref_id": i} for i in "ABCB"]}}
+            else:
+                oid = url.rsplit("/", 1)[1]
+                resp.json.return_value = {"data": {"data": [{"order_id": oid, "status": statuses[oid], "items": []}]}}
+            return resp
+
+        with patch.object(ats.tcgmarketplace, "get_token", return_value="t"), patch.object(ats.requests, "get", side_effect=get):
+            self.assertEqual([o["order_id"] for o in ats.fetch_pending()], ["A"])
+            self.assertEqual([o["order_id"] for o in ats.fetch_orders({2, 7, 9})], ["B"])
+
+
 class ListingSalesTests(unittest.TestCase):
     def setUp(self):
         import listing_sales

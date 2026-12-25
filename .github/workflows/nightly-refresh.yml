@@ -54,6 +54,11 @@ jobs:
     needs: check
     if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
+    # For the list job below, which still runs when this one goes red.
+    outputs:
+      prices_pushed: ${{ steps.refresh.outcome == 'success' }}
+      shared_synced: ${{ steps.sheet_sync.outcome == 'success' }}
+      joel_synced: ${{ steps.sheet_sync_joel.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -241,11 +246,15 @@ jobs:
           exit 1
 
   # List all unlisted inventory on TCGMP immediately after tonight's fresh
-  # prices land. Runs only when the refresh job succeeded (pushed new data),
-  # so a failed refresh doesn't re-list at stale prices.
+  # prices land. Needs tonight's prices pushed, so a failed refresh doesn't
+  # list at stale prices, and lists only owners whose sheet synced: a stale
+  # sheet could offer copies that are already sold. One bad sheet, or an
+  # alert that failed to send, doesn't hold up the other owner's cards.
   list:
     needs: [refresh]
-    if: needs.refresh.result == 'success'
+    if: >-
+      !cancelled() && needs.refresh.outputs.prices_pushed == 'true' &&
+      (needs.refresh.outputs.shared_synced == 'true' || needs.refresh.outputs.joel_synced == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -269,7 +278,13 @@ jobs:
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
           TCGMP_TOKEN: ${{ secrets.TCGMP_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python -u list_on_tcgmp.py
+          SHARED_SYNCED: ${{ needs.refresh.outputs.shared_synced }}
+          JOEL_SYNCED: ${{ needs.refresh.outputs.joel_synced }}
+        run: |
+          args=()
+          if [ "$SHARED_SYNCED" = "true" ]; then args+=(--owner Shared); else echo "::warning::Shared's sheet didn't sync — its cards weren't listed"; fi
+          if [ "$JOEL_SYNCED" = "true" ]; then args+=(--owner Joel); else echo "::warning::Joel's sheet didn't sync — its cards weren't listed"; fi
+          python -u list_on_tcgmp.py "${args[@]}"
 
       - name: Upload updated TCGMP ID cache
         if: always()

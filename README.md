@@ -41,7 +41,7 @@ the dashboard:
 
 Redeploy after any change: paste `google_apps_script.js` into the Apps Script
 editor and deploy as a **new version of the existing deployment** (URL must not
-change). Current version: `VERSION = 15`.
+change). Current version: `VERSION = 16`.
 
 ## Telegram bot (@MTGopportunitybot)
 
@@ -54,8 +54,8 @@ Cloudflare Worker handles the webhook. Features:
 
 ## Cloudflare Worker (cloudflare_worker.js)
 
-Runs scheduled jobs (cron every 30 min, hourly marketplace refresh) and handles
-the Telegram webhook. Dispatches GitHub Actions workflows via the GitHub API.
+Runs scheduled jobs (every 5 minutes, hourly and nightly) and handles the
+Telegram webhook. Dispatches GitHub Actions workflows via the GitHub API.
 Deploy via the Cloudflare dashboard. Worker secrets: `GITHUB_TOKEN`,
 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `SHEETS_PASSCODE`,
 `TELEGRAM_CHAT_ID`, `GITHUB_REPO`.
@@ -64,18 +64,27 @@ Deploy via the Cloudflare dashboard. Worker secrets: `GITHUB_TOKEN`,
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `nightly-refresh.yml` | Nightly (Cloudflare cron) | Refresh CK prices, movers, watchlist snapshot |
-| `refresh-marketplace.yml` | Hourly (Cloudflare cron) | Pull live TCGMP listings + orders into `docs/` |
+| `auction-deals.yml` | Every 5 min (Cloudflare cron) | Find auctions below GOG Cash value; record new TCGMP orders; mark drop-offs |
+| `sheet-sync.yml` | Every 5 min (Cloudflare cron) | Sync both inventory sheets → database and `docs/watchlist.json`, if either changed |
+| `sync-listings.yml` | Every 15 min (GitHub cron) | Snapshot live TCGMP listings into `docs/my_listings.json` |
+| `refresh-marketplace.yml` | Hourly except 10pm SGT (Cloudflare cron) | Refresh TCGMP prices, market deals and live listings |
+| `relist-undercut.yml` | Every 6 hours (GitHub cron) | Reprice listings, down when undercut or up when there's room |
+| `nightly-refresh.yml` | 10pm SGT (Cloudflare cron) | Sync both sheets; refresh CK prices, movers, deals, news and the CK ship plan; send Telegram alerts; then list unlisted cards for each owner whose sheet synced |
+| `weekly-backup.yml` | Sundays 11:30am SGT | Back up the SQLite databases (newest four weeks kept) |
 | `list-card.yml` | Dashboard button | List one card on TCGMP |
-| `list-batch.yml` | Dashboard button | List a saved batch |
-| `delist-review.yml` | Dashboard button | Delist doubtful listings |
-| `change-finish.yml` | Dashboard button | Take down old-finish listing when flipping foil/non-foil |
 | `keep-card.yml` | Dashboard button | Delist + flag a card as kept |
-| `auction-deals.yml` | Nightly (Cloudflare cron) | Find MTG auction deals below GOG Cash value |
-| `sheet-sync.yml` | Nightly | Sync inventory sheet → `docs/` JSON |
-| `weekly-backup.yml` | Weekly | Back up the SQLite database |
-| `tests.yml` | Every push | Smoke tests + e2e Playwright orders tests |
+| `change-finish.yml` | Dashboard button | Take down old-finish listing when flipping foil/non-foil |
+| `telegram-webhook-feedback.yml` | Telegram button (via the Worker) | Record Good pick / False positive feedback |
+| `list-batch.yml` | Manual | List or repair a saved batch |
+| `delist-review.yml` | Manual | Delist (or relist) doubtful listings |
+| `sync-completed-orders.yml` | Manual | Record completed TCGMP sales the 5-minute sync missed; previews unless `dry_run` is `false` |
+| `check-order-status.yml` | Manual | Print the status of every TCGMP order |
+| `market-alerts.yml` | Manual | Mark drop-offs, then send the nightly alerts and reminders |
 | `telegram-check.yml` | Manual | Print Telegram webhook status |
+| `tests.yml` | Push to `main` that changes code | Smoke tests + e2e Playwright orders tests |
+
+Cloudflare-started jobs also have a GitHub schedule as a backup, which often
+runs late.
 
 ## Data storage
 
@@ -95,6 +104,11 @@ Deploy via the Cloudflare dashboard. Worker secrets: `GITHUB_TOKEN`,
 - `tcgmarketplace.py` — TCGMP API client (list, delist, orders, prices)
 - `list_on_tcgmp.py` / `list_one_card.py` / `list_batch.py` — listing helpers
 - `delist_all.py` / `delist_joel.py` / `delist_review.py` — delist helpers
+- `auto_tcgmp_sync.py` — record pending TCGMP orders in the sheets
+- `auto_dropoff.py` — mark dropped-off TCGMP orders as sold
+- `sync_completed_orders.py` — record completed sales the sync missed
+- `relist_undercut.py` — reprice listings
+- `sheet_sync.py` / `sheet_sync_job.py` — Google Sheet → watchlist sync
 - `export_orders.py` — export TCGMP paid orders to `docs/tcgmp_orders.json`
 - `change_finish.py` — take down an old-finish listing (foil ↔ non-foil flip)
 - `refresh_job.py` — nightly price refresh + snapshot export

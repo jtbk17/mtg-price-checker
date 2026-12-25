@@ -1,8 +1,8 @@
 name: Sheet sync
 
 # Syncs both inventory sheets into the database and the dashboard's
-# watchlist every 30 minutes, so sales, pulls and new batches show within
-# half an hour (see sheet_sync_job.py — it does nothing unless a sheet
+# watchlist every 5 minutes, so sales, pulls and new batches show within
+# minutes (see sheet_sync_job.py — it does nothing unless a sheet
 # changed). The Cloudflare Worker (cloudflare_worker.js) starts it on time;
 # GitHub's own schedule stays as a backup.
 on:
@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 # Deliberately not the tcg-prices-db group the nightly jobs share: GitHub
-# keeps only the newest waiting run per group, so a run every 30 minutes
+# keeps only the newest waiting run per group, so a run every 5 minutes
 # there could cancel a waiting nightly refresh. The database upload is
 # compare-and-swap protected instead (release_sync.py).
 concurrency:
