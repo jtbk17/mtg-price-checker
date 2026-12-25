@@ -203,8 +203,9 @@ const ACTIONS = {
       });
       update({ "Status": PAID, "Closed": "" });
     } else if (order.status === CANCELLED && order.pulls.length) {
-      // Cancelled after being paid: its copies went back in the box.
-      pulledRows(inv, order, "inBox").forEach(({ row, qty, inv: pi }) => pi.add(row, "Pulled", qty));
+      // Restore PAID status only. Pulled is not restored because we can't
+      // distinguish "cancelled before pull" from "cancelled after pull" once
+      // both end up with Pulled=0. Use confirmPull again if needed.
       update({ "Status": PAID, "Closed": "" });
     } else if (order.status === CANCELLED) {
       update({ "Status": AWAITING, "Closed": "" });
@@ -353,26 +354,36 @@ const ACTIONS = {
   // Marks original inventory as missing, then:
   //   same owner  → droppedOff normally (inventory adjusted, order → Sold)
   //   cross-owner → cancel original, create Sold order in providingOwner's sheet
+  // Also handles Awaiting orders (TCGMP matched but no copy in inventory).
   fulfillExternal(req) {
     const { order, update } = findOrder(req.owner, req.id);
-    if (order.status !== PAID) throw new Error("Can only fulfil a Paid order");
+    if (order.status !== PAID && order.status !== AWAITING) {
+      throw new Error(`Can only fulfil a Paid or Awaiting order (this one is ${order.status})`);
+    }
     const providingOwner = req.providingOwner || req.owner;
     const inv = readInventory(req.owner);
-    // Mark original inventory row as missing (only if the order has tracked pulls).
+    // Unwind confirmed pulls on the original inventory row (card is missing).
+    // Skipped when Pulled < qty (not yet confirmed or never set).
     if (order.pulls.length) {
-      pulledRows(inv, order).forEach(({ row, qty, inv: pi }) => {
-        pi.add(row, "Pulled", -qty);
-        pi.add(row, "Sold", qty);
+      order.pulls.forEach((p) => {
+        const pullInv = p.pullOwner ? readInventory(p.pullOwner) : inv;
+        const row = pullInv.rows.find((r) => r.row === p.row);
+        if (row && row.pulled >= p.qty) {
+          pullInv.add(row, "Pulled", -p.qty);
+          pullInv.add(row, "Sold", p.qty);
+        }
       });
     }
+    const now = new Date();
     if (providingOwner === req.owner) {
-      update({ "Status": SOLD, "Closed": new Date() });
+      const fields = { "Status": SOLD, "Closed": now };
+      if (order.status === AWAITING) fields["Paid"] = now;
+      update(fields);
       return { order: findOrder(req.owner, req.id).order };
     }
     // Cross-owner: cancel original, create a new already-Sold order in the
     // providing owner's sheet (no inventory row — card came from outside tracked stock).
-    update({ "Status": CANCELLED, "Location": "", "Inventory row": "", "Closed": new Date() });
-    const now = new Date();
+    update({ "Status": CANCELLED, "Location": "", "Inventory row": "", "Closed": now });
     const newId = Utilities.getUuid().slice(0, 8);
     const newVals = {
       "Order": newId, "Status": SOLD,
