@@ -1,7 +1,7 @@
 """Fetch TCGMP pending (status=1) orders, update docs/tcgmp_orders.json,
 and auto-apply tcgmpSync for unambiguous matches. Replaces the manual
 "Write these to the sheets" step and the nightly export_orders.py run.
-Runs every 30 min via auction-deals.yml.
+Runs every 5 min via auction-deals.yml.
 """
 
 import json
@@ -20,32 +20,28 @@ SGT = timezone(timedelta(hours=8))
 OUT = Path(__file__).parent / "docs" / "tcgmp_orders.json"
 
 
-def fetch_pending() -> list[dict]:
+def fetch_orders(statuses, order_ids=None) -> list[dict]:
+    """Our TCGMP orders whose status is in `statuses`, oldest first: the given
+    ids, or every order in the account's notifications."""
     token = tcgmarketplace.get_token()
     BASE = tcgmarketplace.BASE_URL
     h = {"Authorization": token}
 
-    r = requests.get(f"{BASE}/notification/view-all", headers=h, timeout=15)
-    r.raise_for_status()
-    notifs = r.json().get("data", {}).get("data") or []
+    if order_ids is None:
+        r = requests.get(f"{BASE}/notification/view-all", headers=h, timeout=15)
+        r.raise_for_status()
+        notifs = r.json().get("data", {}).get("data") or []
+        order_ids = [n["ref_id"] for n in notifs if n.get("type") == 1 and n.get("ref_id")]
+    order_ids = list(dict.fromkeys(order_ids))
 
-    seen: set[str] = set()
-    order_ids: list[str] = []
-    for n in notifs:
-        if n.get("type") == 1:
-            ref = n.get("ref_id")
-            if ref and ref not in seen:
-                seen.add(ref)
-                order_ids.append(ref)
-
-    pending = []
+    orders = []
     for oid in order_ids:
         r2 = requests.get(f"{BASE}/order/{oid}", headers=h, timeout=10)
         d = r2.json().get("data", {}).get("data") or []
         if not d:
             continue
         o = d[0]
-        if o.get("status") != 1:
+        if o.get("status") not in statuses:
             continue
 
         items = o.get("items", [])
@@ -72,7 +68,7 @@ def fetch_pending() -> list[dict]:
                     d["collector"] = collector
             return d
 
-        pending.append({
+        orders.append({
             "order_id": o["order_id"],
             "created_at": created_iso,
             "created_display": o.get("created_date", ""),
@@ -87,8 +83,30 @@ def fetch_pending() -> list[dict]:
             "region": o.get("buyer_region", "SG"),
         })
 
-    pending.sort(key=lambda x: x["created_at"] or "")
-    return pending
+    orders.sort(key=lambda x: x["created_at"] or "")
+    return orders
+
+
+def fetch_pending() -> list[dict]:
+    return fetch_orders({1})
+
+
+def sync_to_sheets(passcode, orders, apply):
+    """Runs the Apps Script's tcgmpSync over `orders` and returns its rows
+    (apply=False only previews). It maps created_at → created like the web app."""
+    payload = [{"order_id": o["order_id"], "created": o["created_at"], "items": o["items"]} for o in orders]
+    return sheets_post(passcode, {"action": "tcgmpSync", "orders": payload, "apply": apply, "picks": {}}).get("tcgmp") or []
+
+
+def print_rows(rows):
+    for r in rows:
+        action = r.get("action", "?")
+        line = f"  {r.get('orderId','?')} {r.get('card','?')} qty={r.get('qty')} → {action}"
+        if action == "unmatched":
+            line += f" ({r.get('why','?')})"
+        else:
+            line += f" [{r.get('owner','')}]"
+        print(line)
 
 
 def sheets_post(passcode, payload):
@@ -115,21 +133,9 @@ def run():
         print("No pending orders to sync")
         return
 
-    # Web app maps created_at → created before sending; replicate that here.
-    sync_orders = [{"order_id": o["order_id"], "created": o["created_at"], "items": o["items"]} for o in pending]
-
-    print(f"Calling tcgmpSync(apply=True) for {len(sync_orders)} order(s)…")
-    result = sheets_post(passcode, {"action": "tcgmpSync", "orders": sync_orders, "apply": True, "picks": {}})
-    rows = result.get("tcgmp") or []
-
-    for r in rows:
-        action = r.get("action", "?")
-        line = f"  {r.get('orderId','?')} {r.get('card','?')} qty={r.get('qty')} → {action}"
-        if action == "unmatched":
-            line += f" ({r.get('why','?')})"
-        else:
-            line += f" [{r.get('owner','')}]"
-        print(line)
+    print(f"Calling tcgmpSync(apply=True) for {len(pending)} order(s)…")
+    rows = sync_to_sheets(passcode, pending, apply=True)
+    print_rows(rows)
 
     applied = sum(1 for r in rows if r.get("action") in ("add", "pay", "link"))
     unmatched = sum(1 for r in rows if r.get("action") == "unmatched")
