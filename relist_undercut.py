@@ -31,7 +31,7 @@ from pathlib import Path
 import stock
 import tcgmarketplace
 from delist_review import live_listings
-from list_on_tcgmp import _sell_route, below_gog, price_floor
+from list_on_tcgmp import KEEP_ONE_OWNERS, _sell_route, below_gog, price_floor
 
 ROOT = Path(__file__).parent
 WATCHLIST_FILE = ROOT / "docs" / "watchlist.json"
@@ -77,7 +77,11 @@ def plan(on_hand, live, owners=None):
             print(f"  CHECK  {item.get('name')} ({item.get('set_name')}) — two versions are tied to this listing; left alone")
             continue
         listed = quantity(rows)
-        copies = min(listed, on_hand.free_for_key(key))
+        copies = listed
+        if listed > on_hand.free_for_key(key):
+            # Cut to what may be sold, Joel's play copy held back. (A play copy
+            # listed on purpose from the dashboard isn't over stock, so it stays.)
+            copies = on_hand.free_for_key(key, keep_one=KEEP_ONE_OWNERS) or on_hand.free_for_key(key)
         our_price = min(float(r["price"]) for r in rows)
         price = target_price(item, our_price)
         if price is None and copies == listed:

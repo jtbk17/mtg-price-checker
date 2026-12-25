@@ -3136,6 +3136,14 @@ class RepriceTests(unittest.TestCase):
         self.run_it(shop, [self.card(quantity=3)], [sale])
         self.assertEqual(shop.summary(), {self.KEY: (2, 2.99)})
 
+    def test_cutting_a_listing_holds_joels_play_copy_back(self):
+        shop = FakeShop([(self.KEY, 4, 2.99)])
+        self.run_it(shop, [self.card(quantity=1), self.card(owner="Joel", quantity=1)])
+        self.assertEqual(shop.summary(), {self.KEY: (1, 2.99)})
+        shop = FakeShop([(self.KEY, 2, 2.99)])  # listed on purpose, within stock
+        self.run_it(shop, [self.card(quantity=1), self.card(owner="Joel", quantity=1)])
+        self.assertEqual(shop.summary(), {self.KEY: (2, 2.99)})
+
     def test_preview_changes_nothing(self):
         shop = FakeShop([(self.KEY, 8, 4.0)])
         self.assertEqual(self.run_it(shop, [self.card()], args=["--dry-run"]), (False, None))
