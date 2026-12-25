@@ -1716,8 +1716,7 @@
                     btn.disabled = true;
                     btn.textContent = "…";
                     try {
-                      await sheetsApi("fulfillExternal", { owner, id, providingOwner });
-                      renderOrders();
+                      await change("fulfillExternal", { owner, id, providingOwner });
                     } catch (e) {
                       btn.disabled = false;
                       btn.textContent = providingOwner === owner ? `${providingOwner} (original)` : providingOwner;
@@ -1742,12 +1741,11 @@
                     btn.disabled = true;
                     btn.textContent = "…";
                     try {
-                      await sheetsApi("reassignPull", {
+                      await change("reassignPull", {
                         owner, id,
                         fromRow: pulls[0].row, fromOwner: pulls[0].pullOwner || owner,
                         toRow: loc.row, toLocation: loc.location, toOwner: altOwner,
                       });
-                      renderOrders();
                     } catch (e) {
                       btn.disabled = false;
                       btn.textContent = `${loc.location} row ${loc.row}${ownerTag}`;
@@ -1774,8 +1772,7 @@
                     btn.disabled = true;
                     btn.textContent = "…";
                     try {
-                      await sheetsApi("fulfillExternal", { owner, id, providingOwner });
-                      renderOrders();
+                      await change("fulfillExternal", { owner, id, providingOwner });
                     } catch (e) {
                       btn.disabled = false;
                       btn.textContent = providingOwner === owner ? `${providingOwner} (original)` : providingOwner;
@@ -1948,19 +1945,21 @@
       // copies, and "dropped off" / "shipped" is the store taking them.
       const gog = order.type === "GOG";
       const ck = order.type === "CK";
+      const pulled = order.pulledOn ? `pulled from ${pulledFrom(order)}` : `pull from ${pulledFrom(order)} · confirm pull`;
+      const Pulled = pulled[0].toUpperCase() + pulled.slice(1);
       const status = (gog ? {
         [AWAITING]: `To pull for GOG · recorded ${shortDate(order.offered)}`,
-        Paid: `Pull from ${pulledFrom(order)} · confirm pull then bring to GOG`,
+        Paid: `${Pulled}${order.pulledOn ? " ·" : " then"} bring to GOG`,
         Sold: `Sold at GOG ${shortDate(order.closed)}`,
         Cancelled: `Cancelled ${shortDate(order.closed)}`,
       } : ck ? {
         [AWAITING]: `To pull for CK · recorded ${shortDate(order.offered)}`,
-        Paid: `Pull from ${pulledFrom(order)} · confirm pull then ship to CK`,
+        Paid: `${Pulled}${order.pulledOn ? " ·" : " then"} ship to CK`,
         Sold: `Sold to CK ${shortDate(order.closed)}`,
         Cancelled: `Cancelled ${shortDate(order.closed)}`,
       } : {
         [AWAITING]: `Awaiting drop-off · sold ${shortDate(order.offered)}`,
-        Paid: `Paid · pull from ${pulledFrom(order)} · confirm pull then drop off`,
+        Paid: `Paid · ${pulled}${order.pulledOn ? " ·" : " then"} drop off`,
         Sold: `Sold · dropped off ${shortDate(order.closed)}`,
         Cancelled: `Cancelled ${shortDate(order.closed)}`,
       })[order.status] || order.status;
@@ -2058,8 +2057,8 @@
         actionButton(actions, gog ? "Pull it" : "Buyer paid", choosePullLocation, true);
         actionButton(actions, gog ? "Cancel" : "Buyer cancelled", () => run("cancel"));
       } else if (order.status === "Paid") {
-        actionButton(actions, gog ? "Confirm I pulled it" : "Confirm pull", () => run("confirmPull"), true);
-        actionButton(actions, gog ? "Sold at GOG" : "Dropped off", () => run("droppedOff"));
+        if (!order.pulledOn) actionButton(actions, gog ? "Confirm I pulled it" : "Confirm pull", () => run("confirmPull"), true);
+        actionButton(actions, gog ? "Sold at GOG" : "Dropped off", () => run("droppedOff"), !!order.pulledOn);
         actionButton(actions, gog ? "GOG didn't take it — put back" : "Cancelled — put back", () => {
           if (confirm(`Put ${order.qty} back in the box at ${pulledFrom(order)}?`)) run("cancel");
         });
