@@ -76,8 +76,9 @@ const RECENT_DAYS = 14;
 // 9: Joel's play copies and Secret Lair cards are kept; 10: a batch of
 // exactly the same cards as an earlier one asks before logging; 11: slots
 // per box, and moving the latest batch between boxes; 12: a summary per
-// drop-off day for each sheet; 13: decks; 14: TCGMP order sync).
-const VERSION = 15;
+// drop-off day for each sheet; 13: decks; 14: TCGMP order sync;
+// 15: manual pull confirmation — Pulled is no longer auto-set on payment).
+const VERSION = 16;
 const BOXES_TAB = "Boxes";
 const BOXES_HEADERS = ["Box", "Slots", "Set"];
 const BOX_PATTERN = /^B\d{2}$/;
@@ -189,7 +190,11 @@ const ACTIONS = {
     }
     const inv = readInventory(req.owner);
     if (order.status === PAID) {
-      pulledRows(inv, order).forEach(({ row, qty, inv: pi }) => pi.add(row, "Pulled", -qty));
+      order.pulls.forEach((p) => {
+        const pullInv = p.pullOwner ? readInventory(p.pullOwner) : inv;
+        const row = pullInv.rows.find((r) => r.row === p.row);
+        if (row && row.pulled >= p.qty) pullInv.add(row, "Pulled", -p.qty);
+      });
       update({ "Status": AWAITING, "Location": "", "Inventory row": "", "Paid": "" });
     } else if (order.status === SOLD) {
       pulledRows(inv, order, "sold").forEach(({ row, qty, inv: pi }) => {
@@ -211,14 +216,25 @@ const ACTIONS = {
 
   // Several paid orders dropped off together. Every one is checked before
   // any changes, including two orders that pulled from the same row.
+  // Orders where Pulled < qty are skipped (not yet confirmed) so auto-dropoff
+  // can process confirmed orders even when others are still unconfirmed.
   droppedOffMany(req) {
     const found = (req.orders || []).map((o) => Object.assign({ owner: o.owner }, findOrder(o.owner, o.id)));
     if (!found.length) throw new Error("No orders picked");
     const invs = {};
-    const need = new Map();
-    const plans = found.map(({ owner, order }) => {
+    const toProcess = found.filter(({ owner, order }) => {
       if (order.status !== PAID) throw new Error(`${order.name} is ${order.status}, not ${PAID}`);
       const inv = invs[owner] || (invs[owner] = readInventory(owner));
+      return order.pulls.length > 0 && order.pulls.every((p) => {
+        const pullInv = p.pullOwner ? (invs[p.pullOwner] || (invs[p.pullOwner] = readInventory(p.pullOwner))) : inv;
+        const row = pullInv.rows.find((r) => r.row === p.row);
+        return row && row.pulled >= p.qty;
+      });
+    });
+    if (!toProcess.length) throw new Error("No orders have been confirmed as pulled yet — use Confirm Pull first");
+    const need = new Map();
+    const plans = toProcess.map(({ owner, order }) => {
+      const inv = invs[owner];
       const rows = pulledRows(inv, order);
       rows.forEach(({ row, qty }) => need.set(row, (need.get(row) || 0) + qty));
       return { rows };
@@ -231,7 +247,7 @@ const ACTIONS = {
       pi.add(row, "Sold", qty);
     }));
     const closed = new Date();
-    found.forEach(({ update }) => update({ "Status": SOLD, "Closed": closed }));
+    toProcess.forEach(({ update }) => update({ "Status": SOLD, "Closed": closed }));
     return {};
   },
 
@@ -443,6 +459,18 @@ const ACTIONS = {
     return { tcgmp: tcgmpSync(req.orders || [], !!req.apply, req.picks || {}) };
   },
 
+  // Marks an order's copies as physically pulled from the box. Called once
+  // the user has the cards in hand; only then does Pulled increment and
+  // droppedOffMany / auto-dropoff can proceed.
+  confirmPull(req) {
+    const { order } = findOrder(req.owner, req.id);
+    if (order.status !== PAID) throw new Error(`Order is ${order.status}, not ${PAID}`);
+    if (!order.pulls.length) throw new Error("This order has no inventory row assigned — assign one first");
+    const inv = readInventory(req.owner);
+    pulledRows(inv, order, "inBox").forEach(({ row, qty, inv: pi }) => pi.add(row, "Pulled", qty));
+    return { order: findOrder(req.owner, req.id).order };
+  },
+
   offer(req) {
     const qty = Number(req.qty);
     if (!Number.isInteger(qty) || qty < 1) throw new Error("Quantity must be a whole number of at least 1");
@@ -491,7 +519,6 @@ const ACTIONS = {
     });
     // checkKeep runs at listing time (record step); by the time a card is
     // being pulled, the sale is committed and fulfillment should not block.
-    picks.forEach((p, i) => inv.add(rows[i], "Pulled", p.qty));
     update(Object.assign({ "Status": PAID, "Paid": new Date() }, pullsColumns(picks.map((p, i) => ({ row: p.row, location: rows[i].location, qty: p.qty })))));
     return { order: findOrder(req.owner, req.id).order };
   },
@@ -709,7 +736,11 @@ const ACTIONS = {
     const { order, update } = findOrder(req.owner, req.id);
     if (order.status === PAID) {
       const inv = readInventory(req.owner);
-      pulledRows(inv, order).forEach(({ row, qty }) => inv.add(row, "Pulled", -qty));
+      order.pulls.forEach((p) => {
+        const pullInv = p.pullOwner ? readInventory(p.pullOwner) : inv;
+        const row = pullInv.rows.find((r) => r.row === p.row);
+        if (row && row.pulled >= p.qty) pullInv.add(row, "Pulled", -p.qty);
+      });
     } else if (order.status !== AWAITING) {
       throw new Error(`Order is already ${order.status}`);
     }
@@ -831,6 +862,20 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     inv.rows.forEach((r) => (byId[r.scryfallId] = r));
     return { owner, inv, byId, orders: readOrders(owner).orders };
   });
+  // Subtract inBox for copies already promised to Paid orders but not yet
+  // physically pulled, so this sync run doesn't claim the same copies again.
+  books.forEach((book) => {
+    book.orders.filter((o) => o.status === PAID).forEach((o) => {
+      o.pulls.forEach((p) => {
+        const pullBook = books.find((b) => b.owner === (p.pullOwner || book.owner));
+        if (!pullBook) return;
+        const row = pullBook.inv.rows.find((r) => r.row === p.row);
+        if (!row) return;
+        const unconfirmed = Math.max(0, p.qty - row.pulled);
+        row.inBox = Math.max(0, row.inBox - unconfirmed);
+      });
+    });
+  });
   const sameFinish = (finish, foil) => foil === null || (finish !== "normal") === foil;
   // Each sheet order can answer for one TCGMP line only.
   const used = {};
@@ -932,7 +977,6 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     const orderBook = waiting.book;
     const where = pullsColumns(picks.map((p) => ({ row: p.row.row, location: p.row.location, qty: p.qty })));
     if (apply) {
-      picks.forEach((p) => p.book.inv.add(p.row, "Pulled", p.qty));
       const fields = Object.assign({ "Status": PAID, "Paid": new Date(), "TCGMP order": id }, where);
       findOrder(orderBook.owner, waiting.order.id).update(fields);
     }
