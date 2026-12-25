@@ -250,10 +250,13 @@ jobs:
   # list at stale prices, and lists only owners whose sheet synced: a stale
   # sheet could offer copies that are already sold. One bad sheet, or an
   # alert that failed to send, doesn't hold up the other owner's cards.
+  # PAUSED unless the repository variable AUTO_LISTING is "on" (Settings ->
+  # Secrets and variables -> Actions -> Variables): a sold card stays in stock
+  # until its pull is confirmed, so this could list it again.
   list:
     needs: [refresh]
     if: >-
-      !cancelled() && needs.refresh.outputs.prices_pushed == 'true' &&
+      vars.AUTO_LISTING == 'on' && !cancelled() && needs.refresh.outputs.prices_pushed == 'true' &&
       (needs.refresh.outputs.shared_synced == 'true' || needs.refresh.outputs.joel_synced == 'true')
     runs-on: ubuntu-latest
     steps:

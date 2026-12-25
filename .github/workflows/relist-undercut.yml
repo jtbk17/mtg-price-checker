@@ -23,6 +23,9 @@ concurrency:
 
 jobs:
   relist:
+    # PAUSED unless the repository variable AUTO_LISTING is "on", same as the
+    # nightly auto-listing (nightly-refresh.yml). Previews still run.
+    if: vars.AUTO_LISTING == 'on' || (github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run != 'false')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
