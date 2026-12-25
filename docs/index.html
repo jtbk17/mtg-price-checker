@@ -190,6 +190,7 @@
     .ck-ship-summary .ck-stat .label { color: var(--muted); font-size: 0.8em; }
     .ck-ship-summary .ck-stat .value { font-weight: 700; }
     .ck-ship-summary.ready { border-color: var(--ck); }
+    .ck-ship-scroll { overflow-x: auto; }
     table.ck-ship-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
     table.ck-ship-table th, table.ck-ship-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
     table.ck-ship-table th { color: var(--muted); font-weight: 600; font-size: 0.85em; }
@@ -497,6 +498,7 @@
       <h2>CK Ship Plan</h2>
       <p class="section-sub" id="ck-ship-sub"></p>
       <div id="ck-ship-summary" hidden></div>
+      <div class="ck-ship-scroll">
       <table class="ck-ship-table" id="ck-ship-table" hidden>
         <thead>
           <tr>
@@ -511,6 +513,7 @@
         </thead>
         <tbody id="ck-ship-tbody"></tbody>
       </table>
+      </div>
     </section>
   </main>
 
@@ -1484,7 +1487,11 @@
           const orders = tcgmpPending.map((o) => ({ order_id: o.order_id, created: o.created_at, items: tcgmpItems(o) }));
           const data = await sheetsApi("tcgmpSync", { orders, apply, picks: apply ? tcgmpPicks : {} });
           tcgmpPlan = data.tcgmp;
-          if (apply) { tcgmpPicks = {}; if (data.orders) takeList(data); else renderTcgmpSync(); }
+          if (apply) {
+            tcgmpPicks = {};
+            // tcgmpSync answers without the list (SKIP_FRESH_LIST in the Apps Script).
+            takeList(data.orders ? data : await sheetsApi("list"));
+          }
           else renderTcgmpSync();
         } catch (err) {
           failed(err);

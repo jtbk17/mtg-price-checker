@@ -342,7 +342,7 @@ with sync_playwright() as p:
     check("feedback buttons still record feedback",
           gh and gh[0]["body"]["client_payload"] == {"rec_id": "rec7", "verdict": "good"} and calls(tg, "answerCallbackQuery"), gh)
     pg.evaluate("() => { __tg = []; __gh = []; __webhook = { ok: true, result: { url: 'https://w.example', allowed_updates: ['callback_query'] } }; }")
-    pg.evaluate("e => __cron('*/30 * * * *', e)", ENV)
+    pg.evaluate("e => __cron('*/5 * * * *', e)", ENV)
     tg, gh = pg.evaluate("() => __tg"), pg.evaluate("() => __gh")
     hook = calls(tg, "setWebhook")
     check("cron still starts its workflows", sorted(g["url"].split("/")[-2] for g in gh) == ["auction-deals.yml", "sheet-sync.yml"], gh)
