@@ -41,7 +41,7 @@ the dashboard:
 
 Redeploy after any change: paste `google_apps_script.js` into the Apps Script
 editor and deploy as a **new version of the existing deployment** (URL must not
-change). Current version: `VERSION = 16`.
+change). Current version: `VERSION = 17`.
 
 ## Telegram bot (@MTGopportunitybot)
 
