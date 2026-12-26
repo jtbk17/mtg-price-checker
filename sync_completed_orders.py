@@ -57,11 +57,11 @@ def main(argv=None):
         print("No completed orders to sync")
         return
 
-    if args.apply:
-        version = auto_tcgmp_sync.sheets_post(passcode, {"action": "list"}).get("version") or 0
-        if version < auto_tcgmp_sync.EXACT_VERSIONS:
-            print(f"Apps Script is version {version}; previewing only until {auto_tcgmp_sync.EXACT_VERSIONS} is deployed")
-            args.apply = False
+    version = auto_tcgmp_sync.sheets_post(passcode, {"action": "list"}).get("version") or 0
+    print(f"Apps Script is version {version}")
+    if args.apply and version < auto_tcgmp_sync.EXACT_VERSIONS:
+        print(f"Previewing only until version {auto_tcgmp_sync.EXACT_VERSIONS} is deployed")
+        args.apply = False
 
     rows = auto_tcgmp_sync.sync_to_sheets(passcode, orders, apply=args.apply)
     auto_tcgmp_sync.print_rows(rows)
