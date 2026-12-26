@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-26T13:25:50.218757+08:00",
+  "exported_at": "2026-12-26T13:30:54.087086+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -1567,29 +1567,6 @@
       "region": "SG"
     },
     {
-      "order_id": "SG0000614202",
-      "created_at": "2026-12-25T02:22:00+08:00",
-      "created_display": "25/12/2026 02:22",
-      "item_name": "[MKM] Elegant Parlor (V1 - Borderless)",
-      "items": [
-        {
-          "name": "[MKM] Elegant Parlor (V1 - Borderless)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 16.9,
-          "language": "en",
-          "product_id": 691118,
-          "collector": "325"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 16.9,
-      "amount_to_receive": 16.31,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beginner's Luck",
-      "region": "SG"
-    },
-    {
       "order_id": "SG0000614228",
       "created_at": "2026-12-25T02:55:00+08:00",
       "created_display": "25/12/2026 02:55",
@@ -1610,180 +1587,6 @@
       "amount_to_receive": 0.95,
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614242",
-      "created_at": "2026-12-25T03:07:00+08:00",
-      "created_display": "25/12/2026 03:07",
-      "item_name": "[EOE] Watery Grave (V1 - Regular) (+1 more)",
-      "items": [
-        {
-          "name": "[EOE] Watery Grave (V1 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 12.4,
-          "language": "en",
-          "product_id": 926231,
-          "collector": "261"
-        },
-        {
-          "name": "[EOE] Sacred Foundry (V1 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 9.69,
-          "language": "en",
-          "product_id": 926236,
-          "collector": "256"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 22.09,
-      "amount_to_receive": 21.32,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614496",
-      "created_at": "2026-12-25T07:44:00+08:00",
-      "created_display": "25/12/2026 07:44",
-      "item_name": "[HOB] The Notary Hobbits (V2) (+1 more)",
-      "items": [
-        {
-          "name": "[HOB] The Notary Hobbits (V2)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.77,
-          "language": "en",
-          "product_id": 1155270,
-          "collector": "232"
-        },
-        {
-          "name": "[BBD] Fumble",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.69,
-          "language": "en",
-          "product_id": 280942,
-          "collector": "34"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 1.46,
-      "amount_to_receive": 1.41,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614518",
-      "created_at": "2026-12-25T07:54:00+08:00",
-      "created_display": "25/12/2026 07:54",
-      "item_name": "[FRA] Avatar of Burgeoning Echoes (V2)",
-      "items": [
-        {
-          "name": "[FRA] Avatar of Burgeoning Echoes (V2)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 1159591,
-          "collector": "348"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.99,
-      "amount_to_receive": 0.96,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614620",
-      "created_at": "2026-12-25T10:35:00+08:00",
-      "created_display": "25/12/2026 10:35",
-      "item_name": "[DFT] Full Throttle (V2 - Regular)",
-      "items": [
-        {
-          "name": "[DFT] Full Throttle (V2 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 5.99,
-          "language": "en",
-          "product_id": 893352,
-          "collector": "127"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 5.99,
-      "amount_to_receive": 5.78,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614650",
-      "created_at": "2026-12-25T11:30:00+08:00",
-      "created_display": "25/12/2026 11:30",
-      "item_name": "[TSR] Simian Spirit Guide (+2 more)",
-      "items": [
-        {
-          "name": "[TSR] Simian Spirit Guide",
-          "quantity": 1,
-          "foil": "0",
-          "price": 2.97,
-          "language": "en",
-          "product_id": 136715,
-          "collector": "190"
-        },
-        {
-          "name": "[VOW] Kessig Flamebreather",
-          "quantity": 1,
-          "foil": "0",
-          "price": 5.09,
-          "language": "en",
-          "product_id": 193742,
-          "collector": "164"
-        },
-        {
-          "name": "[CMR] Kediss, Emberclaw Familiar (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 5.09,
-          "language": "en",
-          "product_id": 526733,
-          "collector": "188"
-        }
-      ],
-      "qty": 3,
-      "grand_total": 13.15,
-      "amount_to_receive": 12.69,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000615012",
-      "created_at": "2026-12-25T18:08:00+08:00",
-      "created_display": "25/12/2026 18:08",
-      "item_name": "[FRA] Variable Chaser // Arc of Fortune (V2)",
-      "items": [
-        {
-          "name": "[FRA] Variable Chaser // Arc of Fortune (V2)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 1159665,
-          "collector": "426"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.99,
-      "amount_to_receive": 0.96,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
       "region": "SG"
     },
     {
@@ -1857,11 +1660,27 @@
     }
   ],
   "problems": {
-    "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151"
+    "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
+    "SG0000614242:4b78302a": "SG0000614242 Watery Grave: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614242:52640a09": "SG0000614242 Sacred Foundry: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614496:84c88bd3": "SG0000614496 Fumble: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614620:d4d839ba": "SG0000614620 Full Throttle: handed over, but its pull was never confirmed. Tap Confirm pull"
   },
   "told": {
     "SG0000613412:0": {
       "why": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151"
+    },
+    "SG0000614242:4b78302a": {
+      "why": "SG0000614242 Watery Grave: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614242:52640a09": {
+      "why": "SG0000614242 Sacred Foundry: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614496:84c88bd3": {
+      "why": "SG0000614496 Fumble: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614620:d4d839ba": {
+      "why": "SG0000614620 Full Throttle: handed over, but its pull was never confirmed. Tap Confirm pull"
     }
   },
   "following": {
@@ -1908,14 +1727,7 @@
     "SG0000614130": "2026-12-25T01:09:00+08:00",
     "SG0000614160": "2026-12-25T01:26:00+08:00",
     "SG0000614167": "2026-12-25T01:32:00+08:00",
-    "SG0000614202": "2026-12-25T02:22:00+08:00",
     "SG0000614228": "2026-12-25T02:55:00+08:00",
-    "SG0000614242": "2026-12-25T03:07:00+08:00",
-    "SG0000614496": "2026-12-25T07:44:00+08:00",
-    "SG0000614518": "2026-12-25T07:54:00+08:00",
-    "SG0000614620": "2026-12-25T10:35:00+08:00",
-    "SG0000614650": "2026-12-25T11:30:00+08:00",
-    "SG0000615012": "2026-12-25T18:08:00+08:00",
     "SG0000615454": "2026-12-26T00:27:00+08:00",
     "SG0000615461": "2026-12-26T00:41:00+08:00",
     "SG0000615492": "2026-12-26T00:47:00+08:00"
@@ -1933,12 +1745,19 @@
     "SG0000610619",
     "SG0000607448",
     "SG0000580149",
+    "SG0000615012",
     "SG0000608217",
     "SG0000608216",
     "SG0000608215",
     "SG0000601032",
     "SG0000610629",
     "SG0000610623",
+    "SG0000614650",
+    "SG0000614620",
+    "SG0000614518",
+    "SG0000614496",
+    "SG0000614242",
+    "SG0000614202",
     "SG0000610625",
     "SG0000610627",
     "SG0000610622",
