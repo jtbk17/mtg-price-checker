@@ -1,176 +1,217 @@
 {
-  "exported_at": "2026-12-26T09:35:50.294784+08:00",
+  "exported_at": "2026-12-26T10:35:54.614302+08:00",
   "pending": [
     {
-      "order_id": "SG0000615492",
-      "created_at": null,
-      "created_display": "26/12/2026 00:47",
-      "item_name": "[CMR] Viscera Seer (V1)",
+      "order_id": "SG0000610193",
+      "created_at": "2026-12-21T22:44:00+08:00",
+      "created_display": "21/12/2026 22:44",
+      "item_name": "[FRA] Pyre Rhymer // Molten Tide (V2) (+4 more)",
       "items": [
         {
-          "name": "[CMR] Viscera Seer (V1)",
+          "name": "[FRA] Pyre Rhymer // Molten Tide (V2)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.84,
+          "price": 0.41,
           "language": "en",
-          "product_id": 470353,
-          "collector": "158"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.84,
-      "amount_to_receive": 0.81,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "China Town Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000615461",
-      "created_at": null,
-      "created_display": "26/12/2026 00:41",
-      "item_name": "[ELD] Dance of the Manse (V1 - Regular)",
-      "items": [
+          "product_id": 1159667,
+          "collector": "429"
+        },
         {
-          "name": "[ELD] Dance of the Manse (V1 - Regular)",
+          "name": "[SOS] Blazing Firesinger // Seething Song",
           "quantity": 1,
           "foil": "0",
-          "price": 0.99,
+          "price": 0.18,
           "language": "en",
-          "product_id": 270650,
-          "collector": "186"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.99,
-      "amount_to_receive": 0.96,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "China Town Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000615454",
-      "created_at": null,
-      "created_display": "26/12/2026 00:27",
-      "item_name": "[LCC] Pact of the Serpent",
-      "items": [
+          "product_id": 1029005,
+          "collector": "109"
+        },
         {
-          "name": "[LCC] Pact of the Serpent",
-          "quantity": 1,
-          "foil": "0",
-          "price": 2.29,
-          "language": "en",
-          "product_id": 694096,
-          "collector": "206"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 2.29,
-      "amount_to_receive": 2.21,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "China Town Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000615012",
-      "created_at": null,
-      "created_display": "25/12/2026 18:08",
-      "item_name": "[FRA] Variable Chaser // Arc of Fortune (V2)",
-      "items": [
-        {
-          "name": "[FRA] Variable Chaser // Arc of Fortune (V2)",
+          "name": "[TLA] Redirect Lightning (V1 - Regular)",
           "quantity": 1,
           "foil": "1",
-          "price": 0.99,
+          "price": 19.99,
           "language": "en",
-          "product_id": 1159665,
-          "collector": "426"
+          "product_id": 935135,
+          "collector": "151"
+        },
+        {
+          "name": "[TLE] Avatar Roku, Firebender (V2 - Extended Art)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 16.99,
+          "language": "en",
+          "product_id": 974419,
+          "collector": "191"
+        },
+        {
+          "name": "[SPG] Flesh Duplicate",
+          "quantity": 1,
+          "foil": "0",
+          "price": 13.99,
+          "language": "en",
+          "product_id": 1160589,
+          "collector": "161"
         }
       ],
-      "qty": 1,
-      "grand_total": 0.99,
-      "amount_to_receive": 0.96,
+      "qty": 5,
+      "grand_total": 51.56,
+      "amount_to_receive": 49.76,
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "region": "SG"
     },
     {
-      "order_id": "SG0000614650",
-      "created_at": null,
-      "created_display": "25/12/2026 11:30",
-      "item_name": "[TSR] Simian Spirit Guide (+2 more)",
+      "order_id": "SG0000610403",
+      "created_at": "2026-12-22T00:40:00+08:00",
+      "created_display": "22/12/2026 00:40",
+      "item_name": "[FRA] Jace's Machinations (V2)",
       "items": [
         {
-          "name": "[TSR] Simian Spirit Guide",
+          "name": "[FRA] Jace's Machinations (V2)",
           "quantity": 1,
           "foil": "0",
-          "price": 2.97,
+          "price": 0.76,
           "language": "en",
-          "product_id": 136715,
-          "collector": "190"
-        },
-        {
-          "name": "[VOW] Kessig Flamebreather",
-          "quantity": 1,
-          "foil": "0",
-          "price": 5.09,
-          "language": "en",
-          "product_id": 193742,
-          "collector": "164"
-        },
-        {
-          "name": "[CMR] Kediss, Emberclaw Familiar (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 5.09,
-          "language": "en",
-          "product_id": 526733,
-          "collector": "188"
+          "product_id": 1159580,
+          "collector": "337"
         }
       ],
-      "qty": 3,
-      "grand_total": 13.15,
-      "amount_to_receive": 12.69,
+      "qty": 1,
+      "grand_total": 0.76,
+      "amount_to_receive": 0.73,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000610420",
+      "created_at": "2026-12-22T00:43:00+08:00",
+      "created_display": "22/12/2026 00:43",
+      "item_name": "[MH2] Goldmire Bridge",
+      "items": [
+        {
+          "name": "[MH2] Goldmire Bridge",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.49,
+          "language": "en",
+          "product_id": 482870,
+          "collector": "247"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.49,
+      "amount_to_receive": 0.47,
       "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "region": "SG"
     },
     {
-      "order_id": "SG0000614620",
-      "created_at": null,
-      "created_display": "25/12/2026 10:35",
-      "item_name": "[DFT] Full Throttle (V2 - Regular)",
+      "order_id": "SG0000610481",
+      "created_at": "2026-12-22T02:14:00+08:00",
+      "created_display": "22/12/2026 02:14",
+      "item_name": "[MH3] Skittering Precursor",
       "items": [
         {
-          "name": "[DFT] Full Throttle (V2 - Regular)",
+          "name": "[MH3] Skittering Precursor",
           "quantity": 1,
           "foil": "0",
-          "price": 5.99,
+          "price": 0.13,
           "language": "en",
-          "product_id": 893352,
-          "collector": "127"
+          "product_id": 743934,
+          "collector": "137"
         }
       ],
       "qty": 1,
-      "grand_total": 5.99,
-      "amount_to_receive": 5.78,
+      "grand_total": 0.13,
+      "amount_to_receive": 0.12,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Card Bound",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000610497",
+      "created_at": "2026-12-22T02:36:00+08:00",
+      "created_display": "22/12/2026 02:36",
+      "item_name": "[DSK] Untimely Malfunction",
+      "items": [
+        {
+          "name": "[DSK] Untimely Malfunction",
+          "quantity": 1,
+          "foil": "0",
+          "price": 10.9,
+          "language": "en",
+          "product_id": 768898,
+          "collector": "161"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 10.9,
+      "amount_to_receive": 10.52,
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "region": "SG"
     },
     {
-      "order_id": "SG0000614518",
-      "created_at": null,
-      "created_display": "25/12/2026 07:54",
-      "item_name": "[FRA] Avatar of Burgeoning Echoes (V2)",
+      "order_id": "SG0000610521",
+      "created_at": "2026-12-22T04:07:00+08:00",
+      "created_display": "22/12/2026 04:07",
+      "item_name": "[MH3] Glasswing Grace // Age-Graced Chapel",
       "items": [
         {
-          "name": "[FRA] Avatar of Burgeoning Echoes (V2)",
+          "name": "[MH3] Glasswing Grace // Age-Graced Chapel",
           "quantity": 1,
           "foil": "0",
+          "price": 0.22,
+          "language": "en",
+          "product_id": 743839,
+          "collector": "254"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.22,
+      "amount_to_receive": 0.21,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000610742",
+      "created_at": "2026-12-22T11:12:00+08:00",
+      "created_display": "22/12/2026 11:12",
+      "item_name": "[SOS] Practiced Offense (V2 - Extended Art)",
+      "items": [
+        {
+          "name": "[SOS] Practiced Offense (V2 - Extended Art)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 2.99,
+          "language": "en",
+          "product_id": 1028710,
+          "collector": "313"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 2.99,
+      "amount_to_receive": 2.89,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000610836",
+      "created_at": "2026-12-22T12:42:00+08:00",
+      "created_display": "22/12/2026 12:42",
+      "item_name": "[ACR] Alexios, Deimos of Kosmos (V1)",
+      "items": [
+        {
+          "name": "[ACR] Alexios, Deimos of Kosmos (V1)",
+          "quantity": 1,
+          "foil": "1",
           "price": 0.99,
           "language": "en",
-          "product_id": 1159591,
-          "collector": "348"
+          "product_id": 749307,
+          "collector": "134"
         }
       ],
       "qty": 1,
@@ -181,159 +222,1100 @@
       "region": "SG"
     },
     {
-      "order_id": "SG0000614496",
-      "created_at": null,
-      "created_display": "25/12/2026 07:44",
-      "item_name": "[HOB] The Notary Hobbits (V2) (+1 more)",
+      "order_id": "SG0000610971",
+      "created_at": "2026-12-22T15:28:00+08:00",
+      "created_display": "22/12/2026 15:28",
+      "item_name": "[MKC] Tainted Isle (+6 more)",
       "items": [
         {
-          "name": "[HOB] The Notary Hobbits (V2)",
+          "name": "[MKC] Tainted Isle",
           "quantity": 1,
           "foil": "0",
-          "price": 0.77,
+          "price": 3.48,
           "language": "en",
-          "product_id": 1155270,
-          "collector": "232"
+          "product_id": 698631,
+          "collector": "300"
         },
         {
-          "name": "[BBD] Fumble",
+          "name": "[BFZ] Breaker of Armies",
           "quantity": 1,
-          "foil": "0",
-          "price": 0.69,
-          "language": "en",
-          "product_id": 280942,
-          "collector": "34"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 1.46,
-      "amount_to_receive": 1.41,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614242",
-      "created_at": null,
-      "created_display": "25/12/2026 03:07",
-      "item_name": "[EOE] Watery Grave (V1 - Regular) (+1 more)",
-      "items": [
-        {
-          "name": "[EOE] Watery Grave (V1 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 12.4,
-          "language": "en",
-          "product_id": 926231,
-          "collector": "261"
-        },
-        {
-          "name": "[EOE] Sacred Foundry (V1 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 9.69,
-          "language": "en",
-          "product_id": 926236,
-          "collector": "256"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 22.09,
-      "amount_to_receive": 21.32,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614228",
-      "created_at": null,
-      "created_display": "25/12/2026 02:55",
-      "item_name": "[MH3] Thraben Charm",
-      "items": [
-        {
-          "name": "[MH3] Thraben Charm",
-          "quantity": 2,
           "foil": "0",
           "price": 0.49,
           "language": "en",
-          "product_id": 744186,
-          "collector": "45"
+          "product_id": 315046,
+          "collector": "3"
+        },
+        {
+          "name": "[MOC] Fractured Powerstone",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.49,
+          "language": "en",
+          "product_id": 406269,
+          "collector": "357"
+        },
+        {
+          "name": "[TLA] Obsessive Pursuit (V2 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.24,
+          "language": "en",
+          "product_id": 957898,
+          "collector": "112"
+        },
+        {
+          "name": "[TLE] Diresight",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.29,
+          "language": "en",
+          "product_id": 957764,
+          "collector": "162"
+        },
+        {
+          "name": "[MKC] Choked Estuary",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.58,
+          "language": "en",
+          "product_id": 705979,
+          "collector": "254"
+        },
+        {
+          "name": "[MKC] Unshakable Tail (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.68,
+          "language": "en",
+          "product_id": 689225,
+          "collector": "29"
+        }
+      ],
+      "qty": 7,
+      "grand_total": 7.25,
+      "amount_to_receive": 7.0,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Ang Mo Kio Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000610994",
+      "created_at": "2026-12-22T15:32:00+08:00",
+      "created_display": "22/12/2026 15:32",
+      "item_name": "[NPH] Gitaxian Probe",
+      "items": [
+        {
+          "name": "[NPH] Gitaxian Probe",
+          "quantity": 1,
+          "foil": "0",
+          "price": 4.14,
+          "language": "en",
+          "product_id": 370277,
+          "collector": "35"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 4.14,
+      "amount_to_receive": 4.0,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Ang Mo Kio Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000611163",
+      "created_at": "2026-12-22T18:31:00+08:00",
+      "created_display": "22/12/2026 18:31",
+      "item_name": "[SNC] Inspiring Overseer",
+      "items": [
+        {
+          "name": "[SNC] Inspiring Overseer",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.99,
+          "language": "en",
+          "product_id": 203254,
+          "collector": "18"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.99,
+      "amount_to_receive": 0.96,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "China Town Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000611230",
+      "created_at": "2026-12-22T18:44:00+08:00",
+      "created_display": "22/12/2026 18:44",
+      "item_name": "[DOM] Opt",
+      "items": [
+        {
+          "name": "[DOM] Opt",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.34,
+          "language": "en",
+          "product_id": 176583,
+          "collector": "60"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.34,
+      "amount_to_receive": 0.33,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000611447",
+      "created_at": "2026-12-22T22:04:00+08:00",
+      "created_display": "22/12/2026 22:04",
+      "item_name": "[ELD] Gingerbrute",
+      "items": [
+        {
+          "name": "[ELD] Gingerbrute",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.48,
+          "language": "en",
+          "product_id": 525600,
+          "collector": "219"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.48,
+      "amount_to_receive": 0.46,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000611569",
+      "created_at": "2026-12-22T23:15:00+08:00",
+      "created_display": "22/12/2026 23:15",
+      "item_name": "[LTR] Great Hall of the Citadel (V1) (+1 more)",
+      "items": [
+        {
+          "name": "[LTR] Great Hall of the Citadel (V1)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.59,
+          "language": "en",
+          "product_id": 169151,
+          "collector": "254"
+        },
+        {
+          "name": "[LTR] The Grey Havens (V2)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.39,
+          "language": "en",
+          "product_id": 485483,
+          "collector": "255"
         }
       ],
       "qty": 2,
       "grand_total": 0.98,
       "amount_to_receive": 0.95,
       "shipping_method": "Drop Off",
+      "pickup_branch": "Jurong Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000611601",
+      "created_at": "2026-12-22T23:39:00+08:00",
+      "created_display": "22/12/2026 23:39",
+      "item_name": "[EOE] Adagia, Windswept Bastion (V1 - Regular)",
+      "items": [
+        {
+          "name": "[EOE] Adagia, Windswept Bastion (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 6.49,
+          "language": "en",
+          "product_id": 928597,
+          "collector": "250"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 6.49,
+      "amount_to_receive": 6.26,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000611783",
+      "created_at": "2026-12-23T02:26:00+08:00",
+      "created_display": "23/12/2026 02:26",
+      "item_name": "[TLA] Fated Firepower (V2 - Regular)",
+      "items": [
+        {
+          "name": "[TLA] Fated Firepower (V2 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 6.99,
+          "language": "en",
+          "product_id": 935142,
+          "collector": "132"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 6.99,
+      "amount_to_receive": 6.75,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Card Bound",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000611937",
+      "created_at": "2026-12-23T08:46:00+08:00",
+      "created_display": "23/12/2026 08:46",
+      "item_name": "[TLE] Avatar Kyoshi, Earthbender (V1 - Regular) (+1 more)",
+      "items": [
+        {
+          "name": "[TLE] Avatar Kyoshi, Earthbender (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 18.79,
+          "language": "en",
+          "product_id": 945158,
+          "collector": "130"
+        },
+        {
+          "name": "[WOC] Thrilling Encore",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.98,
+          "language": "en",
+          "product_id": 175884,
+          "collector": "118"
+        }
+      ],
+      "qty": 2,
+      "grand_total": 19.77,
+      "amount_to_receive": 19.08,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "China Town Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000611993",
+      "created_at": "2026-12-23T10:27:00+08:00",
+      "created_display": "23/12/2026 10:27",
+      "item_name": "[FRA] Way of the Pyromancer (+1 more)",
+      "items": [
+        {
+          "name": "[FRA] Way of the Pyromancer",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.49,
+          "language": "en",
+          "product_id": 1159510,
+          "collector": "254"
+        },
+        {
+          "name": "[FRA] Way of the Cryomancer",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.16,
+          "language": "en",
+          "product_id": 1159484,
+          "collector": "223"
+        }
+      ],
+      "qty": 2,
+      "grand_total": 0.65,
+      "amount_to_receive": 0.63,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Jurong Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000612122",
+      "created_at": "2026-12-23T12:58:00+08:00",
+      "created_display": "23/12/2026 12:58",
+      "item_name": "[CMR] Sandstone Oracle (+1 more)",
+      "items": [
+        {
+          "name": "[CMR] Sandstone Oracle",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.29,
+          "language": "en",
+          "product_id": 425608,
+          "collector": "336"
+        },
+        {
+          "name": "[CMM] Dreamstone Hedron",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.34,
+          "language": "en",
+          "product_id": 463827,
+          "collector": "945"
+        }
+      ],
+      "qty": 2,
+      "grand_total": 0.63,
+      "amount_to_receive": 0.61,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Ang Mo Kio Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000612201",
+      "created_at": "2026-12-23T14:17:00+08:00",
+      "created_display": "23/12/2026 14:17",
+      "item_name": "[CMR] Rograkh, Son of Rohgahh (V1)",
+      "items": [
+        {
+          "name": "[CMR] Rograkh, Son of Rohgahh (V1)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.79,
+          "language": "en",
+          "product_id": 390057,
+          "collector": "197"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 1.79,
+      "amount_to_receive": 1.73,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000612438",
+      "created_at": "2026-12-23T18:43:00+08:00",
+      "created_display": "23/12/2026 18:43",
+      "item_name": "[PLST] Sorin, Solemn Visitor",
+      "items": [
+        {
+          "name": "[PLST] Sorin, Solemn Visitor",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.47,
+          "language": "en",
+          "product_id": 761079,
+          "collector": "ktk-202"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.47,
+      "amount_to_receive": 0.45,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "China Town Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000612467",
+      "created_at": "2026-12-23T18:51:00+08:00",
+      "created_display": "23/12/2026 18:51",
+      "item_name": "[SPM] Parker Luck (V2 - Extended Art)",
+      "items": [
+        {
+          "name": "[SPM] Parker Luck (V2 - Extended Art)",
+          "quantity": 2,
+          "foil": "0",
+          "price": 0.5,
+          "language": "en",
+          "product_id": 937118,
+          "collector": "258"
+        }
+      ],
+      "qty": 2,
+      "grand_total": 1.0,
+      "amount_to_receive": 0.96,
+      "shipping_method": "Drop Off",
       "pickup_branch": "Beauty World Games Haven",
       "region": "SG"
     },
     {
-      "order_id": "SG0000614202",
-      "created_at": null,
-      "created_display": "25/12/2026 02:22",
-      "item_name": "[MKM] Elegant Parlor (V1 - Borderless)",
+      "order_id": "SG0000612638",
+      "created_at": "2026-12-23T22:11:00+08:00",
+      "created_display": "23/12/2026 22:11",
+      "item_name": "[SOS] Improvisation Capstone (V2)",
       "items": [
         {
-          "name": "[MKM] Elegant Parlor (V1 - Borderless)",
+          "name": "[SOS] Improvisation Capstone (V2)",
           "quantity": 1,
-          "foil": "0",
+          "foil": "1",
           "price": 16.9,
           "language": "en",
-          "product_id": 691118,
-          "collector": "325"
+          "product_id": 1028162,
+          "collector": "120"
         }
       ],
       "qty": 1,
       "grand_total": 16.9,
       "amount_to_receive": 16.31,
       "shipping_method": "Drop Off",
-      "pickup_branch": "Beginner's Luck",
+      "pickup_branch": "Jurong Games Haven",
       "region": "SG"
     },
     {
-      "order_id": "SG0000614167",
-      "created_at": null,
-      "created_display": "25/12/2026 01:32",
-      "item_name": "[SPM] Oscorp Industries (V1 - Regular) (+2 more)",
+      "order_id": "SG0000612645",
+      "created_at": "2026-12-23T22:17:00+08:00",
+      "created_display": "23/12/2026 22:17",
+      "item_name": "[SPM] Miles Morales // Ultimate Spider-Man (V4 - Classic Comic Borderless)",
       "items": [
         {
-          "name": "[SPM] Oscorp Industries (V1 - Regular)",
+          "name": "[SPM] Miles Morales // Ultimate Spider-Man (V4 - Classic Comic Borderless)",
           "quantity": 1,
           "foil": "1",
-          "price": 1.39,
+          "price": 65.06,
           "language": "en",
-          "product_id": 937057,
-          "collector": "182"
-        },
+          "product_id": 931441,
+          "collector": "234"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 65.06,
+      "amount_to_receive": 62.78,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "China Town Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000612728",
+      "created_at": "2026-12-23T23:47:00+08:00",
+      "created_display": "23/12/2026 23:47",
+      "item_name": "[MH3] Harbinger of the Seas (V2-Extended Art)",
+      "items": [
         {
-          "name": "[MAR] Counterspell (V1)",
+          "name": "[MH3] Harbinger of the Seas (V2-Extended Art)",
           "quantity": 1,
           "foil": "0",
-          "price": 7.94,
+          "price": 3.99,
           "language": "en",
-          "product_id": 937018,
-          "collector": "9"
-        },
+          "product_id": 744264,
+          "collector": "451"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 3.99,
+      "amount_to_receive": 3.85,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Ang Mo Kio Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "MY0000523178",
+      "created_at": "2026-12-24T11:04:00+08:00",
+      "created_display": "24/12/2026 11:04",
+      "item_name": "[FIN] Starting Town",
+      "items": [
         {
-          "name": "[SLD] Crucible of Worlds (V2)",
+          "name": "[FIN] Starting Town",
+          "quantity": 1,
+          "foil": "0",
+          "price": 21.9,
+          "language": "en",
+          "product_id": 919835,
+          "collector": "289"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 21.9,
+      "amount_to_receive": 21.13,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Games Haven SouthKey JB",
+      "region": "MY"
+    },
+    {
+      "order_id": "SG0000613237",
+      "created_at": "2026-12-24T12:45:00+08:00",
+      "created_display": "24/12/2026 12:45",
+      "item_name": "[SPM] Multiversal Passage (V1 - Scene Borderless)",
+      "items": [
+        {
+          "name": "[SPM] Multiversal Passage (V1 - Scene Borderless)",
           "quantity": 1,
           "foil": "1",
-          "price": 30.4,
+          "price": 14.9,
           "language": "en",
-          "product_id": 1136549,
-          "collector": "7162"
+          "product_id": 931443,
+          "collector": "206"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 14.9,
+      "amount_to_receive": 14.38,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613332",
+      "created_at": "2026-12-24T13:52:00+08:00",
+      "created_display": "24/12/2026 13:52",
+      "item_name": "[LTR] Galadriel of Lothlórien (V1) (+1 more)",
+      "items": [
+        {
+          "name": "[LTR] Galadriel of Lothlórien (V1)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 2.79,
+          "language": "en",
+          "product_id": 380132,
+          "collector": "446"
+        },
+        {
+          "name": "[LTR] The Balrog, Durin's Bane (V2)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.99,
+          "language": "en",
+          "product_id": 342344,
+          "collector": "405"
+        }
+      ],
+      "qty": 2,
+      "grand_total": 3.78,
+      "amount_to_receive": 3.65,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613412",
+      "created_at": "2026-12-24T15:17:00+08:00",
+      "created_display": "24/12/2026 15:17",
+      "item_name": "[TLA] Redirect Lightning (V1 - Regular) (+1 more)",
+      "items": [
+        {
+          "name": "[TLA] Redirect Lightning (V1 - Regular)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 19.99,
+          "language": "en",
+          "product_id": 935135,
+          "collector": "151"
+        },
+        {
+          "name": "[40K] Skycloud Expanse",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.49,
+          "language": "en",
+          "product_id": 192524,
+          "collector": "294"
+        }
+      ],
+      "qty": 2,
+      "grand_total": 20.48,
+      "amount_to_receive": 19.76,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613423",
+      "created_at": "2026-12-24T15:29:00+08:00",
+      "created_display": "24/12/2026 15:29",
+      "item_name": "[MH3] Envoy of the Ancestors (+4 more)",
+      "items": [
+        {
+          "name": "[MH3] Envoy of the Ancestors",
+          "quantity": 1,
+          "foil": "1",
+          "price": 1.18,
+          "language": "en",
+          "product_id": 744337,
+          "collector": "23"
+        },
+        {
+          "name": "[PLC] Mana Tithe",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.98,
+          "language": "en",
+          "product_id": 323209,
+          "collector": "25"
+        },
+        {
+          "name": "[SOA] Requisition Raid (V3 - Showcase)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.13,
+          "language": "en",
+          "product_id": 1028848,
+          "collector": "10"
+        },
+        {
+          "name": "[FDN] Divine Resilience",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.09,
+          "language": "en",
+          "product_id": 788134,
+          "collector": "10"
+        },
+        {
+          "name": "[MH3] Pearl Medallion (V1-Regular)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 12.99,
+          "language": "en",
+          "product_id": 743211,
+          "collector": "294"
+        }
+      ],
+      "qty": 5,
+      "grand_total": 15.37,
+      "amount_to_receive": 14.83,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Jurong Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613571",
+      "created_at": "2026-12-24T17:10:00+08:00",
+      "created_display": "24/12/2026 17:10",
+      "item_name": "[PLST] Rite of Consumption",
+      "items": [
+        {
+          "name": "[PLST] Rite of Consumption",
+          "quantity": 1,
+          "foil": "0",
+          "price": 3.49,
+          "language": "en",
+          "product_id": 760531,
+          "collector": "shm-76"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 3.49,
+      "amount_to_receive": 3.37,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613656",
+      "created_at": "2026-12-24T19:28:00+08:00",
+      "created_display": "24/12/2026 19:28",
+      "item_name": "[SNC] Witness Protection",
+      "items": [
+        {
+          "name": "[SNC] Witness Protection",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.11,
+          "language": "en",
+          "product_id": 386177,
+          "collector": "66"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.11,
+      "amount_to_receive": 0.1,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Beauty World Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613750",
+      "created_at": "2026-12-24T21:01:00+08:00",
+      "created_display": "24/12/2026 21:01",
+      "item_name": "[FDN] Exsanguinate (+2 more)",
+      "items": [
+        {
+          "name": "[FDN] Exsanguinate",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.78,
+          "language": "en",
+          "product_id": 788115,
+          "collector": "173"
+        },
+        {
+          "name": "[SOA] Requisition Raid (V3 - Showcase)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.13,
+          "language": "en",
+          "product_id": 1028848,
+          "collector": "10"
+        },
+        {
+          "name": "[WOE] Stroke of Midnight (V1 - Regular)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.79,
+          "language": "en",
+          "product_id": 181103,
+          "collector": "33"
         }
       ],
       "qty": 3,
-      "grand_total": 39.73,
-      "amount_to_receive": 38.34,
+      "grand_total": 1.7,
+      "amount_to_receive": 1.64,
       "shipping_method": "Drop Off",
-      "pickup_branch": "Gamersaurus Rex",
+      "pickup_branch": "Beauty World Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613865",
+      "created_at": "2026-12-24T22:32:00+08:00",
+      "created_display": "24/12/2026 22:32",
+      "item_name": "[MH3] Thraben Charm (+2 more)",
+      "items": [
+        {
+          "name": "[MH3] Thraben Charm",
+          "quantity": 3,
+          "foil": "0",
+          "price": 0.49,
+          "language": "en",
+          "product_id": 744186,
+          "collector": "45"
+        },
+        {
+          "name": "[LTR] Eagles of the North (V1)",
+          "quantity": 3,
+          "foil": "0",
+          "price": 0.35,
+          "language": "en",
+          "product_id": 438566,
+          "collector": "7"
+        },
+        {
+          "name": "[MID] Lunarch Veteran // Luminous Phantom",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.99,
+          "language": "en",
+          "product_id": 466874,
+          "collector": "27"
+        }
+      ],
+      "qty": 7,
+      "grand_total": 3.51,
+      "amount_to_receive": 3.39,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Ang Mo Kio Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613904",
+      "created_at": "2026-12-24T22:39:00+08:00",
+      "created_display": "24/12/2026 22:39",
+      "item_name": "[TLA] The Earth King (V2 - Regular) (+1 more)",
+      "items": [
+        {
+          "name": "[TLA] The Earth King (V2 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.29,
+          "language": "en",
+          "product_id": 947943,
+          "collector": "172"
+        },
+        {
+          "name": "[TLA] Origin of Metalbending",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.17,
+          "language": "en",
+          "product_id": 947778,
+          "collector": "187"
+        }
+      ],
+      "qty": 2,
+      "grand_total": 1.46,
+      "amount_to_receive": 1.41,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Black Label TCG",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000613949",
+      "created_at": "2026-12-24T22:52:00+08:00",
+      "created_display": "24/12/2026 22:52",
+      "item_name": "[SPM] Spider-Punk (V1 - Regular) (+1 more)",
+      "items": [
+        {
+          "name": "[SPM] Spider-Punk (V1 - Regular)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 2.49,
+          "language": "en",
+          "product_id": 931411,
+          "collector": "92"
+        },
+        {
+          "name": "[ACR] Brotherhood Regalia (V2)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 15.9,
+          "language": "en",
+          "product_id": 748467,
+          "collector": "71"
+        }
+      ],
+      "qty": 2,
+      "grand_total": 18.39,
+      "amount_to_receive": 17.75,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614016",
+      "created_at": "2026-12-24T23:51:00+08:00",
+      "created_display": "24/12/2026 23:51",
+      "item_name": "[SLC] Field of the Dead (V1)",
+      "items": [
+        {
+          "name": "[SLC] Field of the Dead (V1)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 29.89,
+          "language": "en",
+          "product_id": 947904,
+          "collector": "6"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 29.89,
+      "amount_to_receive": 28.84,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Beauty World Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614072",
+      "created_at": "2026-12-25T00:20:00+08:00",
+      "created_display": "25/12/2026 00:20",
+      "item_name": "[MH3] Molten Gatekeeper (+1 more)",
+      "items": [
+        {
+          "name": "[MH3] Molten Gatekeeper",
+          "quantity": 4,
+          "foil": "0",
+          "price": 0.22,
+          "language": "en",
+          "product_id": 743916,
+          "collector": "128"
+        },
+        {
+          "name": "[MH3] Malevolent Rumble",
+          "quantity": 4,
+          "foil": "0",
+          "price": 0.89,
+          "language": "en",
+          "product_id": 743924,
+          "collector": "161"
+        }
+      ],
+      "qty": 8,
+      "grand_total": 4.44,
+      "amount_to_receive": 4.28,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Jurong Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614057",
+      "created_at": "2026-12-25T00:20:00+08:00",
+      "created_display": "25/12/2026 00:20",
+      "item_name": "[DFT] Stock Up (+2 more)",
+      "items": [
+        {
+          "name": "[DFT] Stock Up",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.29,
+          "language": "en",
+          "product_id": 892373,
+          "collector": "67"
+        },
+        {
+          "name": "[DSK] Vengeful Possession",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.19,
+          "language": "en",
+          "product_id": 768956,
+          "collector": "162"
+        },
+        {
+          "name": "[SOC] Scorched Geyser (V2 - Extended Art)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 1.79,
+          "language": "en",
+          "product_id": 1028602,
+          "collector": "102"
+        }
+      ],
+      "qty": 3,
+      "grand_total": 3.27,
+      "amount_to_receive": 3.16,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Ang Mo Kio Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614119",
+      "created_at": "2026-12-25T00:57:00+08:00",
+      "created_display": "25/12/2026 00:57",
+      "item_name": "[M20] Sephara, Sky's Blade (+2 more)",
+      "items": [
+        {
+          "name": "[M20] Sephara, Sky's Blade",
+          "quantity": 1,
+          "foil": "0",
+          "price": 2.79,
+          "language": "en",
+          "product_id": 429762,
+          "collector": "36"
+        },
+        {
+          "name": "[FDN] Authority of the Consuls",
+          "quantity": 1,
+          "foil": "0",
+          "price": 7.49,
+          "language": "en",
+          "product_id": 787089,
+          "collector": "137"
+        },
+        {
+          "name": "[KTK] Dragon Throne of Tarkir",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.79,
+          "language": "en",
+          "product_id": 471133,
+          "collector": "219"
+        }
+      ],
+      "qty": 3,
+      "grand_total": 11.07,
+      "amount_to_receive": 10.68,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Jurong Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614130",
+      "created_at": "2026-12-25T01:09:00+08:00",
+      "created_display": "25/12/2026 01:09",
+      "item_name": "[2X2] Terminate (V1 - Regular) (+10 more)",
+      "items": [
+        {
+          "name": "[2X2] Terminate (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.34,
+          "language": "en",
+          "product_id": 214550,
+          "collector": "284"
+        },
+        {
+          "name": "[CMM] Supernatural Stamina",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.19,
+          "language": "en",
+          "product_id": 185407,
+          "collector": "188"
+        },
+        {
+          "name": "[CMR] Supernatural Stamina",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.19,
+          "language": "en",
+          "product_id": 459440,
+          "collector": "151"
+        },
+        {
+          "name": "[CMR] Hero's Blade (V1)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.19,
+          "language": "en",
+          "product_id": 526528,
+          "collector": "314"
+        },
+        {
+          "name": "[CMR] Grafted Wargear",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.24,
+          "language": "en",
+          "product_id": 161460,
+          "collector": "312"
+        },
+        {
+          "name": "[TLA] Firebender Ascension (V2 - Regular)",
+          "quantity": 1,
+          "foil": "1",
+          "price": 0.99,
+          "language": "en",
+          "product_id": 947909,
+          "collector": "137"
+        },
+        {
+          "name": "[TLA] Fated Firepower (V2 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 6.99,
+          "language": "en",
+          "product_id": 935142,
+          "collector": "132"
+        },
+        {
+          "name": "[FDN] Abrade (V2 - Borderless)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.35,
+          "language": "en",
+          "product_id": 787711,
+          "collector": "327"
+        },
+        {
+          "name": "[IKO] Bastion of Remembrance",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.79,
+          "language": "en",
+          "product_id": 189686,
+          "collector": "73"
+        },
+        {
+          "name": "[SLD] Northern Paladin",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.99,
+          "language": "en",
+          "product_id": 939778,
+          "collector": "1855"
+        },
+        {
+          "name": "[SOA] Abrade (V2 - Showcase)",
+          "quantity": 2,
+          "foil": "0",
+          "price": 0.13,
+          "language": "en",
+          "product_id": 1028915,
+          "collector": "37"
+        }
+      ],
+      "qty": 12,
+      "grand_total": 11.52,
+      "amount_to_receive": 11.12,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "JANKENPON",
       "region": "SG"
     },
     {
       "order_id": "SG0000614160",
-      "created_at": null,
+      "created_at": "2026-12-25T01:26:00+08:00",
       "created_display": "25/12/2026 01:26",
       "item_name": "[MH3] Molten Gatekeeper (+21 more)",
       "items": [
@@ -544,988 +1526,303 @@
       "region": "SG"
     },
     {
-      "order_id": "SG0000614130",
-      "created_at": null,
-      "created_display": "25/12/2026 01:09",
-      "item_name": "[2X2] Terminate (V1 - Regular) (+10 more)",
+      "order_id": "SG0000614167",
+      "created_at": "2026-12-25T01:32:00+08:00",
+      "created_display": "25/12/2026 01:32",
+      "item_name": "[SPM] Oscorp Industries (V1 - Regular) (+2 more)",
       "items": [
         {
-          "name": "[2X2] Terminate (V1 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.34,
-          "language": "en",
-          "product_id": 214550,
-          "collector": "284"
-        },
-        {
-          "name": "[CMM] Supernatural Stamina",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.19,
-          "language": "en",
-          "product_id": 185407,
-          "collector": "188"
-        },
-        {
-          "name": "[CMR] Supernatural Stamina",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.19,
-          "language": "en",
-          "product_id": 459440,
-          "collector": "151"
-        },
-        {
-          "name": "[CMR] Hero's Blade (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.19,
-          "language": "en",
-          "product_id": 526528,
-          "collector": "314"
-        },
-        {
-          "name": "[CMR] Grafted Wargear",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.24,
-          "language": "en",
-          "product_id": 161460,
-          "collector": "312"
-        },
-        {
-          "name": "[TLA] Firebender Ascension (V2 - Regular)",
+          "name": "[SPM] Oscorp Industries (V1 - Regular)",
           "quantity": 1,
           "foil": "1",
-          "price": 0.99,
+          "price": 1.39,
           "language": "en",
-          "product_id": 947909,
-          "collector": "137"
+          "product_id": 937057,
+          "collector": "182"
         },
         {
-          "name": "[TLA] Fated Firepower (V2 - Regular)",
+          "name": "[MAR] Counterspell (V1)",
           "quantity": 1,
           "foil": "0",
-          "price": 6.99,
+          "price": 7.94,
           "language": "en",
-          "product_id": 935142,
-          "collector": "132"
+          "product_id": 937018,
+          "collector": "9"
         },
         {
-          "name": "[FDN] Abrade (V2 - Borderless)",
+          "name": "[SLD] Crucible of Worlds (V2)",
           "quantity": 1,
-          "foil": "0",
-          "price": 0.35,
+          "foil": "1",
+          "price": 30.4,
           "language": "en",
-          "product_id": 787711,
-          "collector": "327"
-        },
-        {
-          "name": "[IKO] Bastion of Remembrance",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.79,
-          "language": "en",
-          "product_id": 189686,
-          "collector": "73"
-        },
-        {
-          "name": "[SLD] Northern Paladin",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 939778,
-          "collector": "1855"
-        },
-        {
-          "name": "[SOA] Abrade (V2 - Showcase)",
-          "quantity": 2,
-          "foil": "0",
-          "price": 0.13,
-          "language": "en",
-          "product_id": 1028915,
-          "collector": "37"
-        }
-      ],
-      "qty": 12,
-      "grand_total": 11.52,
-      "amount_to_receive": 11.12,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "JANKENPON",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614119",
-      "created_at": null,
-      "created_display": "25/12/2026 00:57",
-      "item_name": "[M20] Sephara, Sky's Blade (+2 more)",
-      "items": [
-        {
-          "name": "[M20] Sephara, Sky's Blade",
-          "quantity": 1,
-          "foil": "0",
-          "price": 2.79,
-          "language": "en",
-          "product_id": 429762,
-          "collector": "36"
-        },
-        {
-          "name": "[FDN] Authority of the Consuls",
-          "quantity": 1,
-          "foil": "0",
-          "price": 7.49,
-          "language": "en",
-          "product_id": 787089,
-          "collector": "137"
-        },
-        {
-          "name": "[KTK] Dragon Throne of Tarkir",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.79,
-          "language": "en",
-          "product_id": 471133,
-          "collector": "219"
+          "product_id": 1136549,
+          "collector": "7162"
         }
       ],
       "qty": 3,
-      "grand_total": 11.07,
-      "amount_to_receive": 10.68,
+      "grand_total": 39.73,
+      "amount_to_receive": 38.34,
       "shipping_method": "Drop Off",
-      "pickup_branch": "Jurong Games Haven",
+      "pickup_branch": "Gamersaurus Rex",
       "region": "SG"
     },
     {
-      "order_id": "SG0000614072",
-      "created_at": null,
-      "created_display": "25/12/2026 00:20",
-      "item_name": "[MH3] Molten Gatekeeper (+1 more)",
+      "order_id": "SG0000614202",
+      "created_at": "2026-12-25T02:22:00+08:00",
+      "created_display": "25/12/2026 02:22",
+      "item_name": "[MKM] Elegant Parlor (V1 - Borderless)",
       "items": [
         {
-          "name": "[MH3] Molten Gatekeeper",
-          "quantity": 4,
-          "foil": "0",
-          "price": 0.22,
-          "language": "en",
-          "product_id": 743916,
-          "collector": "128"
-        },
-        {
-          "name": "[MH3] Malevolent Rumble",
-          "quantity": 4,
-          "foil": "0",
-          "price": 0.89,
-          "language": "en",
-          "product_id": 743924,
-          "collector": "161"
-        }
-      ],
-      "qty": 8,
-      "grand_total": 4.44,
-      "amount_to_receive": 4.28,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Jurong Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614057",
-      "created_at": null,
-      "created_display": "25/12/2026 00:20",
-      "item_name": "[DFT] Stock Up (+2 more)",
-      "items": [
-        {
-          "name": "[DFT] Stock Up",
+          "name": "[MKM] Elegant Parlor (V1 - Borderless)",
           "quantity": 1,
           "foil": "0",
-          "price": 1.29,
-          "language": "en",
-          "product_id": 892373,
-          "collector": "67"
-        },
-        {
-          "name": "[DSK] Vengeful Possession",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.19,
-          "language": "en",
-          "product_id": 768956,
-          "collector": "162"
-        },
-        {
-          "name": "[SOC] Scorched Geyser (V2 - Extended Art)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 1.79,
-          "language": "en",
-          "product_id": 1028602,
-          "collector": "102"
-        }
-      ],
-      "qty": 3,
-      "grand_total": 3.27,
-      "amount_to_receive": 3.16,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614016",
-      "created_at": null,
-      "created_display": "24/12/2026 23:51",
-      "item_name": "[SLC] Field of the Dead (V1)",
-      "items": [
-        {
-          "name": "[SLC] Field of the Dead (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 29.89,
-          "language": "en",
-          "product_id": 947904,
-          "collector": "6"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 29.89,
-      "amount_to_receive": 28.84,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613949",
-      "created_at": null,
-      "created_display": "24/12/2026 22:52",
-      "item_name": "[SPM] Spider-Punk (V1 - Regular) (+1 more)",
-      "items": [
-        {
-          "name": "[SPM] Spider-Punk (V1 - Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 2.49,
-          "language": "en",
-          "product_id": 931411,
-          "collector": "92"
-        },
-        {
-          "name": "[ACR] Brotherhood Regalia (V2)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 15.9,
-          "language": "en",
-          "product_id": 748467,
-          "collector": "71"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 18.39,
-      "amount_to_receive": 17.75,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613904",
-      "created_at": null,
-      "created_display": "24/12/2026 22:39",
-      "item_name": "[TLA] The Earth King (V2 - Regular) (+1 more)",
-      "items": [
-        {
-          "name": "[TLA] The Earth King (V2 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 1.29,
-          "language": "en",
-          "product_id": 947943,
-          "collector": "172"
-        },
-        {
-          "name": "[TLA] Origin of Metalbending",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.17,
-          "language": "en",
-          "product_id": 947778,
-          "collector": "187"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 1.46,
-      "amount_to_receive": 1.41,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Black Label TCG",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613865",
-      "created_at": null,
-      "created_display": "24/12/2026 22:32",
-      "item_name": "[MH3] Thraben Charm (+2 more)",
-      "items": [
-        {
-          "name": "[MH3] Thraben Charm",
-          "quantity": 3,
-          "foil": "0",
-          "price": 0.49,
-          "language": "en",
-          "product_id": 744186,
-          "collector": "45"
-        },
-        {
-          "name": "[LTR] Eagles of the North (V1)",
-          "quantity": 3,
-          "foil": "0",
-          "price": 0.35,
-          "language": "en",
-          "product_id": 438566,
-          "collector": "7"
-        },
-        {
-          "name": "[MID] Lunarch Veteran // Luminous Phantom",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 466874,
-          "collector": "27"
-        }
-      ],
-      "qty": 7,
-      "grand_total": 3.51,
-      "amount_to_receive": 3.39,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613750",
-      "created_at": null,
-      "created_display": "24/12/2026 21:01",
-      "item_name": "[FDN] Exsanguinate (+2 more)",
-      "items": [
-        {
-          "name": "[FDN] Exsanguinate",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.78,
-          "language": "en",
-          "product_id": 788115,
-          "collector": "173"
-        },
-        {
-          "name": "[SOA] Requisition Raid (V3 - Showcase)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.13,
-          "language": "en",
-          "product_id": 1028848,
-          "collector": "10"
-        },
-        {
-          "name": "[WOE] Stroke of Midnight (V1 - Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 0.79,
-          "language": "en",
-          "product_id": 181103,
-          "collector": "33"
-        }
-      ],
-      "qty": 3,
-      "grand_total": 1.7,
-      "amount_to_receive": 1.64,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613656",
-      "created_at": null,
-      "created_display": "24/12/2026 19:28",
-      "item_name": "[SNC] Witness Protection",
-      "items": [
-        {
-          "name": "[SNC] Witness Protection",
-          "quantity": 1,
-          "foil": "1",
-          "price": 0.11,
-          "language": "en",
-          "product_id": 386177,
-          "collector": "66"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.11,
-      "amount_to_receive": 0.1,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613571",
-      "created_at": null,
-      "created_display": "24/12/2026 17:10",
-      "item_name": "[PLST] Rite of Consumption",
-      "items": [
-        {
-          "name": "[PLST] Rite of Consumption",
-          "quantity": 1,
-          "foil": "0",
-          "price": 3.49,
-          "language": "en",
-          "product_id": 760531,
-          "collector": "shm-76"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 3.49,
-      "amount_to_receive": 3.37,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613423",
-      "created_at": null,
-      "created_display": "24/12/2026 15:29",
-      "item_name": "[MH3] Envoy of the Ancestors (+4 more)",
-      "items": [
-        {
-          "name": "[MH3] Envoy of the Ancestors",
-          "quantity": 1,
-          "foil": "1",
-          "price": 1.18,
-          "language": "en",
-          "product_id": 744337,
-          "collector": "23"
-        },
-        {
-          "name": "[PLC] Mana Tithe",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.98,
-          "language": "en",
-          "product_id": 323209,
-          "collector": "25"
-        },
-        {
-          "name": "[SOA] Requisition Raid (V3 - Showcase)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.13,
-          "language": "en",
-          "product_id": 1028848,
-          "collector": "10"
-        },
-        {
-          "name": "[FDN] Divine Resilience",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.09,
-          "language": "en",
-          "product_id": 788134,
-          "collector": "10"
-        },
-        {
-          "name": "[MH3] Pearl Medallion (V1-Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 12.99,
-          "language": "en",
-          "product_id": 743211,
-          "collector": "294"
-        }
-      ],
-      "qty": 5,
-      "grand_total": 15.37,
-      "amount_to_receive": 14.83,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Jurong Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613412",
-      "created_at": null,
-      "created_display": "24/12/2026 15:17",
-      "item_name": "[TLA] Redirect Lightning (V1 - Regular) (+1 more)",
-      "items": [
-        {
-          "name": "[TLA] Redirect Lightning (V1 - Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 19.99,
-          "language": "en",
-          "product_id": 935135,
-          "collector": "151"
-        },
-        {
-          "name": "[40K] Skycloud Expanse",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.49,
-          "language": "en",
-          "product_id": 192524,
-          "collector": "294"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 20.48,
-      "amount_to_receive": 19.76,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613332",
-      "created_at": null,
-      "created_display": "24/12/2026 13:52",
-      "item_name": "[LTR] Galadriel of Lothlórien (V1) (+1 more)",
-      "items": [
-        {
-          "name": "[LTR] Galadriel of Lothlórien (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 2.79,
-          "language": "en",
-          "product_id": 380132,
-          "collector": "446"
-        },
-        {
-          "name": "[LTR] The Balrog, Durin's Bane (V2)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 342344,
-          "collector": "405"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 3.78,
-      "amount_to_receive": 3.65,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613237",
-      "created_at": null,
-      "created_display": "24/12/2026 12:45",
-      "item_name": "[SPM] Multiversal Passage (V1 - Scene Borderless)",
-      "items": [
-        {
-          "name": "[SPM] Multiversal Passage (V1 - Scene Borderless)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 14.9,
-          "language": "en",
-          "product_id": 931443,
-          "collector": "206"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 14.9,
-      "amount_to_receive": 14.38,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "MY0000523178",
-      "created_at": null,
-      "created_display": "24/12/2026 11:04",
-      "item_name": "[FIN] Starting Town",
-      "items": [
-        {
-          "name": "[FIN] Starting Town",
-          "quantity": 1,
-          "foil": "0",
-          "price": 21.9,
-          "language": "en",
-          "product_id": 919835,
-          "collector": "289"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 21.9,
-      "amount_to_receive": 21.13,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Games Haven SouthKey JB",
-      "region": "MY"
-    },
-    {
-      "order_id": "SG0000612728",
-      "created_at": null,
-      "created_display": "23/12/2026 23:47",
-      "item_name": "[MH3] Harbinger of the Seas (V2-Extended Art)",
-      "items": [
-        {
-          "name": "[MH3] Harbinger of the Seas (V2-Extended Art)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 3.99,
-          "language": "en",
-          "product_id": 744264,
-          "collector": "451"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 3.99,
-      "amount_to_receive": 3.85,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000612645",
-      "created_at": null,
-      "created_display": "23/12/2026 22:17",
-      "item_name": "[SPM] Miles Morales // Ultimate Spider-Man (V4 - Classic Comic Borderless)",
-      "items": [
-        {
-          "name": "[SPM] Miles Morales // Ultimate Spider-Man (V4 - Classic Comic Borderless)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 65.06,
-          "language": "en",
-          "product_id": 931441,
-          "collector": "234"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 65.06,
-      "amount_to_receive": 62.78,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "China Town Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000612638",
-      "created_at": null,
-      "created_display": "23/12/2026 22:11",
-      "item_name": "[SOS] Improvisation Capstone (V2)",
-      "items": [
-        {
-          "name": "[SOS] Improvisation Capstone (V2)",
-          "quantity": 1,
-          "foil": "1",
           "price": 16.9,
           "language": "en",
-          "product_id": 1028162,
-          "collector": "120"
+          "product_id": 691118,
+          "collector": "325"
         }
       ],
       "qty": 1,
       "grand_total": 16.9,
       "amount_to_receive": 16.31,
       "shipping_method": "Drop Off",
-      "pickup_branch": "Jurong Games Haven",
+      "pickup_branch": "Beginner's Luck",
       "region": "SG"
     },
     {
-      "order_id": "SG0000612467",
-      "created_at": null,
-      "created_display": "23/12/2026 18:51",
-      "item_name": "[SPM] Parker Luck (V2 - Extended Art)",
+      "order_id": "SG0000614228",
+      "created_at": "2026-12-25T02:55:00+08:00",
+      "created_display": "25/12/2026 02:55",
+      "item_name": "[MH3] Thraben Charm",
       "items": [
         {
-          "name": "[SPM] Parker Luck (V2 - Extended Art)",
+          "name": "[MH3] Thraben Charm",
           "quantity": 2,
           "foil": "0",
-          "price": 0.5,
-          "language": "en",
-          "product_id": 937118,
-          "collector": "258"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 1.0,
-      "amount_to_receive": 0.96,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000612438",
-      "created_at": null,
-      "created_display": "23/12/2026 18:43",
-      "item_name": "[PLST] Sorin, Solemn Visitor",
-      "items": [
-        {
-          "name": "[PLST] Sorin, Solemn Visitor",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.47,
-          "language": "en",
-          "product_id": 761079,
-          "collector": "ktk-202"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.47,
-      "amount_to_receive": 0.45,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "China Town Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000612201",
-      "created_at": null,
-      "created_display": "23/12/2026 14:17",
-      "item_name": "[CMR] Rograkh, Son of Rohgahh (V1)",
-      "items": [
-        {
-          "name": "[CMR] Rograkh, Son of Rohgahh (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 1.79,
-          "language": "en",
-          "product_id": 390057,
-          "collector": "197"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 1.79,
-      "amount_to_receive": 1.73,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000612122",
-      "created_at": null,
-      "created_display": "23/12/2026 12:58",
-      "item_name": "[CMR] Sandstone Oracle (+1 more)",
-      "items": [
-        {
-          "name": "[CMR] Sandstone Oracle",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.29,
-          "language": "en",
-          "product_id": 425608,
-          "collector": "336"
-        },
-        {
-          "name": "[CMM] Dreamstone Hedron",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.34,
-          "language": "en",
-          "product_id": 463827,
-          "collector": "945"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 0.63,
-      "amount_to_receive": 0.61,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000611993",
-      "created_at": null,
-      "created_display": "23/12/2026 10:27",
-      "item_name": "[FRA] Way of the Pyromancer (+1 more)",
-      "items": [
-        {
-          "name": "[FRA] Way of the Pyromancer",
-          "quantity": 1,
-          "foil": "1",
           "price": 0.49,
           "language": "en",
-          "product_id": 1159510,
-          "collector": "254"
-        },
-        {
-          "name": "[FRA] Way of the Cryomancer",
-          "quantity": 1,
-          "foil": "1",
-          "price": 0.16,
-          "language": "en",
-          "product_id": 1159484,
-          "collector": "223"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 0.65,
-      "amount_to_receive": 0.63,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Jurong Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000611937",
-      "created_at": null,
-      "created_display": "23/12/2026 08:46",
-      "item_name": "[TLE] Avatar Kyoshi, Earthbender (V1 - Regular) (+1 more)",
-      "items": [
-        {
-          "name": "[TLE] Avatar Kyoshi, Earthbender (V1 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 18.79,
-          "language": "en",
-          "product_id": 945158,
-          "collector": "130"
-        },
-        {
-          "name": "[WOC] Thrilling Encore",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.98,
-          "language": "en",
-          "product_id": 175884,
-          "collector": "118"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 19.77,
-      "amount_to_receive": 19.08,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "China Town Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000611783",
-      "created_at": null,
-      "created_display": "23/12/2026 02:26",
-      "item_name": "[TLA] Fated Firepower (V2 - Regular)",
-      "items": [
-        {
-          "name": "[TLA] Fated Firepower (V2 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 6.99,
-          "language": "en",
-          "product_id": 935142,
-          "collector": "132"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 6.99,
-      "amount_to_receive": 6.75,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Card Bound",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000611601",
-      "created_at": null,
-      "created_display": "22/12/2026 23:39",
-      "item_name": "[EOE] Adagia, Windswept Bastion (V1 - Regular)",
-      "items": [
-        {
-          "name": "[EOE] Adagia, Windswept Bastion (V1 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 6.49,
-          "language": "en",
-          "product_id": 928597,
-          "collector": "250"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 6.49,
-      "amount_to_receive": 6.26,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000611569",
-      "created_at": null,
-      "created_display": "22/12/2026 23:15",
-      "item_name": "[LTR] Great Hall of the Citadel (V1) (+1 more)",
-      "items": [
-        {
-          "name": "[LTR] Great Hall of the Citadel (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.59,
-          "language": "en",
-          "product_id": 169151,
-          "collector": "254"
-        },
-        {
-          "name": "[LTR] The Grey Havens (V2)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.39,
-          "language": "en",
-          "product_id": 485483,
-          "collector": "255"
+          "product_id": 744186,
+          "collector": "45"
         }
       ],
       "qty": 2,
       "grand_total": 0.98,
       "amount_to_receive": 0.95,
       "shipping_method": "Drop Off",
-      "pickup_branch": "Jurong Games Haven",
+      "pickup_branch": "Beauty World Games Haven",
       "region": "SG"
     },
     {
-      "order_id": "SG0000611447",
-      "created_at": null,
-      "created_display": "22/12/2026 22:04",
-      "item_name": "[ELD] Gingerbrute",
+      "order_id": "SG0000614242",
+      "created_at": "2026-12-25T03:07:00+08:00",
+      "created_display": "25/12/2026 03:07",
+      "item_name": "[EOE] Watery Grave (V1 - Regular) (+1 more)",
       "items": [
         {
-          "name": "[ELD] Gingerbrute",
+          "name": "[EOE] Watery Grave (V1 - Regular)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.48,
+          "price": 12.4,
           "language": "en",
-          "product_id": 525600,
-          "collector": "219"
+          "product_id": 926231,
+          "collector": "261"
+        },
+        {
+          "name": "[EOE] Sacred Foundry (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 9.69,
+          "language": "en",
+          "product_id": 926236,
+          "collector": "256"
         }
       ],
-      "qty": 1,
-      "grand_total": 0.48,
-      "amount_to_receive": 0.46,
+      "qty": 2,
+      "grand_total": 22.09,
+      "amount_to_receive": 21.32,
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "region": "SG"
     },
     {
-      "order_id": "SG0000611230",
-      "created_at": null,
-      "created_display": "22/12/2026 18:44",
-      "item_name": "[DOM] Opt",
+      "order_id": "SG0000614496",
+      "created_at": "2026-12-25T07:44:00+08:00",
+      "created_display": "25/12/2026 07:44",
+      "item_name": "[HOB] The Notary Hobbits (V2) (+1 more)",
       "items": [
         {
-          "name": "[DOM] Opt",
+          "name": "[HOB] The Notary Hobbits (V2)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.34,
+          "price": 0.77,
           "language": "en",
-          "product_id": 176583,
-          "collector": "60"
+          "product_id": 1155270,
+          "collector": "232"
+        },
+        {
+          "name": "[BBD] Fumble",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.69,
+          "language": "en",
+          "product_id": 280942,
+          "collector": "34"
         }
       ],
-      "qty": 1,
-      "grand_total": 0.34,
-      "amount_to_receive": 0.33,
+      "qty": 2,
+      "grand_total": 1.46,
+      "amount_to_receive": 1.41,
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "region": "SG"
     },
     {
-      "order_id": "SG0000611163",
-      "created_at": null,
-      "created_display": "22/12/2026 18:31",
-      "item_name": "[SNC] Inspiring Overseer",
+      "order_id": "SG0000614518",
+      "created_at": "2026-12-25T07:54:00+08:00",
+      "created_display": "25/12/2026 07:54",
+      "item_name": "[FRA] Avatar of Burgeoning Echoes (V2)",
       "items": [
         {
-          "name": "[SNC] Inspiring Overseer",
+          "name": "[FRA] Avatar of Burgeoning Echoes (V2)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.99,
+          "language": "en",
+          "product_id": 1159591,
+          "collector": "348"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.99,
+      "amount_to_receive": 0.96,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614620",
+      "created_at": "2026-12-25T10:35:00+08:00",
+      "created_display": "25/12/2026 10:35",
+      "item_name": "[DFT] Full Throttle (V2 - Regular)",
+      "items": [
+        {
+          "name": "[DFT] Full Throttle (V2 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 5.99,
+          "language": "en",
+          "product_id": 893352,
+          "collector": "127"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 5.99,
+      "amount_to_receive": 5.78,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000614650",
+      "created_at": "2026-12-25T11:30:00+08:00",
+      "created_display": "25/12/2026 11:30",
+      "item_name": "[TSR] Simian Spirit Guide (+2 more)",
+      "items": [
+        {
+          "name": "[TSR] Simian Spirit Guide",
+          "quantity": 1,
+          "foil": "0",
+          "price": 2.97,
+          "language": "en",
+          "product_id": 136715,
+          "collector": "190"
+        },
+        {
+          "name": "[VOW] Kessig Flamebreather",
+          "quantity": 1,
+          "foil": "0",
+          "price": 5.09,
+          "language": "en",
+          "product_id": 193742,
+          "collector": "164"
+        },
+        {
+          "name": "[CMR] Kediss, Emberclaw Familiar (V1)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 5.09,
+          "language": "en",
+          "product_id": 526733,
+          "collector": "188"
+        }
+      ],
+      "qty": 3,
+      "grand_total": 13.15,
+      "amount_to_receive": 12.69,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Beauty World Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000615012",
+      "created_at": "2026-12-25T18:08:00+08:00",
+      "created_display": "25/12/2026 18:08",
+      "item_name": "[FRA] Variable Chaser // Arc of Fortune (V2)",
+      "items": [
+        {
+          "name": "[FRA] Variable Chaser // Arc of Fortune (V2)",
           "quantity": 1,
           "foil": "1",
           "price": 0.99,
           "language": "en",
-          "product_id": 203254,
-          "collector": "18"
+          "product_id": 1159665,
+          "collector": "426"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 0.99,
+      "amount_to_receive": 0.96,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Paya Lebar Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000615454",
+      "created_at": "2026-12-26T00:27:00+08:00",
+      "created_display": "26/12/2026 00:27",
+      "item_name": "[LCC] Pact of the Serpent",
+      "items": [
+        {
+          "name": "[LCC] Pact of the Serpent",
+          "quantity": 1,
+          "foil": "0",
+          "price": 2.29,
+          "language": "en",
+          "product_id": 694096,
+          "collector": "206"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 2.29,
+      "amount_to_receive": 2.21,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "China Town Games Haven",
+      "region": "SG"
+    },
+    {
+      "order_id": "SG0000615461",
+      "created_at": "2026-12-26T00:41:00+08:00",
+      "created_display": "26/12/2026 00:41",
+      "item_name": "[ELD] Dance of the Manse (V1 - Regular)",
+      "items": [
+        {
+          "name": "[ELD] Dance of the Manse (V1 - Regular)",
+          "quantity": 1,
+          "foil": "0",
+          "price": 0.99,
+          "language": "en",
+          "product_id": 270650,
+          "collector": "186"
         }
       ],
       "qty": 1,
@@ -1536,405 +1833,108 @@
       "region": "SG"
     },
     {
-      "order_id": "SG0000610193",
-      "created_at": null,
-      "created_display": "21/12/2026 22:44",
-      "item_name": "[FRA] Pyre Rhymer // Molten Tide (V2) (+4 more)",
+      "order_id": "SG0000615492",
+      "created_at": "2026-12-26T00:47:00+08:00",
+      "created_display": "26/12/2026 00:47",
+      "item_name": "[CMR] Viscera Seer (V1)",
       "items": [
         {
-          "name": "[FRA] Pyre Rhymer // Molten Tide (V2)",
+          "name": "[CMR] Viscera Seer (V1)",
           "quantity": 1,
           "foil": "0",
-          "price": 0.41,
+          "price": 0.84,
           "language": "en",
-          "product_id": 1159667,
-          "collector": "429"
-        },
-        {
-          "name": "[SOS] Blazing Firesinger // Seething Song",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.18,
-          "language": "en",
-          "product_id": 1029005,
-          "collector": "109"
-        },
-        {
-          "name": "[TLA] Redirect Lightning (V1 - Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 19.99,
-          "language": "en",
-          "product_id": 935135,
-          "collector": "151"
-        },
-        {
-          "name": "[TLE] Avatar Roku, Firebender (V2 - Extended Art)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 16.99,
-          "language": "en",
-          "product_id": 974419,
-          "collector": "191"
-        },
-        {
-          "name": "[SPG] Flesh Duplicate",
-          "quantity": 1,
-          "foil": "0",
-          "price": 13.99,
-          "language": "en",
-          "product_id": 1160589,
-          "collector": "161"
-        }
-      ],
-      "qty": 5,
-      "grand_total": 51.56,
-      "amount_to_receive": 49.76,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610420",
-      "created_at": null,
-      "created_display": "22/12/2026 00:43",
-      "item_name": "[MH2] Goldmire Bridge",
-      "items": [
-        {
-          "name": "[MH2] Goldmire Bridge",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.49,
-          "language": "en",
-          "product_id": 482870,
-          "collector": "247"
+          "product_id": 470353,
+          "collector": "158"
         }
       ],
       "qty": 1,
-      "grand_total": 0.49,
-      "amount_to_receive": 0.47,
+      "grand_total": 0.84,
+      "amount_to_receive": 0.81,
       "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610742",
-      "created_at": null,
-      "created_display": "22/12/2026 11:12",
-      "item_name": "[SOS] Practiced Offense (V2 - Extended Art)",
-      "items": [
-        {
-          "name": "[SOS] Practiced Offense (V2 - Extended Art)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 2.99,
-          "language": "en",
-          "product_id": 1028710,
-          "collector": "313"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 2.99,
-      "amount_to_receive": 2.89,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610971",
-      "created_at": null,
-      "created_display": "22/12/2026 15:28",
-      "item_name": "[MKC] Tainted Isle (+6 more)",
-      "items": [
-        {
-          "name": "[MKC] Tainted Isle",
-          "quantity": 1,
-          "foil": "0",
-          "price": 3.48,
-          "language": "en",
-          "product_id": 698631,
-          "collector": "300"
-        },
-        {
-          "name": "[BFZ] Breaker of Armies",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.49,
-          "language": "en",
-          "product_id": 315046,
-          "collector": "3"
-        },
-        {
-          "name": "[MOC] Fractured Powerstone",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.49,
-          "language": "en",
-          "product_id": 406269,
-          "collector": "357"
-        },
-        {
-          "name": "[TLA] Obsessive Pursuit (V2 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 1.24,
-          "language": "en",
-          "product_id": 957898,
-          "collector": "112"
-        },
-        {
-          "name": "[TLE] Diresight",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.29,
-          "language": "en",
-          "product_id": 957764,
-          "collector": "162"
-        },
-        {
-          "name": "[MKC] Choked Estuary",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.58,
-          "language": "en",
-          "product_id": 705979,
-          "collector": "254"
-        },
-        {
-          "name": "[MKC] Unshakable Tail (V1 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.68,
-          "language": "en",
-          "product_id": 689225,
-          "collector": "29"
-        }
-      ],
-      "qty": 7,
-      "grand_total": 7.25,
-      "amount_to_receive": 7.0,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610994",
-      "created_at": null,
-      "created_display": "22/12/2026 15:32",
-      "item_name": "[NPH] Gitaxian Probe",
-      "items": [
-        {
-          "name": "[NPH] Gitaxian Probe",
-          "quantity": 1,
-          "foil": "0",
-          "price": 4.14,
-          "language": "en",
-          "product_id": 370277,
-          "collector": "35"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 4.14,
-      "amount_to_receive": 4.0,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610521",
-      "created_at": null,
-      "created_display": "22/12/2026 04:07",
-      "item_name": "[MH3] Glasswing Grace // Age-Graced Chapel",
-      "items": [
-        {
-          "name": "[MH3] Glasswing Grace // Age-Graced Chapel",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.22,
-          "language": "en",
-          "product_id": 743839,
-          "collector": "254"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.22,
-      "amount_to_receive": 0.21,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610836",
-      "created_at": null,
-      "created_display": "22/12/2026 12:42",
-      "item_name": "[ACR] Alexios, Deimos of Kosmos (V1)",
-      "items": [
-        {
-          "name": "[ACR] Alexios, Deimos of Kosmos (V1)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 749307,
-          "collector": "134"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.99,
-      "amount_to_receive": 0.96,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610403",
-      "created_at": null,
-      "created_display": "22/12/2026 00:40",
-      "item_name": "[FRA] Jace's Machinations (V2)",
-      "items": [
-        {
-          "name": "[FRA] Jace's Machinations (V2)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.76,
-          "language": "en",
-          "product_id": 1159580,
-          "collector": "337"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.76,
-      "amount_to_receive": 0.73,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610481",
-      "created_at": null,
-      "created_display": "22/12/2026 02:14",
-      "item_name": "[MH3] Skittering Precursor",
-      "items": [
-        {
-          "name": "[MH3] Skittering Precursor",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.13,
-          "language": "en",
-          "product_id": 743934,
-          "collector": "137"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.13,
-      "amount_to_receive": 0.12,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Card Bound",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610497",
-      "created_at": null,
-      "created_display": "22/12/2026 02:36",
-      "item_name": "[DSK] Untimely Malfunction",
-      "items": [
-        {
-          "name": "[DSK] Untimely Malfunction",
-          "quantity": 1,
-          "foil": "0",
-          "price": 10.9,
-          "language": "en",
-          "product_id": 768898,
-          "collector": "161"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 10.9,
-      "amount_to_receive": 10.52,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
+      "pickup_branch": "China Town Games Haven",
       "region": "SG"
     }
   ],
   "problems": {
-    "SG0000610193:2": "SG0000610193 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
-    "SG0000607828:d0b46175": "SG0000607828 Underground Mortuary: TCGMP status 4 (looks cancelled). Check it on TCGMP before doing anything with the cards",
-    "SG0000611146:e5b60947": "SG0000611146 Maelstrom Colossus: TCGMP status 4 (looks cancelled). Check it on TCGMP before doing anything with the cards",
-    "SG0000611146:65616436": "SG0000611146 Otherworldly Gaze: TCGMP status 4 (looks cancelled). Check it on TCGMP before doing anything with the cards"
+    "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
+    "SG0000607828:d0b46175": "SG0000607828 Underground Mortuary: cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock",
+    "SG0000611146:e5b60947": "SG0000611146 Maelstrom Colossus: cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock",
+    "SG0000611146:65616436": "SG0000611146 Otherworldly Gaze: cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock"
   },
   "told": {
-    "SG0000610193:2": {
-      "why": "SG0000610193 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
-      "on": "2026-12-26"
-    },
     "SG0000607828:d0b46175": {
-      "why": "SG0000607828 Underground Mortuary: TCGMP status 4 (looks cancelled). Check it on TCGMP before doing anything with the cards",
+      "why": "SG0000607828 Underground Mortuary: cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock",
       "on": "2026-12-26"
     },
     "SG0000611146:e5b60947": {
-      "why": "SG0000611146 Maelstrom Colossus: TCGMP status 4 (looks cancelled). Check it on TCGMP before doing anything with the cards",
+      "why": "SG0000611146 Maelstrom Colossus: cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock",
       "on": "2026-12-26"
     },
     "SG0000611146:65616436": {
-      "why": "SG0000611146 Otherworldly Gaze: TCGMP status 4 (looks cancelled). Check it on TCGMP before doing anything with the cards",
+      "why": "SG0000611146 Otherworldly Gaze: cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock",
+      "on": "2026-12-26"
+    },
+    "SG0000613412:0": {
+      "why": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
       "on": "2026-12-26"
     }
   },
   "following": {
-    "SG0000615492": "2026-12-26T00:47:00+08:00",
-    "SG0000615461": "2026-12-26T00:41:00+08:00",
-    "SG0000615454": "2026-12-26T00:27:00+08:00",
-    "SG0000615012": "2026-12-25T18:08:00+08:00",
-    "SG0000614650": "2026-12-25T11:30:00+08:00",
-    "SG0000614620": "2026-12-25T10:35:00+08:00",
-    "SG0000614518": "2026-12-25T07:54:00+08:00",
-    "SG0000614496": "2026-12-25T07:44:00+08:00",
-    "SG0000614242": "2026-12-25T03:07:00+08:00",
-    "SG0000614228": "2026-12-25T02:55:00+08:00",
-    "SG0000614202": "2026-12-25T02:22:00+08:00",
-    "SG0000614167": "2026-12-25T01:32:00+08:00",
-    "SG0000614160": "2026-12-25T01:26:00+08:00",
-    "SG0000614130": "2026-12-25T01:09:00+08:00",
-    "SG0000614119": "2026-12-25T00:57:00+08:00",
-    "SG0000614072": "2026-12-25T00:20:00+08:00",
-    "SG0000614057": "2026-12-25T00:20:00+08:00",
-    "SG0000614016": "2026-12-24T23:51:00+08:00",
-    "SG0000613949": "2026-12-24T22:52:00+08:00",
-    "SG0000613904": "2026-12-24T22:39:00+08:00",
-    "SG0000613865": "2026-12-24T22:32:00+08:00",
-    "SG0000613750": "2026-12-24T21:01:00+08:00",
-    "SG0000613656": "2026-12-24T19:28:00+08:00",
-    "SG0000613571": "2026-12-24T17:10:00+08:00",
-    "SG0000613423": "2026-12-24T15:29:00+08:00",
-    "SG0000613412": "2026-12-24T15:17:00+08:00",
-    "SG0000613332": "2026-12-24T13:52:00+08:00",
-    "SG0000613237": "2026-12-24T12:45:00+08:00",
-    "MY0000523178": "2026-12-24T11:04:00+08:00",
-    "SG0000612728": "2026-12-23T23:47:00+08:00",
-    "SG0000612645": "2026-12-23T22:17:00+08:00",
-    "SG0000612638": "2026-12-23T22:11:00+08:00",
-    "SG0000612467": "2026-12-23T18:51:00+08:00",
-    "SG0000612438": "2026-12-23T18:43:00+08:00",
-    "SG0000612201": "2026-12-23T14:17:00+08:00",
-    "SG0000612122": "2026-12-23T12:58:00+08:00",
-    "SG0000611993": "2026-12-23T10:27:00+08:00",
-    "SG0000611937": "2026-12-23T08:46:00+08:00",
-    "SG0000611783": "2026-12-23T02:26:00+08:00",
-    "SG0000611601": "2026-12-22T23:39:00+08:00",
-    "SG0000611569": "2026-12-22T23:15:00+08:00",
-    "SG0000611447": "2026-12-22T22:04:00+08:00",
-    "SG0000611230": "2026-12-22T18:44:00+08:00",
-    "SG0000611163": "2026-12-22T18:31:00+08:00",
     "SG0000610193": "2026-12-26T09:29:40.498982+08:00",
+    "SG0000610403": "2026-12-26T09:29:40.498982+08:00",
     "SG0000610420": "2026-12-26T09:29:40.498982+08:00",
+    "SG0000610481": "2026-12-26T09:29:40.498982+08:00",
+    "SG0000610497": "2026-12-26T09:29:40.498982+08:00",
+    "SG0000610521": "2026-12-26T09:29:40.498982+08:00",
     "SG0000610742": "2026-12-26T09:29:40.498982+08:00",
+    "SG0000610836": "2026-12-26T09:29:40.498982+08:00",
     "SG0000610971": "2026-12-26T09:29:40.498982+08:00",
     "SG0000610994": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610521": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610836": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610403": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610481": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610497": "2026-12-26T09:29:40.498982+08:00"
+    "SG0000611163": "2026-12-22T18:31:00+08:00",
+    "SG0000611230": "2026-12-22T18:44:00+08:00",
+    "SG0000611447": "2026-12-22T22:04:00+08:00",
+    "SG0000611569": "2026-12-22T23:15:00+08:00",
+    "SG0000611601": "2026-12-22T23:39:00+08:00",
+    "SG0000611783": "2026-12-23T02:26:00+08:00",
+    "SG0000611937": "2026-12-23T08:46:00+08:00",
+    "SG0000611993": "2026-12-23T10:27:00+08:00",
+    "SG0000612122": "2026-12-23T12:58:00+08:00",
+    "SG0000612201": "2026-12-23T14:17:00+08:00",
+    "SG0000612438": "2026-12-23T18:43:00+08:00",
+    "SG0000612467": "2026-12-23T18:51:00+08:00",
+    "SG0000612638": "2026-12-23T22:11:00+08:00",
+    "SG0000612645": "2026-12-23T22:17:00+08:00",
+    "SG0000612728": "2026-12-23T23:47:00+08:00",
+    "MY0000523178": "2026-12-24T11:04:00+08:00",
+    "SG0000613237": "2026-12-24T12:45:00+08:00",
+    "SG0000613332": "2026-12-24T13:52:00+08:00",
+    "SG0000613412": "2026-12-24T15:17:00+08:00",
+    "SG0000613423": "2026-12-24T15:29:00+08:00",
+    "SG0000613571": "2026-12-24T17:10:00+08:00",
+    "SG0000613656": "2026-12-24T19:28:00+08:00",
+    "SG0000613750": "2026-12-24T21:01:00+08:00",
+    "SG0000613865": "2026-12-24T22:32:00+08:00",
+    "SG0000613904": "2026-12-24T22:39:00+08:00",
+    "SG0000613949": "2026-12-24T22:52:00+08:00",
+    "SG0000614016": "2026-12-24T23:51:00+08:00",
+    "SG0000614072": "2026-12-25T00:20:00+08:00",
+    "SG0000614057": "2026-12-25T00:20:00+08:00",
+    "SG0000614119": "2026-12-25T00:57:00+08:00",
+    "SG0000614130": "2026-12-25T01:09:00+08:00",
+    "SG0000614160": "2026-12-25T01:26:00+08:00",
+    "SG0000614167": "2026-12-25T01:32:00+08:00",
+    "SG0000614202": "2026-12-25T02:22:00+08:00",
+    "SG0000614228": "2026-12-25T02:55:00+08:00",
+    "SG0000614242": "2026-12-25T03:07:00+08:00",
+    "SG0000614496": "2026-12-25T07:44:00+08:00",
+    "SG0000614518": "2026-12-25T07:54:00+08:00",
+    "SG0000614620": "2026-12-25T10:35:00+08:00",
+    "SG0000614650": "2026-12-25T11:30:00+08:00",
+    "SG0000615012": "2026-12-25T18:08:00+08:00",
+    "SG0000615454": "2026-12-26T00:27:00+08:00",
+    "SG0000615461": "2026-12-26T00:41:00+08:00",
+    "SG0000615492": "2026-12-26T00:47:00+08:00"
   },
   "misses": {},
   "finished": [
