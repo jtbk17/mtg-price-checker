@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-26T13:30:54.087086+08:00",
+  "exported_at": "2026-12-26T13:35:52.928422+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -1032,93 +1032,6 @@
       "region": "SG"
     },
     {
-      "order_id": "SG0000613949",
-      "created_at": "2026-12-24T22:52:00+08:00",
-      "created_display": "24/12/2026 22:52",
-      "item_name": "[SPM] Spider-Punk (V1 - Regular) (+1 more)",
-      "items": [
-        {
-          "name": "[SPM] Spider-Punk (V1 - Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 2.49,
-          "language": "en",
-          "product_id": 931411,
-          "collector": "92"
-        },
-        {
-          "name": "[ACR] Brotherhood Regalia (V2)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 15.9,
-          "language": "en",
-          "product_id": 748467,
-          "collector": "71"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 18.39,
-      "amount_to_receive": 17.75,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614016",
-      "created_at": "2026-12-24T23:51:00+08:00",
-      "created_display": "24/12/2026 23:51",
-      "item_name": "[SLC] Field of the Dead (V1)",
-      "items": [
-        {
-          "name": "[SLC] Field of the Dead (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 29.89,
-          "language": "en",
-          "product_id": 947904,
-          "collector": "6"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 29.89,
-      "amount_to_receive": 28.84,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614072",
-      "created_at": "2026-12-25T00:20:00+08:00",
-      "created_display": "25/12/2026 00:20",
-      "item_name": "[MH3] Molten Gatekeeper (+1 more)",
-      "items": [
-        {
-          "name": "[MH3] Molten Gatekeeper",
-          "quantity": 4,
-          "foil": "0",
-          "price": 0.22,
-          "language": "en",
-          "product_id": 743916,
-          "collector": "128"
-        },
-        {
-          "name": "[MH3] Malevolent Rumble",
-          "quantity": 4,
-          "foil": "0",
-          "price": 0.89,
-          "language": "en",
-          "product_id": 743924,
-          "collector": "161"
-        }
-      ],
-      "qty": 8,
-      "grand_total": 4.44,
-      "amount_to_receive": 4.28,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Jurong Games Haven",
-      "region": "SG"
-    },
-    {
       "order_id": "SG0000614057",
       "created_at": "2026-12-25T00:20:00+08:00",
       "created_display": "25/12/2026 00:20",
@@ -1157,160 +1070,6 @@
       "amount_to_receive": 3.16,
       "shipping_method": "Drop Off",
       "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614119",
-      "created_at": "2026-12-25T00:57:00+08:00",
-      "created_display": "25/12/2026 00:57",
-      "item_name": "[M20] Sephara, Sky's Blade (+2 more)",
-      "items": [
-        {
-          "name": "[M20] Sephara, Sky's Blade",
-          "quantity": 1,
-          "foil": "0",
-          "price": 2.79,
-          "language": "en",
-          "product_id": 429762,
-          "collector": "36"
-        },
-        {
-          "name": "[FDN] Authority of the Consuls",
-          "quantity": 1,
-          "foil": "0",
-          "price": 7.49,
-          "language": "en",
-          "product_id": 787089,
-          "collector": "137"
-        },
-        {
-          "name": "[KTK] Dragon Throne of Tarkir",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.79,
-          "language": "en",
-          "product_id": 471133,
-          "collector": "219"
-        }
-      ],
-      "qty": 3,
-      "grand_total": 11.07,
-      "amount_to_receive": 10.68,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Jurong Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614130",
-      "created_at": "2026-12-25T01:09:00+08:00",
-      "created_display": "25/12/2026 01:09",
-      "item_name": "[2X2] Terminate (V1 - Regular) (+10 more)",
-      "items": [
-        {
-          "name": "[2X2] Terminate (V1 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.34,
-          "language": "en",
-          "product_id": 214550,
-          "collector": "284"
-        },
-        {
-          "name": "[CMM] Supernatural Stamina",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.19,
-          "language": "en",
-          "product_id": 185407,
-          "collector": "188"
-        },
-        {
-          "name": "[CMR] Supernatural Stamina",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.19,
-          "language": "en",
-          "product_id": 459440,
-          "collector": "151"
-        },
-        {
-          "name": "[CMR] Hero's Blade (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.19,
-          "language": "en",
-          "product_id": 526528,
-          "collector": "314"
-        },
-        {
-          "name": "[CMR] Grafted Wargear",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.24,
-          "language": "en",
-          "product_id": 161460,
-          "collector": "312"
-        },
-        {
-          "name": "[TLA] Firebender Ascension (V2 - Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 947909,
-          "collector": "137"
-        },
-        {
-          "name": "[TLA] Fated Firepower (V2 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 6.99,
-          "language": "en",
-          "product_id": 935142,
-          "collector": "132"
-        },
-        {
-          "name": "[FDN] Abrade (V2 - Borderless)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.35,
-          "language": "en",
-          "product_id": 787711,
-          "collector": "327"
-        },
-        {
-          "name": "[IKO] Bastion of Remembrance",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.79,
-          "language": "en",
-          "product_id": 189686,
-          "collector": "73"
-        },
-        {
-          "name": "[SLD] Northern Paladin",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 939778,
-          "collector": "1855"
-        },
-        {
-          "name": "[SOA] Abrade (V2 - Showcase)",
-          "quantity": 2,
-          "foil": "0",
-          "price": 0.13,
-          "language": "en",
-          "product_id": 1028915,
-          "collector": "37"
-        }
-      ],
-      "qty": 12,
-      "grand_total": 11.52,
-      "amount_to_receive": 11.12,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "JANKENPON",
       "region": "SG"
     },
     {
@@ -1526,47 +1285,6 @@
       "region": "SG"
     },
     {
-      "order_id": "SG0000614167",
-      "created_at": "2026-12-25T01:32:00+08:00",
-      "created_display": "25/12/2026 01:32",
-      "item_name": "[SPM] Oscorp Industries (V1 - Regular) (+2 more)",
-      "items": [
-        {
-          "name": "[SPM] Oscorp Industries (V1 - Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 1.39,
-          "language": "en",
-          "product_id": 937057,
-          "collector": "182"
-        },
-        {
-          "name": "[MAR] Counterspell (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 7.94,
-          "language": "en",
-          "product_id": 937018,
-          "collector": "9"
-        },
-        {
-          "name": "[SLD] Crucible of Worlds (V2)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 30.4,
-          "language": "en",
-          "product_id": 1136549,
-          "collector": "7162"
-        }
-      ],
-      "qty": 3,
-      "grand_total": 39.73,
-      "amount_to_receive": 38.34,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Gamersaurus Rex",
-      "region": "SG"
-    },
-    {
       "order_id": "SG0000614228",
       "created_at": "2026-12-25T02:55:00+08:00",
       "created_display": "25/12/2026 02:55",
@@ -1661,10 +1379,20 @@
   ],
   "problems": {
     "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
+    "SG0000613949:550afe6f": "SG0000613949 Spider-Punk: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614016:789c8f9d": "SG0000614016 Field of the Dead: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614119:a2f4ea1d": "SG0000614119 Dragon Throne of Tarkir: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614130:535808ff": "SG0000614130 Grafted Wargear: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614130:5f2308c5": "SG0000614130 Bastion of Remembrance: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614130:f82c8845": "SG0000614130 Northern Paladin: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614167:6eedaefb": "SG0000614167 Oscorp Industries: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614167:1b82a514": "SG0000614167 Counterspell: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000614242:4b78302a": "SG0000614242 Watery Grave: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000614242:52640a09": "SG0000614242 Sacred Foundry: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000614496:84c88bd3": "SG0000614496 Fumble: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000614620:d4d839ba": "SG0000614620 Full Throttle: handed over, but its pull was never confirmed. Tap Confirm pull"
+    "SG0000614130:66125a44": "SG0000614130 Abrade: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614620:d4d839ba": "SG0000614620 Full Throttle: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
   },
   "told": {
     "SG0000613412:0": {
@@ -1681,6 +1409,36 @@
     },
     "SG0000614620:d4d839ba": {
       "why": "SG0000614620 Full Throttle: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613949:550afe6f": {
+      "why": "SG0000613949 Spider-Punk: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614016:789c8f9d": {
+      "why": "SG0000614016 Field of the Dead: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614119:a2f4ea1d": {
+      "why": "SG0000614119 Dragon Throne of Tarkir: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614130:535808ff": {
+      "why": "SG0000614130 Grafted Wargear: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614130:5f2308c5": {
+      "why": "SG0000614130 Bastion of Remembrance: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614130:f82c8845": {
+      "why": "SG0000614130 Northern Paladin: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614167:6eedaefb": {
+      "why": "SG0000614167 Oscorp Industries: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614167:1b82a514": {
+      "why": "SG0000614167 Counterspell: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614130:66125a44": {
+      "why": "SG0000614130 Abrade: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000614072:d5dc1c83": {
+      "why": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
     }
   },
   "following": {
@@ -1719,14 +1477,8 @@
     "SG0000613750": "2026-12-24T21:01:00+08:00",
     "SG0000613865": "2026-12-24T22:32:00+08:00",
     "SG0000613904": "2026-12-24T22:39:00+08:00",
-    "SG0000613949": "2026-12-24T22:52:00+08:00",
-    "SG0000614016": "2026-12-24T23:51:00+08:00",
-    "SG0000614072": "2026-12-25T00:20:00+08:00",
     "SG0000614057": "2026-12-25T00:20:00+08:00",
-    "SG0000614119": "2026-12-25T00:57:00+08:00",
-    "SG0000614130": "2026-12-25T01:09:00+08:00",
     "SG0000614160": "2026-12-25T01:26:00+08:00",
-    "SG0000614167": "2026-12-25T01:32:00+08:00",
     "SG0000614228": "2026-12-25T02:55:00+08:00",
     "SG0000615454": "2026-12-26T00:27:00+08:00",
     "SG0000615461": "2026-12-26T00:41:00+08:00",
@@ -1758,6 +1510,12 @@
     "SG0000614496",
     "SG0000614242",
     "SG0000614202",
+    "SG0000614167",
+    "SG0000614130",
+    "SG0000614119",
+    "SG0000614072",
+    "SG0000614016",
+    "SG0000613949",
     "SG0000610625",
     "SG0000610627",
     "SG0000610622",
