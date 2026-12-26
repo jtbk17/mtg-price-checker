@@ -1,23 +1,14 @@
 {
-  "generated_at": "2026-12-25T14:07:32.610965+00:00",
+  "generated_at": "2026-12-26T14:08:11.774511+00:00",
   "alerts": [
     {
-      "name": "Rogue's Gloves",
-      "set_name": "Secret Lair Countdown",
-      "printing": "Normal",
+      "name": "Memnite",
+      "set_name": "Mystery Booster 2",
+      "printing": "Foil",
       "owner": "Joel",
-      "price_before": 6.99,
-      "price_now": 8.99,
-      "pct_change": 28.6
-    },
-    {
-      "name": "The Muckslinger Gang",
-      "set_name": "Mystery Booster Commander Edition",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 12.99,
-      "price_now": 15.99,
-      "pct_change": 23.1
+      "price_before": 44.99,
+      "price_now": 49.99,
+      "pct_change": 11.1
     }
   ]
 }
