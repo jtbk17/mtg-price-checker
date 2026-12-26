@@ -130,6 +130,7 @@ def main():
         else:
             unread.append(oid)
     print(f"TCGMP: read {len(raw)} orders {dict(Counter(r.get('status') for r in raw.values()))}, couldn't read {unread}")
+    print("TCGMP status and sheet status:", dict(Counter((raw[o["tcgmp"]].get("status"), o["status"]) for o in orders if o.get("tcgmp") in raw)))
     found += tcgmp_problems(orders, raw)
     print(f"\n{len(found)} problem(s)")
     for f in found:
