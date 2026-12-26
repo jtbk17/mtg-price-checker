@@ -3227,7 +3227,7 @@ class OrderJobTests(unittest.TestCase):
         self.out = Path(tmp.name) / "tcgmp_orders.json"
         self.noon = datetime(2026, 12, 26, 12, tzinfo=a.SGT)
         self.notified, self.status, self.sheet = [], {}, []
-        self.version, self.refuse, self.unmatched = 18, set(), set()
+        self.version, self.refuse, self.unmatched, self.extra = 18, set(), set(), []
         self.posts, self.sent, self.asked = [], [], []
         self.notifications_down = False
         for p in (patch.object(a, "OUT", self.out), patch.object(a.tcgmarketplace, "get_token", return_value="t"),
@@ -3259,13 +3259,19 @@ class OrderJobTests(unittest.TestCase):
         self.posts.append(payload)
         if payload["action"] == "list":
             return {"ok": True, "orders": self.sheet, "version": self.version}
+        if payload["action"] == "audit":
+            return {"ok": True, "orders": [], "rows": [{"owner": "Joel", "row": 9, "name": "Stray", "scryfallId": "s", "qty": 1, "sold": 0, "pulled": 1}], "missing": [], "decks": []}
+        if payload["action"] == "cancel":
+            if payload["id"] in self.refuse:
+                raise RuntimeError("no")
+            return {"ok": True}
         if payload["action"] == "droppedOffMany":
             if payload["orders"][0]["id"] in self.refuse:
                 raise RuntimeError("no")
             return {"ok": True}
         return {"ok": True, "version": self.version, "tcgmp": [
             {"orderId": o["order_id"], "lineKey": o["order_id"] + ":0", "card": "[X] Card", "why": "no copy",
-             "action": "unmatched" if o["order_id"] in self.unmatched else "linked"} for o in payload["orders"]]}
+             "action": "unmatched" if o["order_id"] in self.unmatched else "linked"} for o in payload["orders"]] + self.extra}
 
     def _run(self, daily_sent=True):
         self.posts, self.sent, self.asked = [], [], []
@@ -3276,17 +3282,50 @@ class OrderJobTests(unittest.TestCase):
         return json.loads(self.out.read_text())
 
     def test_the_daily_message_goes_out_once_and_repeats_problems(self):
-        self.status = {"A": 4}
+        self.status = {"A": 5}
         self.sheet = [self._paid("A", "o1", qty=1)]
         self._run(daily_sent=False)
         self.assertEqual(len(self.sent), 1)
         self.assertIn("Orders, 26 Dec", self.sent[0])
-        self.assertIn("cancelled on TCGMP", self.sent[0])
+        self.assertIn("TCGMP status 5", self.sent[0])
+        self.assertNotIn("add up", self.sent[0])  # the script is too old to be checked
         self._run(daily_sent=False)
         self.assertEqual(self.sent, [])
         self.noon += timedelta(days=1)
+        self.version = 20
         self._run(daily_sent=False)
-        self.assertIn("cancelled on TCGMP", self.sent[0])
+        self.assertIn("TCGMP status 5", self.sent[0])
+        self.assertIn("Joel row 9 Stray: Pulled is 1, but 0 accounted for", self.sent[0])
+
+    def test_a_cancelled_order_is_cancelled_in_the_sheet(self):
+        self.status = {"A": 4, "B": 1}
+        self.sheet = [self._paid("A", "o1", pulls=[{"row": 1, "location": "B01-02"}]), self._paid("A", "o2", pulledOn=""), self._paid("B", "o3")]
+        cancelled = lambda: [(p["id"], p["toPutBack"]) for p in self.posts if p["action"] == "cancel"]
+        self.noon = self.noon.replace(hour=2)
+        self._run()
+        self.assertEqual((cancelled(), self.sent), ([], []))  # nobody would hear about it now
+        self.noon = self.noon.replace(hour=12)
+        self._run()
+        self.assertEqual(cancelled(), [("o1", True), ("o2", True)])
+        self.assertIn("Put it back in B01-02, then tap Back in slot", self.sent[0])
+        self.assertEqual(self._dropped(), [])
+        self.refuse = {"o1"}
+        self.out.unlink()
+        self._run()
+        self.assertIn("couldn't be cancelled", self.sent[0])
+
+    def test_a_cancelled_order_nobody_has_cards_for_is_forgotten(self):
+        self.notified, self.status, self.unmatched = ["A"], {"A": 1}, {"A"}
+        self._run()
+        self.status["A"] = 4
+        state = self._run()
+        self.assertEqual((state["following"], state["problems"], self.sent), ({}, {}, []))
+
+    def test_a_changed_order_is_told(self):
+        self.notified, self.status = ["A"], {"A": 1}
+        self.extra = [{"orderId": "A", "lineKey": "A:o9", "card": "Card", "action": "extra", "problem": "the buyer's order doesn't have it"}]
+        self._run()
+        self.assertIn("the buyer's order doesn't have it", self.sent[0])
 
     def test_a_short_order_is_never_dropped_off(self):
         self.status = {"A": 7}
@@ -3303,7 +3342,7 @@ class OrderJobTests(unittest.TestCase):
         self.status["B"] = 1
         self._run()
         self.assertEqual(everything(), [True])
-        self.status["B"] = 3  # nobody knows what this means yet: it may still need its copy
+        self.status["B"] = 5  # nobody knows what this means yet: it may still need its copy
         self._run()
         self.assertEqual(everything(), [False])
 
@@ -3345,11 +3384,12 @@ class OrderJobTests(unittest.TestCase):
         self.assertIn("Confirm pull", self.sent[0])
 
     def test_unconfirmed_statuses_ask_a_person(self):
-        self.status = {"A": 4, "B": 1}
+        self.status = {"A": 5, "B": 1}
         self.sheet = [self._paid("A", "o1"), self._paid("B", "o2")]
         self._run()
         self.assertEqual(self._dropped(), [])
-        self.assertIn("cancelled on TCGMP", self.sent[0])
+        self.assertEqual([p for p in self.posts if p["action"] == "cancel"], [])
+        self.assertIn("TCGMP status 5", self.sent[0])
 
     def test_an_unreadable_order_stays_pending_and_is_mentioned_after_three_runs(self):
         self.notified, self.status = ["A", "B"], {"A": 1, "B": 1}
@@ -3385,6 +3425,54 @@ class OrderJobTests(unittest.TestCase):
         self._run()
         self.a.tcgmarketplace._fetch_printing_number.assert_called_once()
         self.assertIn("ping", self.asked)
+
+
+class IntegrityTests(unittest.TestCase):
+    NOW = datetime(2026, 12, 26, 9, tzinfo=timezone.utc)
+
+    def _order(self, status, row=2, qty=1, **extra):
+        return {"owner": "Shared", "id": "o1", "name": "Card", "status": status, "qty": qty, "scryfallId": "s", "tcgmp": "A",
+                "pulls": [{"row": row, "qty": qty}] if row else [], "short": 0, "closed": None, "pulledOn": None, **extra}
+
+    def _rows(self, orders=(), missing=(), decks=(), sold=0, pulled=0, says=0):
+        import integrity
+        row = {"owner": "Shared", "row": 2, "name": "Card", "scryfallId": "s", "qty": 3, "sold": sold, "pulled": pulled, "boxSays": says}
+        return integrity.row_problems({"orders": list(orders), "rows": [row], "missing": list(missing), "decks": list(decks)})
+
+    def test_every_pulled_copy_needs_a_reason(self):
+        pulled = self._order("Paid", pulledOn="2026-12-25")
+        self.assertEqual(self._rows([pulled], [{"owner": "Shared", "row": 2, "qty": 1}], [{"owner": "Shared", "row": 2, "qty": 1, "deck": "D"}], pulled=3), [])
+        self.assertIn("Pulled is 1, but 0", self._rows([self._order("Paid")], pulled=1)[0])
+        self.assertIn("Pulled is 0, but 1", self._rows([pulled])[0])
+
+    def test_sold_box_count_and_moved_rows(self):
+        self.assertEqual(self._rows([self._order("Sold")], sold=1, says=2), [])
+        self.assertIn("orders say 1", self._rows([self._order("Sold")])[0])
+        self.assertIn("In box says 3", self._rows(sold=1, says=3)[0])
+        self.assertIn("different card", self._rows([self._order("Sold", row=5)])[0])
+        self.assertIn("4 sold", self._rows(sold=4)[0])
+
+    def test_against_tcgmp(self):
+        import integrity
+        def found(status, order, wanted=1):
+            return integrity.tcgmp_problems([order], {"A": {"status": status, "items": [{"quantity": wanted}]}}, self.NOW)
+        old = "2026-12-20T00:00:00.000Z"
+        self.assertEqual(found(7, self._order("Sold", closed=old)), [])
+        self.assertIn("Cancelled in the sheet: Card", found(7, self._order("Cancelled"))[0])
+        self.assertIn("Get back: Card", found(4, self._order("Sold", closed=old))[0])
+        self.assertEqual(found(4, self._order("Cancelled")), [])
+        self.assertIn("still waiting", found(1, self._order("Sold", closed=old))[0])
+        self.assertEqual(found(1, self._order("Sold", closed="2026-12-25T00:00:00.000Z")), [])
+        self.assertEqual(found(1, self._order("Sold", row=None, closed=old)), [])  # a card from outside the boxes
+
+    def test_orders_that_cannot_be_read_are_mentioned(self):
+        import integrity
+        audit = {"orders": [self._order("Paid")], "rows": [{"owner": "Shared", "row": 2, "name": "Card", "scryfallId": "s", "qty": 1, "sold": 0, "pulled": 0}],
+                 "missing": [], "decks": [], "stuck": {"at": "2026-12-26T01:00:00Z", "rows": ["Shared's Inventory row 7"]}}
+        found = integrity.check(lambda p: audit, MagicMock(side_effect=RuntimeError), self.NOW)
+        self.assertEqual(len(found), 2)
+        self.assertIn("Inventory row 7", found[0])
+        self.assertIn("1 order(s)", found[1])
 
 
 class TelegramTests(unittest.TestCase):

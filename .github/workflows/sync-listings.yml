@@ -43,3 +43,20 @@ jobs:
           git add docs/my_listings.json
           git diff --cached --quiet || git commit -m "Sync TCGMP listings"
           git push || (git pull --rebase && git push)
+
+  # A job stopped by its time limit counts as cancelled, not failed.
+  alert:
+    needs: [sync]
+    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install requests
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python failure_alert.py --after 3 "Reading our TCGMP listings has failed 3 times in a row. The dashboard's listings may be out of date."

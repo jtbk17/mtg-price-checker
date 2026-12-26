@@ -85,11 +85,16 @@ with sync_playwright() as p:
     gas.add_script_tag(path=str(REPO / "test_orders_mocks.js"))
     gas.add_script_tag(path=str(REPO / "google_apps_script.js"))
     calls = []
+    lose = {"answers": 0}  # how many answers to "offer" go missing on the way back
 
     def api(route):
         body = route.request.post_data
         calls.append(json.loads(body)["action"])
         out = gas.evaluate("body => doPost({ postData: { contents: body } }).s", body)
+        if lose["answers"] and calls[-1] == "offer":
+            lose["answers"] -= 1
+            route.abort()
+            return
         route.fulfill(status=200, content_type="application/json", body=out, headers={"Access-Control-Allow-Origin": "*"})
 
     def open_dashboard(page_html, unfold=True):
@@ -1040,7 +1045,7 @@ with sync_playwright() as p:
     check("versions: no number from TCGMP matches nothing", blank["action"] == "unmatched" and not order_of("V3"), blank)
     intake_api(action="offer", owner="Joel", name="Many Arts", set="Set", finish="normal", scryfallId="art10", qty=1, type="Listing", source="e2e-arts")
     check("versions: an open sale of another version isn't taken over", sync("V4", "Many Arts (V2)", "20")["action"] == "pay" and order_of("V4")[0]["scryfallId"] == "art20", order_of("V4"))
-    gas.evaluate("""() => { const o = readOrders('Joel').orders.find((o) => o.tcgmp === 'V4'); findOrder('Joel', o.id).update({ 'Scryfall ID': 'art10' }); }""")
+    gas.evaluate("""() => { const o = readOrders('Joel').orders.find((o) => o.tcgmp === 'V4'); findOrder('Joel', o.id).update({ 'Scryfall ID': 'art10' }); settle(); }""")
     wrong = sync("V4", "Many Arts (V2)", "20")
     check("versions: a wrong one already linked is reported, not pulled again", wrong["action"] == "linked" and "#10" in wrong.get("wrongVersion", "") and len(order_of("V4")) == 1, wrong)
     stock_row("J", "Two Tongues", "11", "tongue", lang="ja", qty=2)
@@ -1243,6 +1248,20 @@ with sync_playwright() as p:
     up.locator("#orders-missing").locator("li", has_text="Screen Card").locator("text=Found").click(); up.wait_for_timeout(700)
     check("put back ui: everything is in the boxes again", moved("S", u1) == (0, 0) and "Screen Card" not in up.locator("#orders-missing").inner_text() and not up_errs, up_errs)
 
+    # an answer lost on the way back: sent again by itself, then by a second tap
+    stock_row("S", "Lost Answer", "60", "lost-answer", qty=5)
+    offer = """() => sheetsApi("offer", { owner: "Shared", name: "Lost Answer", set: "Set", finish: "normal", scryfallId: "lost-answer", qty: 1 })
+      .then((d) => "saved" + (d.repeated ? " before" : ""), (e) => e.message)"""
+    sales = lambda: len([o for o in intake_api(action="list")["orders"] if o["scryfallId"] == "lost-answer"])
+    lose["answers"] = 1
+    first = up.evaluate(offer)
+    check("lost answer: tried again, one sale", sales() == 1 and first == "saved before", first)
+    lose["answers"] = 3
+    failed = up.evaluate(offer)
+    check("lost answer: says so when it keeps failing", "didn't answer" in failed and sales() == 2, failed)
+    check("lost answer: tapping again doesn't sell a second", up.evaluate(offer) == "saved before" and sales() == 2)
+    check("lost answer: a new sale after that counts", up.evaluate(offer) == "saved" and sales() == 3)
+
     # the nightly backup: private dated copies, the oldest dropped, originals untouched
     before = gas.evaluate("() => JSON.stringify(['S', 'J'].map((k) => Object.keys(__books[k]).map((t) => [t, __books[k][t].rows])))")
     made = intake_api(action="backup")
@@ -1255,7 +1274,7 @@ with sync_playwright() as p:
     kept = gas.evaluate("() => Object.entries(__books).filter(([id]) => id.startsWith('new')).map(([, tabs]) => Object.keys(tabs))")
     check("backup: a second run the same day reuses the files and keeps 14 days", copies == 2 and len(kept) == 2
           and len([n for n in kept[0] if n.startswith("Inventory ")]) == 14 and "Inventory 2020-01-03" not in kept[0]
-          and len(kept[1]) == 2, kept)
+          and {n.rsplit(" ", 1)[0] for n in kept[1]} == {"Inventory", "Orders", "Decks", "Intake log"}, kept)
     check("backup: the sheets themselves don't change", before == gas.evaluate(
         "() => JSON.stringify(['S', 'J'].map((k) => Object.keys(__books[k]).map((t) => [t, __books[k][t].rows])))"))
     check("ids always start with a letter", all(re.match("[a-z]", o["id"]) for o in intake_api(action="list")["orders"]))

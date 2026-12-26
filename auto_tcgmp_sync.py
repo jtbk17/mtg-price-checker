@@ -6,9 +6,10 @@ auction-deals.yml:
    notifications alone reach back only a few days.)
 2. Writes the pending ones to docs/tcgmp_orders.json for the dashboard.
 3. Records them in the sheets through the Apps Script's tcgmpSync.
-4. Marks the ones TCGMP says were handed over (auto_dropoff.py).
+4. Marks the ones TCGMP says were handed over or cancelled (auto_dropoff.py).
 5. Telegrams whatever needs a person, and each morning the day's message, which
-   repeats what isn't fixed (daily_message.py).
+   repeats what isn't fixed (daily_message.py) and says whether the sheets
+   still add up (integrity.py).
 
 An order is followed until its copies are assigned in the sheets, even after
 it's handed over. docs/tcgmp_orders.json is public: no buyer details in it.
@@ -24,6 +25,7 @@ from pathlib import Path
 
 import auto_dropoff
 import daily_message
+import integrity
 import tcgmarketplace
 import telegram_notify
 
@@ -152,6 +154,8 @@ def print_rows(rows):
             line += f" ({r.get('why','?')})"
         else:
             line += f" [{r.get('owner','')}]"
+        if r.get("problem"):
+            line += f" ({r['problem']})"
         if r.get("wrongVersion"):
             line += f" WRONG VERSION: {r['wrongVersion']}"
         print(line)
@@ -161,12 +165,16 @@ def problems_in(rows):
     """{order line: what's wrong} for the lines that need a person."""
     found = {}
     for r in rows:
-        why = r.get("wrongVersion")
+        why = r.get("wrongVersion") or r.get("problem")
         if r.get("action") == "unmatched":
             why = r.get("why") or "more than one copy fits, pick one on the dashboard"
         if why:
             found[str(r.get("lineKey") or r.get("orderId"))] = f"{r.get('orderId')} {r.get('card')}: {why}"
     return found
+
+
+def quiet(now):
+    return now.hour >= QUIET_FROM or now.hour < QUIET_UNTIL
 
 
 def tell_about(problems, told, now=None):
@@ -175,7 +183,7 @@ def tell_about(problems, told, now=None):
     that couldn't be sent stays untold, so the next run tries again."""
     now = now or datetime.now(SGT)
     told = {k: v for k, v in told.items() if k in problems and isinstance(v, dict)}
-    if now.hour >= QUIET_FROM or now.hour < QUIET_UNTIL:
+    if quiet(now):
         return told
 
     lines = [k for k in problems if k not in told or told[k]["why"] != problems[k]]
@@ -185,12 +193,13 @@ def tell_about(problems, told, now=None):
     return told
 
 
-def send_daily(state, now, problems, listed, statuses):
-    """The 9am message. Returns the last day it went out."""
+def send_daily(state, now, problems, listed, statuses, check):
+    """The 9am message. `check` runs integrity.py's check. Returns the last day
+    it went out."""
     today = now.date().isoformat()
     if now.hour < DAILY_FROM or state.get("daily") == today:
         return state.get("daily")
-    sent = telegram_notify.send_message(daily_message.text(now, problems, listed, statuses))
+    sent = telegram_notify.send_message(daily_message.text(now, problems, listed, statuses, check()))
     return today if sent else state.get("daily")
 
 
@@ -267,11 +276,11 @@ def run(now=None):
             pending.append(before[oid])  # still pending as far as we know
         elif oid in following and statuses.get(oid) in auto_dropoff.COMPLETED_STATUSES:
             late.append(as_order(raw[oid], collectors))  # handed over before its copies were assigned
-        elif oid in following and oid not in paid and oid in statuses:
+        elif oid in following and oid not in paid and statuses.get(oid, auto_dropoff.CANCELLED_STATUS) != auto_dropoff.CANCELLED_STATUS:
             problems[f"{oid}:status"] = f"{oid}: {auto_dropoff.odd_status(statuses[oid])}"
     pending.sort(key=lambda x: x["created_at"] or "")
     # Orders in a state we don't know might still need their copy.
-    unsure = [oid for oid in following if f"{oid}:status" in problems and statuses[oid] != auto_dropoff.CANCELLED_STATUS]
+    unsure = [oid for oid in following if f"{oid}:status" in problems]
 
     daily = state.get("daily")
 
@@ -312,11 +321,20 @@ def run(now=None):
                                   if oid not in {o["order_id"] for o in late} or oid in stuck}
             except Exception as exc:
                 failures.append(f"couldn't record orders in the sheets: {exc}")
-        problems.update(auto_dropoff.drop_off(sheet_orders, statuses, post))
+        problems.update(auto_dropoff.update_sheets(sheet_orders, statuses, post, asleep=quiet(now)))
 
     # The daily message says everything, so on that run nothing goes out twice.
     if version:
-        daily = send_daily(state, now, problems, listed, statuses)
+        def check():
+            if version < integrity.AUDIT_VERSION:
+                return []
+            try:
+                return integrity.check(post, lambda oid: raw.get(oid) or read_order(oid, headers), now)
+            except Exception as exc:
+                logger.warning("The sheet check failed: %s", exc)
+                return [f"The check couldn't run today ({type(exc).__name__})"]
+
+        daily = send_daily(state, now, problems, listed, statuses, check)
     told = {k: {"why": why} for k, why in problems.items()} if daily != state.get("daily") else state.get("told") or {}
     export(tell_about(problems, told, now), first_seen)
     print(f"Done — {len(problems)} thing(s) need a person")

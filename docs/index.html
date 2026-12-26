@@ -1389,14 +1389,36 @@
     const saleFeeNote = (type, amount) => (type === "GOG" ? "GOG Cash, no fee" : type === "CK" ? "CK direct, no fee" : feeNote(amount));
     const money = (n) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+    // Each change has an id of its own, so one whose answer got lost can be
+    // sent again, at once or by a second tap, without counting twice. After a
+    // few minutes the same change is taken for a new one.
+    const unanswered = {};
+    const SHEETS_READS = ["list", "locations", "findAlternatives", "intakeStatus", "deckPreview", "deckSwapPreview"];
+
     async function sheetsApi(action, params = {}) {
-      // A plain string body goes as text/plain, which keeps this a simple
-      // request: Apps Script can't answer a CORS preflight.
-      const resp = await fetch(SHEETS_API_URL, {
-        method: "POST",
-        body: JSON.stringify({ action, passcode: remembered("sheetsPasscode"), ...params }),
-      });
-      const data = await resp.json();
+      const change = JSON.stringify([action, params]);
+      let rid;
+      if (!SHEETS_READS.includes(action)) {
+        if (!(unanswered[change]?.at > Date.now() - 5 * 60000)) unanswered[change] = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), at: Date.now() };
+        rid = unanswered[change].id;
+      }
+      let data;
+      for (let tries = 1; !data; tries++) {
+        try {
+          // A plain string body goes as text/plain, which keeps this a simple
+          // request: Apps Script can't answer a CORS preflight.
+          const resp = await fetch(SHEETS_API_URL, {
+            method: "POST",
+            body: JSON.stringify({ action, passcode: remembered("sheetsPasscode"), rid, ...params }),
+          });
+          data = await resp.json();
+        } catch (err) {
+          // Before version 20 the script doesn't know a repeat when it sees one.
+          if (tries === 3 || (rid && scriptVersion < 20)) throw new Error("The sheets didn't answer. Check your connection and tap again");
+          await new Promise((resolve) => setTimeout(resolve, 1500 * tries));
+        }
+      }
+      delete unanswered[change];
       if (!data.ok) {
         if (data.auth) {
           remember("sheetsPasscode", "");
@@ -1472,6 +1494,7 @@
       const doneCount = tcgmpPlan ? tcgmpPlan.filter((p) => p.action === "done" || p.action === "linked").length : 0;
       const cantMatch = tcgmpPlan ? tcgmpPlan.filter((p) => p.action === "unmatched" && !p.candidates) : [];
       const wrongVersion = tcgmpPlan ? tcgmpPlan.filter((p) => p.wrongVersion) : [];
+      const offOrder = tcgmpPlan ? tcgmpPlan.filter((p) => p.problem) : [];
       el.innerHTML = `
         <h3>On TCGMP, not in the list yet (${missing.length})</h3>
         <p class="meta">TCGMP last checked: ${escapeHtml(tcgmpExported)}</p>
@@ -1482,6 +1505,7 @@
           ${doneCount ? `<li class="meta">${doneCount} line${doneCount > 1 ? "s" : ""} already in sheets</li>` : ""}
           ${cantMatch.length ? `<li class="meta">${cantMatch.length} can't match: ${cantMatch.map((p) => escapeHtml(p.why ? `${p.card} (${p.why})` : p.card)).join("; ")}</li>` : ""}
           ${wrongVersion.map((p) => `<li><strong>${escapeHtml(p.orderId)}</strong> · ${escapeHtml(p.card)} — wrong version: ${escapeHtml(p.wrongVersion)}</li>`).join("")}
+          ${offOrder.map((p) => `<li><strong>${escapeHtml(p.orderId)}</strong> · ${escapeHtml(p.card)} — ${escapeHtml(p.problem)}</li>`).join("")}
         </ul>
         <div class="card-actions"></div>
         <div class="order-error"></div>

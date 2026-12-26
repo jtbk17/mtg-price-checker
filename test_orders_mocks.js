@@ -1,7 +1,8 @@
 // Fake Apps Script services and spreadsheets for test_orders_e2e.py, which
 // runs the real google_apps_script.js against them in a browser.
 window.__props = { PASSCODE: "pw", SHEET_SHARED: "S", SHEET_JOEL: "J" };
-const PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => (k in __props ? __props[k] : null), setProperty: (k, v) => { __props[k] = String(v); } }) };
+const PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => (k in __props ? __props[k] : null), setProperty: (k, v) => { __props[k] = String(v); },
+  setProperties: (all) => Object.entries(all).forEach(([k, v]) => { __props[k] = String(v); }) }) };
 const LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
 // Off by default so a check that edits the fake sheets directly sees it at
 // once; the real script caches the list for a minute.
@@ -38,6 +39,7 @@ class Sheet {
   getRange(row, col, numRows = 1, numCols = 1) {
     return {
       setValue: (v) => { this.rows[row - 1][col - 1] = v; },
+      getValue: () => { const v = this.computed(this.rows[row - 1] || [], row - 1)[col - 1]; return v === undefined ? "" : v; },
       setValues: (vals) => {
         if (vals.length !== numRows || vals.some((r) => r.length !== numCols)) throw new Error("setValues: size doesn't match the range");
         if (row + numRows - 1 > this.maxRows) throw new Error("setValues: past the last row of the sheet");
@@ -55,7 +57,8 @@ class Sheet {
   getMaxRows() { return this.maxRows; }
   insertRowsAfter(after, n) { this.maxRows += n; }
   deleteRows(start, n) { this.rows.splice(start - 1, n); this.maxRows -= n; }
-  appendRow(a) { this.rows.push(a.slice()); }
+  appendRow(a) { this.rows.push(a.slice()); this.maxRows = Math.max(this.maxRows, this.rows.length); }
+  insertRowBefore(n) { this.rows.splice(n - 1, 0, []); this.maxRows += 1; }
   setFrozenRows() {}
   deleteRow(n) { this.rows.splice(n - 1, 1); this.maxRows -= 1; }
   setName(n) { const b = Object.values(__books).find((bk) => Object.values(bk).includes(this)); for (const k of Object.keys(b)) if (b[k] === this) delete b[k]; b[n] = this; this.name = n; }
@@ -89,6 +92,7 @@ window.__books = {
     Dashboard: new Sheet("Dashboard", [["MTG chaos-sort inventory"], [], ["Settings"], ["Cards per slot", 100], ["Slots per box", 10]]) },
 };
 const SpreadsheetApp = {
+  flush() {},
   create: (name) => { const id = "new" + Object.keys(__books).length; __books[id] = {}; return SpreadsheetApp.openById(id); },
   openById: (id) => {
     const b = __books[id];

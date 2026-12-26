@@ -9,6 +9,7 @@ from listing_sales import DASHBOARD_ORDERS_URL
 
 AWAITING_DAYS = 2  # a buyer who hasn't paid
 DROP_OFF_DAYS = 3  # paid, not dropped off
+MAX_CHECKED = 15
 
 
 def _days(iso, now):
@@ -24,8 +25,9 @@ def _card(o):
     return f"{o['name']}{' ×%d' % o['qty'] if o.get('qty', 1) > 1 else ''} ({o['owner']}{', ' + slots if slots else ''})"
 
 
-def text(now, problems, listed, statuses):
-    """`listed` is the Apps Script's list; `statuses` TCGMP's {order: status}."""
+def text(now, problems, listed, statuses, checked=()):
+    """`listed` is the Apps Script's list; `statuses` TCGMP's {order: status};
+    `checked` what integrity.py found."""
     orders = listed.get("orders") or []
     # Without the ones TCGMP says were handed over or cancelled: those are
     # either done or already among the problems.
@@ -39,6 +41,7 @@ def text(now, problems, listed, statuses):
 
     sections = [
         ("Needs you", list(problems.values())),
+        ("The sheets don't add up", list(checked[:MAX_CHECKED]) + ([f"and {len(checked) - MAX_CHECKED} more"] if len(checked) > MAX_CHECKED else [])),
         ("Put these back in their slot (order cancelled)", [_card(o) for o in orders if o["status"] == "Put back"]),
         ("Missing cards", [f"{m['name']} ({m['owner']}, {m['location']}), {_n(_days(m.get('since'), now), 'day')}" for m in listed.get("missing") or []]),
         (f"Not dropped off after {DROP_OFF_DAYS} days", [

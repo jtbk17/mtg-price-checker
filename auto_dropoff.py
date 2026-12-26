@@ -1,4 +1,4 @@
-"""Marks paid orders dropped off once TCGMP shows they were handed over.
+"""Marks paid orders dropped off, or cancelled, once TCGMP says they were.
 
 Called by auto_tcgmp_sync.py, which has already read every order's TCGMP
 status. Orders are marked one at a time, so one that can't be marked never
@@ -10,12 +10,12 @@ import logging
 logger = logging.getLogger("tcg-price-checker")
 
 # TCGMP documents none of these. 7 = arrived at branch, 9 = in transit,
-# 2 = completed, 4 = cancelled (it matches the orders cancelled by hand). 3 is
-# only a guess. Neither 3 nor 4 changes the sheets: they ask a person.
+# 2 = completed, 3 = completed too (all 9 of our orders on it by 26 Dec 2026
+# had been dropped off), 4 = cancelled (it matches the ones cancelled by hand).
+# Any other asks a person.
 PENDING_STATUS = 1
-COMPLETED_STATUSES = {2, 7, 9}
+COMPLETED_STATUSES = {2, 3, 7, 9}
 CANCELLED_STATUS = 4
-STATUS_GUESSES = {3: "looks completed"}
 
 
 def waiting(sheet_orders):
@@ -24,22 +24,39 @@ def waiting(sheet_orders):
 
 
 def odd_status(status):
-    if status == CANCELLED_STATUS:
-        return "cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock"
-    return f"TCGMP status {status} ({STATUS_GUESSES.get(status, 'not one we know')}). Check it on TCGMP before doing anything with the cards"
+    return f"TCGMP status {status}, not one we know. Check it on TCGMP before doing anything with the cards"
 
 
-def drop_off(sheet_orders, statuses, post):
-    """Marks what TCGMP says was handed over. `statuses` is {TCGMP order:
-    status}, `post` sends one Apps Script request. Returns {order: what a
-    person has to do}."""
+def _cancel(o, card, post):
+    """Cancels a sheet line whose TCGMP order was cancelled: a copy still in its
+    slot is for sale again, one already pulled waits for "Back in slot"."""
+    slots = ", ".join(str(p.get("location") or "") for p in o.get("pulls") or [])
+    try:
+        post({"action": "cancel", "owner": o["owner"], "id": o["id"], "toPutBack": True})
+    except Exception as exc:
+        logger.warning("  %s: couldn't cancel: %s", card, exc)
+        return f"{card}: cancelled on TCGMP, but couldn't be cancelled in the sheet ({exc})"
+    logger.info("  %s: cancelled", card)
+    if o.get("pulledOn") and o.get("pulls"):
+        return f"{card}: cancelled on TCGMP. Put it back in {slots}, then tap Back in slot"
+    return f"{card}: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of {slots or 'its slot'}, put it back"
+
+
+def update_sheets(sheet_orders, statuses, post, asleep=False):
+    """Marks what TCGMP says was handed over or cancelled. `statuses` is {TCGMP
+    order: status}, `post` sends one Apps Script request. Cancellations wait
+    while the owner is `asleep`, as no message goes out then. Returns {order:
+    what a person has to do}."""
     problems = {}
     for o in waiting(sheet_orders):
         status = statuses.get(o["tcgmp"])
         if status is None or status == PENDING_STATUS:
             continue
         key, card = f"{o['tcgmp']}:{o['id']}", f"{o['tcgmp']} {o.get('name', '?')}"
-        if status not in COMPLETED_STATUSES:
+        if status == CANCELLED_STATUS:
+            if not asleep:
+                problems[key] = _cancel(o, card, post)
+        elif status not in COMPLETED_STATUSES:
             problems[key] = f"{card}: {odd_status(status)}"
         elif not o.get("pulls") or o.get("short"):
             problems[key] = f"{card}: handed over, but the sheet doesn't say which copy it was"

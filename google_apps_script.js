@@ -80,8 +80,9 @@ const RECENT_DAYS = 14;
 // 15: manual pull confirmation — Pulled is no longer auto-set on payment;
 // 17: each order records when its pull was confirmed, "Pulled on";
 // 18: a TCGMP order only matches the exact version it sold;
-// 19: every order holds its copies, Missing cards, and "Put back").
-const VERSION = 19;
+// 19: every order holds its copies, Missing cards, and "Put back";
+// 20: a change cut short is taken back, and a repeated tap counts once).
+const VERSION = 20;
 const BOXES_TAB = "Boxes";
 const BOXES_HEADERS = ["Box", "Slots", "Set"];
 const BOX_PATTERN = /^B\d{2}$/;
@@ -121,6 +122,8 @@ const INTAKE_FIELDS = {
   "Date logged": (r, batch) => batch.today,
 };
 const BACKUP_TABS = ["Inventory", "Orders"];
+// Backed up where a sheet has them.
+const BACKUP_ALSO = ["Missing", "Decks", "Play copies", "Boxes", "Intake log"];
 const BACKUP_DAYS = 14;
 const SLOT_PATTERN = /^B(\d{2})-(\d{2})$/;
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -133,7 +136,7 @@ const READ_ONLY = ["locations", "intakeStatus", "deckPreview", "deckSwapPreview"
 // separately after intake and deck actions.
 const SKIP_FRESH_LIST = ["intake", "undoIntake", "refitBatch", "setBoxSlots",
   "deckTake", "deckReturn", "deckAdd", "deckUndoAdd", "deckSwap",
-  "tcgmpSync", "backup"];
+  "tcgmpSync", "backup", "audit"];
 
 const AWAITING = "Awaiting payment";
 const PAID = "Paid";
@@ -166,7 +169,21 @@ function doPost(e) {
       const lock = LockService.getScriptLock();
       lock.waitLock(20000);
       try {
-        result = Object.assign({ ok: true }, ACTIONS[req.action](req));
+        takeBack();  // whatever the last request was cut off in the middle of
+        // The answer to the first try got lost, so the same tap came again.
+        const again = req.rid && doneRequests().indexOf(String(req.rid)) >= 0;
+        try {
+          if (again) {
+            result = Object.assign({ ok: true, repeated: true }, JSON.parse(CacheService.getScriptCache().get(`ANSWER_${req.rid}`) || "{}"));
+          } else {
+            result = Object.assign({ ok: true }, ACTIONS[req.action](req));
+            settle(req.rid);
+            if (req.rid) keepAnswer(req.rid, result);
+          }
+        } catch (err) {
+          takeBack();
+          throw err;
+        }
         // Answer every change with the fresh list, saving the dashboard a
         // second round trip (each one costs seconds of start-up).
         // Intake and deck actions skip this: they only use their own return
@@ -185,9 +202,188 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
 }
 
+// ---- Changes that can't stop halfway ----
+//
+// One change is several writes, across tabs and sheets, and Google can stop the
+// script between any two. So each write is noted here first, with what was
+// there before, and the notes only go once everything is saved. A change that
+// didn't get that far is taken back: at once when it failed with an error,
+// otherwise by the next request (the order job sends one every 5 minutes).
+//
+// Script properties: TX, the change under way ("" when there's none), and TX_1,
+// TX_2... its notes, each [change, [write, ...]]. A write is one of
+//   { t: "cells", o: owner, s: tab, r: row, k: [column, value], c: [[column, before, after], ...] }
+//   { t: "add", o, s, id }          a line whose first cell is id
+//   { t: "remove", o, s, r, v }     a line, with its values
+//   { t: "batch", o, r, n }         new rows at the bottom of Inventory
+//   { t: "unbatch", o, r, n }       those rows deleted; always the last write
+const NOTE_LIMIT = 8000;  // a property holds 9 KB
+let underWay = null;
+
+const packed = (v) => (v instanceof Date ? { d: v.getTime() } : v);
+const unpacked = (v) => (v && typeof v === "object" ? new Date(v.d) : v);
+// As the sheet gives it back: "320" comes back a number, 0 may be left blank,
+// and times lose a little.
+function sameValue(a, b) {
+  if (a instanceof Date && b instanceof Date) return Math.abs(a - b) < 2000;
+  const plain = (v) => (v === 0 || v == null ? "" : String(v).trim());
+  return plain(a) === plain(b);
+}
+
+function note(writes) {
+  const props = PropertiesService.getScriptProperties();
+  if (!underWay) {
+    underWay = { id: freshId(), notes: 0 };
+    props.setProperty("TX", underWay.id);
+  }
+  let part = [];
+  let size = 0;
+  const save = () => {
+    if (part.length) props.setProperty(`TX_${++underWay.notes}`, JSON.stringify([underWay.id, part]));
+    part = [];
+    size = 0;
+  };
+  writes.forEach((w) => {
+    const length = unescape(encodeURIComponent(JSON.stringify(w))).length + 1;
+    if (size + length > NOTE_LIMIT) save();
+    part.push(w);
+    size += length;
+  });
+  save();
+}
+
+// rows: [{ row, key: [column, value], cells: [[column, before, after], ...] }],
+// columns counted from 0. The key says it's still the same row.
+function setCells(owner, sheet, rows) {
+  if (!rows.length) return;
+  note(rows.map(({ row, key, cells }) => ({ t: "cells", o: owner, s: sheet.getName(), r: row, k: key, c: cells.map(([col, before, after]) => [col, packed(before), packed(after)]) })));
+  rows.forEach(({ row, cells }) => cells.forEach(([col, , after]) => sheet.getRange(row, col + 1).setValue(after)));
+}
+
+// Each line's first cell is its id.
+function addLines(owner, sheet, lines) {
+  note(lines.map((line) => ({ t: "add", o: owner, s: sheet.getName(), id: line[0] })));
+  lines.forEach((line) => sheet.appendRow(line));
+}
+
+function removeLines(owner, sheet, rows) {
+  if (!rows.length) return;
+  const values = sheet.getDataRange().getValues();
+  const from = rows.slice().sort((a, b) => b - a);  // bottom up, so no row number shifts
+  note(from.map((r) => ({ t: "remove", o: owner, s: sheet.getName(), r, v: values[r - 1].map(packed) })));
+  from.forEach((r) => sheet.deleteRow(r));
+}
+
+const doneRequests = () => JSON.parse(PropertiesService.getScriptProperties().getProperty("DONE") || "[]");
+
+function keepAnswer(rid, result) {
+  try {
+    CacheService.getScriptCache().put(`ANSWER_${rid}`, JSON.stringify(result), 600);
+  } catch (err) {
+    // Over the cache's limit: a repeat is still not done twice, only told less.
+  }
+}
+
+// Everything written so far stays, whatever happens next.
+function settle(rid) {
+  if (!underWay && !rid) return;
+  SpreadsheetApp.flush();
+  const props = { TX: "" };
+  if (rid) props.DONE = JSON.stringify(doneRequests().concat(String(rid)).slice(-100));
+  PropertiesService.getScriptProperties().setProperties(props);
+  underWay = null;
+}
+
+function takeBack() {
+  underWay = null;
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty("TX");
+  if (!id) return;
+  const writes = [];
+  for (let i = 1; ; i++) {
+    const [change, part] = JSON.parse(props.getProperty(`TX_${i}`) || "[]");
+    if (change !== id) break;
+    writes.push(...part);
+  }
+  const stuck = [];
+  const tabOf = (w) => spreadsheet(w.o).getSheetByName(w.t === "batch" || w.t === "unbatch" ? INVENTORY_TAB : w.s);
+  const last = writes[writes.length - 1];
+  // Deleting a batch's rows is one write, and the last: if it went through, so
+  // did everything before it.
+  const finished = last && last.t === "unbatch" && lastFilledRow(inventoryTable(last.o)) < last.r;
+  if (!finished) writes.reverse().forEach((w) => {
+    const sheet = tabOf(w);
+    if (!sheet) return;
+    const lineAt = (key) => sheet.getDataRange().getValues().findIndex((r, i) => i > 0 && String(r[0]) === String(key)) + 1;
+    if (w.t === "cells") {
+      const at = (col) => sheet.getRange(w.r, col + 1);
+      const same = !w.k || sameValue(at(w.k[0]).getValue(), w.k[1]);
+      w.c.forEach(([col, before, after]) => {
+        const now = same ? at(col).getValue() : null;
+        if (same && sameValue(now, unpacked(before))) return;
+        if (same && sameValue(now, unpacked(after))) at(col).setValue(unpacked(before));
+        else stuck.push(`${w.o}'s ${w.s} row ${w.r}`);
+      });
+    } else if (w.t === "add") {
+      const row = lineAt(w.id);
+      if (row) sheet.deleteRow(row);
+    } else if (w.t === "remove") {
+      if (lineAt(w.v[0])) return;
+      if (w.r <= sheet.getLastRow()) sheet.insertRowBefore(w.r);
+      else if (w.r > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), 1);
+      sheet.getRange(w.r, 1, 1, w.v.length).setValues([w.v.map(unpacked)]);
+    } else if (w.t === "batch") {
+      if (lastFilledRow(inventoryTable(w.o)) >= w.r) sheet.deleteRows(w.r, w.n);
+    }
+  });
+  SpreadsheetApp.flush();
+  const done = { TX: "" };
+  // Someone edited or sorted those rows meanwhile, so they're left alone.
+  if (stuck.length) done.STUCK = JSON.stringify({ at: new Date().toISOString(), rows: Array.from(new Set(stuck)).slice(0, 20) });
+  props.setProperties(done);
+  CacheService.getScriptCache().remove("list");
+}
+
+// A tab, once it has its header row: the script can be stopped between making
+// a tab and filling that in.
+function filledTab(owner, tab) {
+  const sheet = spreadsheet(owner).getSheetByName(tab);
+  return sheet && sheet.getLastRow() ? sheet : null;
+}
+
+function newTab(owner, tab, headers) {
+  const ss = spreadsheet(owner);
+  const sheet = ss.getSheetByName(tab) || ss.insertSheet(tab);
+  sheet.appendRow(headers);
+  sheet.setFrozenRows(1);
+  return sheet;
+}
+
 const ACTIONS = {
-  // Copies each owner's Inventory and Orders tabs into a private spreadsheet
-  // of their own ("Backups of ..."), one dated pair a day, newest BACKUP_DAYS
+  // Everything the nightly check (integrity.py) holds the Inventory tabs to.
+  audit(req) {
+    const since = Date.now() - (Number(req.days) || 30) * 24 * 60 * 60 * 1000;
+    const owners = Object.keys(SHEET_PROPERTIES).filter(sheetIdFor);
+    const orders = [].concat(...owners.map((o) => readOrders(o).orders))
+      .filter((o) => o.status === AWAITING || o.status === PAID || o.status === RETURNING || new Date(o.closed).getTime() >= since);
+    const named = {};
+    orders.forEach((o) => o.pulls.forEach((p) => (named[`${p.pullOwner || o.owner}:${p.row}`] = true)));
+    // Only the rows there's something to check on: thousands are untouched.
+    const off = (r) => r.boxSays && r.boxSays !== r.qty - r.sold - r.pulled;
+    return {
+      orders,
+      rows: [].concat(...owners.map((owner) => readInventory(owner).rows
+        .filter((r) => r.sold || r.pulled || off(r) || named[`${owner}:${r.row}`])
+        .map(({ row, name, scryfallId, qty, sold, pulled, boxSays }) => ({ owner, row, name, scryfallId, qty, sold, pulled, boxSays })))),
+      missing: [].concat(...owners.map(readMissing)),
+      decks: [].concat(...owners.map((owner) => readDecks(owner).lines.map((l) => ({ owner, deck: l.deck, row: l.row, qty: l.qty })))),
+      stuck: JSON.parse(PropertiesService.getScriptProperties().getProperty("STUCK") || "null"),
+      version: VERSION,
+    };
+  },
+
+  // Copies each owner's tabs into a private spreadsheet of their own
+  // ("Backups of ..."), one dated set a day, newest BACKUP_DAYS
   // kept. To restore, paste cells back into the original tab: the jobs read
   // that spreadsheet and that tab, so a renamed copy won't do.
   backup() {
@@ -200,15 +396,15 @@ const ACTIONS = {
       const to = saved ? SpreadsheetApp.openById(saved) : SpreadsheetApp.create(`Backups of ${owner}'s inventory`);
       if (!saved) props.setProperty(key, to.getId());
       const rows = {};
-      BACKUP_TABS.forEach((tab) => {
+      BACKUP_TABS.concat(BACKUP_ALSO.filter((tab) => filledTab(owner, tab))).forEach((tab) => {
         const source = from.getSheetByName(tab);
         if (!source) throw new Error(`${owner}'s sheet has no ${tab} tab to back up`);
         const name = `${tab} ${day}`;
         if (!to.getSheetByName(name)) source.copyTo(to).setName(name);
         rows[tab] = to.getSheetByName(name).getLastRow();
-        if (rows[tab] < 2) throw new Error(`${owner}'s ${tab} backup came out empty`);
+        if (rows[tab] < (BACKUP_ALSO.indexOf(tab) < 0 ? 2 : 1)) throw new Error(`${owner}'s ${tab} backup came out empty`);
         // Only after today's copy is safely there.
-        to.getSheets().map((s) => s.getName()).filter((n) => /^\S+ \d{4}-\d\d-\d\d$/.test(n) && n.startsWith(`${tab} `))
+        to.getSheets().map((s) => s.getName()).filter((n) => n.startsWith(`${tab} `) && /^\d{4}-\d\d-\d\d$/.test(n.slice(tab.length + 1)))
           .sort().slice(0, -BACKUP_DAYS).forEach((old) => to.deleteSheet(to.getSheetByName(old)));
       });
       return { owner, rows };
@@ -310,7 +506,7 @@ const ACTIONS = {
       dismissed[order.source] = { at: new Date().toISOString(), deleted: true };
       PropertiesService.getScriptProperties().setProperty("DISMISSED", JSON.stringify(dismissed));
     }
-    sheet.deleteRow(order.sheetRow);
+    removeLines(req.owner, sheet, [order.sheetRow]);
     return {};
   },
 
@@ -371,7 +567,8 @@ const ACTIONS = {
     if (new Set(rows.map((r) => r.condition)).size > 1) throw new Error("Copies are in different conditions — edit the sheet by hand");
     const table = inventoryTable(req.owner);
     const col = columnsOf(table.headers, ["Foil"], INVENTORY_TAB)["Foil"];
-    rows.forEach((r) => table.sheet.getRange(r.row, col + 1).setValue(to));
+    const id = columnsOf(table.headers, ["Scryfall ID"], INVENTORY_TAB)["Scryfall ID"];
+    setCells(req.owner, table.sheet, rows.map((r) => ({ row: r.row, key: [id, r.scryfallId], cells: [[col, table.values[r.row - 1][col], to]] })));
     return { changed: rows.reduce((n, r) => n + (r.inBox || 0), 0), to };
   },
 
@@ -441,7 +638,7 @@ const ACTIONS = {
       "Paid": order.paid ? new Date(order.paid) : now, "Closed": now,
       "Type": order.type, "Source": order.source || "", "TCGMP order": order.tcgmp || "",
     };
-    ordersSheet(providingOwner).appendRow(ORDER_HEADERS.map((h) => newVals[h] !== undefined ? newVals[h] : ""));
+    addLines(providingOwner, ordersSheet(providingOwner), [ORDER_HEADERS.map((h) => newVals[h] !== undefined ? newVals[h] : "")]);
     return { order: findOrder(providingOwner, newId).order };
   },
 
@@ -515,7 +712,7 @@ const ACTIONS = {
       "Type": order.type, "Source": order.source || "", "TCGMP order": order.tcgmp || "",
       "Pulled on": wasPulled ? new Date() : "",
     };
-    ordersSheet(toOwner).appendRow(ORDER_HEADERS.map((h) => newVals[h] !== undefined ? newVals[h] : ""));
+    addLines(toOwner, ordersSheet(toOwner), [ORDER_HEADERS.map((h) => newVals[h] !== undefined ? newVals[h] : "")]);
     return { order: findOrder(toOwner, newId).order };
   },
 
@@ -564,7 +761,7 @@ const ACTIONS = {
     const sheet = missingSheet(from);
     const values = { "Line": freshId(), "Card": order.name, "Set": order.set, "Finish": order.finish, "Scryfall ID": order.scryfallId,
       "Qty": lost, "Location": order.pulls[at].location, "Inventory row": req.fromRow, "Order": order.id, "Missing since": new Date(), "Found": "" };
-    sheet.appendRow(MISSING_HEADERS.map((h) => values[h]));
+    addLines(from, sheet, [MISSING_HEADERS.map((h) => values[h])]);
     const left = order.pulls.map((p, i) => (i === at ? Object.assign({}, p, { qty: p.qty - lost }) : p)).filter((p) => p.qty);
     update(Object.assign({ "Pulled on": "" }, pullsColumns(left, req.owner, order.qty)));
     return {};
@@ -580,7 +777,7 @@ const ACTIONS = {
       throw new Error(`Inventory row ${line.row} no longer holds this card at ${line.location} — fix Pulled by hand`);
     }
     inv.add(row, "Pulled", -line.qty);
-    missingSheet(req.owner).getRange(line.sheetRow, MISSING_HEADERS.indexOf("Found") + 1).setValue(new Date());
+    setCells(req.owner, missingSheet(req.owner), [{ row: line.sheetRow, key: [0, line.line], cells: [[MISSING_HEADERS.indexOf("Found"), "", new Date()]] }]);
     return {};
   },
 
@@ -613,7 +810,7 @@ const ACTIONS = {
       "Scryfall ID": req.scryfallId, "Qty": qty, "Price (USD)": Number(req.price) || "", "Location": "",
       "Inventory row": "", "Offered": new Date(), "Paid": "", "Closed": "", "Type": type, "Source": req.source || "", "TCGMP order": "",
     };
-    sheet.appendRow(ORDER_HEADERS.map((h) => values[h] !== undefined ? values[h] : ""));
+    addLines(req.owner, sheet, [ORDER_HEADERS.map((h) => values[h] !== undefined ? values[h] : "")]);
     return { order: findOrder(req.owner, id).order };
   },
 
@@ -676,11 +873,11 @@ const ACTIONS = {
     const fingerprint = checkNotLogged(req, rows, cards);
     const inv = inventoryTable(req.owner);
     const batch = { location, today: Utilities.formatDate(new Date(), inv.timeZone, "yyyy-MM-dd") };
-    const first = appendInventory(inv, rows, batch);
+    const first = appendInventory(req.owner, inv, rows, batch);
 
     const id = freshId();
     const added = Array.from(new Set(rows.map((r) => r.added).filter(Boolean)));
-    intakeLogSheet(req.owner).appendRow([id, new Date(), location, cards, rows.length, first, added.join(" "), fingerprint, ""]);
+    addLines(req.owner, intakeLogSheet(req.owner), [[id, new Date(), location, cards, rows.length, first, added.join(" "), fingerprint, ""]]);
     return { logged: { batch: id, owner: req.owner, location, cards, rows: rows.length, firstRow: first }, intake: intakeStatusAll() };
   },
 
@@ -720,8 +917,8 @@ const ACTIONS = {
     }
     const sharing = inv.values.some((r, i) => i > 0 && rows.indexOf(i + 1) < 0 && String(r[col["Location"]]).trim().toUpperCase() === e.location);
     if (sharing) throw new Error(`${e.location} holds other cards too — move them by hand`);
-    inv.sheet.getRange(e.firstRow, col["Location"] + 1, e.rows, 1).setValues(rows.map(() => [plan.to]));
-    log.sheet.getRange(e.sheetRow, log.col["Location"] + 1).setValue(plan.to);
+    setCells(req.owner, inv.sheet, rows.map((row) => ({ row, key: null, cells: [[col["Location"], e.location, plan.to]] })));
+    setCells(req.owner, log.sheet, [{ row: e.sheetRow, key: [log.col["Batch"], e.batch], cells: [[log.col["Location"], e.location, plan.to]] }]);
     saveBoxSlots(req.owner, plan.box, plan.slots);
     return { moved: { batch: e.batch, from: e.location, to: plan.to, cards: e.cards, box: plan.box, slots: plan.slots }, intake: intakeStatusAll() };
   },
@@ -745,8 +942,7 @@ const ACTIONS = {
       if (String(r[col["Location"]]).trim().toUpperCase() !== e.location) throw new Error("This batch's rows have changed since — fix it by hand");
       if (Number(r[col["Sold"]]) || Number(r[col["Pulled"]])) throw new Error("Some of these cards are already sold or pulled — fix it by hand");
     }
-    inv.sheet.deleteRows(e.firstRow, e.rows);
-    log.sheet.getRange(e.sheetRow, log.col["Undone"] + 1).setValue(new Date());
+    unlogBatch(req.owner, log, inv, e);
     return { intake: intakeStatusAll() };
   },
 
@@ -765,7 +961,7 @@ const ACTIONS = {
     const plan = deckPlan(owner, wantedCards(req));
     if (!plan.picks.length) throw new Error("None of these cards are in the boxes");
     const inv = readInventory(owner);
-    plan.picks.forEach((p) => inv.add(inv.rows.find((r) => r.row === p.row), "Pulled", p.qty));
+    inv.addAll(plan.picks.map((p) => [inv.rows.find((r) => r.row === p.row), "Pulled", p.qty]));
     appendDeckLines(owner, name, plan.picks);
     return { taken: Object.assign({ deck: name }, plan) };
   },
@@ -782,7 +978,7 @@ const ACTIONS = {
     const inv = inventoryTable(owner);
     const location = deckLocation(name);
     const batch = { location, today: Utilities.formatDate(new Date(), inv.timeZone, "yyyy-MM-dd") };
-    const first = appendInventory(inv, rows, batch);
+    const first = appendInventory(req.owner, inv, rows, batch);
     const pulled = columnsOf(inv.headers, ["Pulled"], INVENTORY_TAB)["Pulled"];
     inv.sheet.getRange(first, pulled + 1, rows.length, 1).setValues(rows.map((r) => [r.qty]));
     appendDeckLines(owner, name, rows.map((r, i) => ({
@@ -791,7 +987,7 @@ const ACTIONS = {
     })));
     const id = freshId();
     const added = Array.from(new Set(rows.map((r) => r.added).filter(Boolean)));
-    intakeLogSheet(owner).appendRow([id, new Date(), location, cards, rows.length, first, added.join(" "), fingerprint, ""]);
+    addLines(owner, intakeLogSheet(owner), [[id, new Date(), location, cards, rows.length, first, added.join(" "), fingerprint, ""]]);
     return { added: { batch: id, deck: name, cards } };
   },
 
@@ -816,10 +1012,8 @@ const ACTIONS = {
       }
     }
     const decks = readDecks(owner);
-    decks.lines.filter((l) => l.row >= e.firstRow && l.row < e.firstRow + e.rows)
-      .sort((a, b) => b.sheetRow - a.sheetRow).forEach((l) => decks.sheet.deleteRow(l.sheetRow));
-    inv.sheet.deleteRows(e.firstRow, e.rows);
-    log.sheet.getRange(e.sheetRow, log.col["Undone"] + 1).setValue(new Date());
+    if (decks.sheet) removeLines(owner, decks.sheet, decks.lines.filter((l) => l.row >= e.firstRow && l.row < e.firstRow + e.rows).map((l) => l.sheetRow));
+    unlogBatch(owner, log, inv, e);
     return {};
   },
 
@@ -849,7 +1043,7 @@ const ACTIONS = {
     const back = s.out.length ? returnCards(s.owner, s.name, s.out, true) : [];
     if (s.plan.picks.length) {
       const inv = readInventory(s.owner);
-      s.plan.picks.forEach((p) => inv.add(inv.rows.find((r) => r.row === p.row), "Pulled", p.qty));
+      inv.addAll(s.plan.picks.map((p) => [inv.rows.find((r) => r.row === p.row), "Pulled", p.qty]));
       appendDeckLines(s.owner, s.name, s.plan.picks);
     }
     return { swapped: Object.assign({ deck: s.name, back }, s.plan) };
@@ -957,12 +1151,12 @@ function returnCards(owner, named, back, write) {
 
   const table = inventoryTable(owner);
   const column = columnsOf(table.headers, ["Location"], INVENTORY_TAB)["Location"];
-  back.forEach((l, i) => {
-    inv.add(rows[i], "Pulled", -l.qty);
-    if (l.unboxed) table.sheet.getRange(rows[i].row, column + 1).setValue(home);
-  });
+  inv.addAll(back.map((l, i) => [rows[i], "Pulled", -l.qty]));
+  setCells(owner, table.sheet, rows.filter((r, i) => back[i].unboxed)
+    .map((r) => ({ row: r.row, key: null, cells: [[column, r.location, home]] })));
   const moving = new Map(back.map((l) => [l.line, l.qty]));
-  const set = (l, field, value) => decks.sheet.getRange(l.sheetRow, decks.col[field] + 1).setValue(value);
+  const changes = [];
+  const set = (l, field, value, before) => changes.push({ row: l.sheetRow, key: [decks.col["Line"], l.line], cells: [[decks.col[field], before, value]] });
   const gone = [];
   inDeck.forEach((l) => {
     const remaining = l.qty - (moving.get(l.line) || 0);
@@ -971,16 +1165,17 @@ function returnCards(owner, named, back, write) {
       return;
     }
     if (remaining !== l.qty) {
-      set(l, "Qty", remaining);
+      set(l, "Qty", remaining, l.qty);
       // Part of a never-boxed row went back, so the row now has a slot.
       if (l.unboxed) {
-        set(l, "Location", home);
-        set(l, "Unboxed", "");
+        set(l, "Location", home, l.location);
+        set(l, "Unboxed", "", "yes");
       }
     }
-    if (home) set(l, "Home", home);
+    if (home && l.home !== home) set(l, "Home", home, l.home);
   });
-  gone.sort((a, b) => b.sheetRow - a.sheetRow).forEach((l) => decks.sheet.deleteRow(l.sheetRow));
+  setCells(owner, decks.sheet, changes);
+  removeLines(owner, decks.sheet, gone.map((l) => l.sheetRow));
   return list;
 }
 
@@ -1042,11 +1237,26 @@ function tcgmpSync(tcgmpOrders, apply, userPicks, all, closed) {
   // Lines already linked by an earlier sync first, so nothing else claims them.
   // Exact versions first; what's left over on that order is still this sale,
   // so it's never pulled again, but a different version on it is reported.
-  const onOrder = (line) => (o) => o.tcgmp === line.id;
+  const cancelled = (o) => o.status === CANCELLED || o.status === RETURNING;
+  const onOrder = (line) => (o) => o.tcgmp === line.id && !cancelled(o);
+  const versionOff = (line) => !!line.hit && !!line.card.collector && rowsOf(line.hit.order).length > 0;
+  const unfound = (use) => lines.filter((line) => !line.hit).forEach(use);
   lines.forEach((line) => (line.hit = findOrderFor(line.card, onOrder(line))));
-  lines.filter((line) => !line.hit).forEach((line) => {
+  unfound((line) => {
     line.hit = findOrderFor(line.card, onOrder(line), alike);
-    line.wrong = !!line.hit && !!line.card.collector && rowsOf(line.hit.order).length > 0;
+    line.wrong = versionOff(line);
+  });
+  // The buyer changed how many they want.
+  const but = (o, card) => frontFace(o.name) === card.name && sameFinish(o.finish, card.foil)
+    && (!card.collector || !rowsOf(o).length || rowsOf(o).some((r) => sameVersion(r, card)));
+  unfound((line) => {
+    line.hit = findOrderFor(line.card, onOrder(line), but);
+    if (line.hit) line.problem = `the sheet has ${line.hit.order.qty}, the buyer's order says ${line.card.qty}`;
+  });
+  // Cancelled here, which is no reason to pull another copy.
+  unfound((line) => {
+    line.hit = findOrderFor(line.card, (o) => o.tcgmp === line.id && cancelled(o), alike);
+    if (line.hit) line.problem = "cancelled in the sheet, but the buyer's order still has it. Get it cancelled on TCGMP too";
   });
   const recent = Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000;
   // A sheet line marked before the TCGMP order existed is an earlier sale of
@@ -1056,6 +1266,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks, all, closed) {
     && (status === AWAITING || !created || new Date(status === SOLD ? o.closed : o.paid).getTime() >= new Date(created).getTime());
 
   const results = lines.map((line) => {
+    if (apply) settle();  // each line is a change of its own
     const { id, lineKey, card } = line;
     const out = (action, extra) => Object.assign({ orderId: id, lineKey, card: card.label, qty: card.qty, action }, extra);
     const known = (hit, action) => out(action, { owner: hit.book.owner, id: hit.order.id, location: hit.order.location });
@@ -1065,6 +1276,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks, all, closed) {
         const has = rowsOf(line.hit.order)[0];
         row.wrongVersion = `the sheet has [${has.setCode.toUpperCase()}] #${has.collector}, the buyer ordered [${card.set.toUpperCase()}] #${card.collector}`;
       }
+      if (line.problem && !closed) row.problem = line.problem;
       return row;
     }
     // Already in a sheet (marked paid or dropped off by hand): only note the
@@ -1122,7 +1334,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks, all, closed) {
           "Price (USD)": card.price || "", "Location": "", "Inventory row": "",
           "Offered": new Date(), "Paid": "", "Closed": "", "Type": "Listing", "Source": "", "TCGMP order": "",
         };
-        ordersSheet(invBook.owner).appendRow(ORDER_HEADERS.map((h) => vals[h] !== undefined ? vals[h] : ""));
+        addLines(invBook.owner, ordersSheet(invBook.owner), [ORDER_HEADERS.map((h) => vals[h] !== undefined ? vals[h] : "")]);
       }
       used[`${invBook.owner}:${autoId}`] = true;
       waiting = { book: invBook, order: { id: autoId, scryfallId: invRow.scryfallId, finish: invRow.finish, status: AWAITING, tcgmp: null, type: "Listing" } };
@@ -1172,6 +1384,13 @@ function tcgmpSync(tcgmpOrders, apply, userPicks, all, closed) {
       .map(({ id, card }) => ({ order: id, name: card.name, set: card.set, collector: card.collector, foil: card.foil, language: card.language, qty: card.qty }));
     PropertiesService.getScriptProperties().setProperty("HOLDS", JSON.stringify(kept.concat(open)));
   }
+  // Waiting to be dropped off here, and not (or no longer) on the buyer's order.
+  const listed = tcgmpOrders.filter((t) => (t.items || []).length).map((t) => String(t.order_id));
+  if (!closed) books.forEach((book) => book.orders.forEach((o) => {
+    if (o.status !== PAID || used[`${book.owner}:${o.id}`] || listed.indexOf(o.tcgmp) < 0) return;
+    results.push({ orderId: o.tcgmp, lineKey: `${o.tcgmp}:${o.id}`, card: o.name, qty: o.qty, action: "extra", owner: book.owner, id: o.id, location: o.location,
+      problem: "the sheet has this card, but the buyer's order doesn't. If they dropped it, cancel it here" });
+  }));
   return results;
 }
 
@@ -1225,19 +1444,12 @@ function stockBooks(resolving, orderId) {
 }
 
 function missingSheet(owner) {
-  const ss = spreadsheet(owner);
-  let sheet = ss.getSheetByName(MISSING_TAB);
-  if (!sheet) {
-    sheet = ss.insertSheet(MISSING_TAB);
-    sheet.appendRow(MISSING_HEADERS);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
+  return filledTab(owner, MISSING_TAB) || newTab(owner, MISSING_TAB, MISSING_HEADERS);
 }
 
 // Copies still missing — reading never creates the tab.
 function readMissing(owner) {
-  const sheet = spreadsheet(owner).getSheetByName(MISSING_TAB);
+  const sheet = filledTab(owner, MISSING_TAB);
   if (!sheet) return [];
   const values = sheet.getDataRange().getValues();
   const col = columnsOf(values[0].map(String), MISSING_HEADERS, MISSING_TAB);
@@ -1270,19 +1482,12 @@ function checkFree(owner, card, qty) {
 }
 
 function playCopiesSheet(owner) {
-  const ss = spreadsheet(owner);
-  let sheet = ss.getSheetByName(PLAY_COPIES_TAB);
-  if (!sheet) {
-    sheet = ss.insertSheet(PLAY_COPIES_TAB);
-    sheet.appendRow(PLAY_COPIES_HEADERS);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
+  return filledTab(owner, PLAY_COPIES_TAB) || newTab(owner, PLAY_COPIES_TAB, PLAY_COPIES_HEADERS);
 }
 
 // {card name, lower case: "scryfall id:finish"} — reading never creates the tab.
 function readPlayCopies(owner) {
-  const sheet = spreadsheet(owner).getSheetByName(PLAY_COPIES_TAB);
+  const sheet = filledTab(owner, PLAY_COPIES_TAB);
   const out = {};
   if (!sheet) return out;
   sheet.getDataRange().getValues().slice(1).forEach((r) => {
@@ -1317,19 +1522,12 @@ function deckName(owner, name) {
 }
 
 function decksSheet(owner) {
-  const ss = spreadsheet(owner);
-  let sheet = ss.getSheetByName(DECKS_TAB);
-  if (!sheet) {
-    sheet = ss.insertSheet(DECKS_TAB);
-    sheet.appendRow(DECKS_HEADERS);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
+  return filledTab(owner, DECKS_TAB) || newTab(owner, DECKS_TAB, DECKS_HEADERS);
 }
 
 // Every card currently out in a deck — reading never creates the tab.
 function readDecks(owner) {
-  const sheet = spreadsheet(owner).getSheetByName(DECKS_TAB);
+  const sheet = filledTab(owner, DECKS_TAB);
   if (!sheet) return { sheet: null, col: {}, lines: [] };
   const values = sheet.getDataRange().getValues();
   const col = columnsOf(values[0].map(String), DECKS_HEADERS, DECKS_TAB);
@@ -1355,15 +1553,15 @@ function appendDeckLines(owner, name, cards) {
   const sheet = decksSheet(owner);
   const now = new Date();
   const home = (readDecks(owner).lines.find((l) => l.deck === name && l.home) || {}).home || "";
-  cards.forEach((c) => {
+  addLines(owner, sheet, cards.map((c) => {
     const values = {
       "Line": freshId(), "Deck": name, "Card": c.name, "Set": c.set, "Finish": c.finish,
       "Scryfall ID": c.scryfallId, "Qty": c.qty, "Inventory row": c.row, "Location": c.location,
       "Price (USD)": c.price === "" || c.price == null ? "" : c.price, "Taken": now,
       "Unboxed": c.unboxed ? "yes" : "", "Home": home,
     };
-    sheet.appendRow(DECKS_HEADERS.map((h) => values[h]));
-  });
+    return DECKS_HEADERS.map((h) => values[h]);
+  }));
 }
 
 // [{name, cards, out: [{line, name, set, finish, qty, location}]}] by name.
@@ -1459,7 +1657,7 @@ function deckPlan(owner, wanted) {
 
 // Appends CSV rows to the bottom of Inventory, filling INTAKE_FIELDS; returns
 // the first row written.
-function appendInventory(inv, rows, batch) {
+function appendInventory(owner, inv, rows, batch) {
   const first = lastFilledRow(inv) + 1;
   const last = first + rows.length - 1;
   const max = inv.sheet.getMaxRows();
@@ -1475,11 +1673,20 @@ function appendInventory(inv, rows, batch) {
     if (run && run[run.length - 1] === i - 1) run.push(i);
     else runs.push([i]);
   });
+  note([{ t: "batch", o: owner, r: first, n: rows.length }]);
   runs.forEach((run) => {
     inv.sheet.getRange(first, run[0] + 1, rows.length, run.length)
       .setValues(rows.map((r) => run.map((i) => byIndex[i](r, batch))));
   });
   return first;
+}
+
+// Takes a logged batch's rows off the bottom of Inventory. Deleting them has to
+// be the change's last write (see takeBack).
+function unlogBatch(owner, log, inv, e) {
+  setCells(owner, log.sheet, [{ row: e.sheetRow, key: [log.col["Batch"], e.batch], cells: [[log.col["Undone"], "", new Date()]] }]);
+  note([{ t: "unbatch", o: owner, r: e.firstRow, n: e.rows }]);
+  inv.sheet.deleteRows(e.firstRow, e.rows);
 }
 
 // Refuses a CSV already logged (or, without req.force, one with exactly the
@@ -1617,7 +1824,7 @@ function refitPlan(locations, batch) {
 
 // {box: slots} for boxes given their own count — reading never creates the tab.
 function readBoxes(owner) {
-  const sheet = spreadsheet(owner).getSheetByName(BOXES_TAB);
+  const sheet = filledTab(owner, BOXES_TAB);
   const out = {};
   if (!sheet) return out;
   sheet.getDataRange().getValues().slice(1).forEach((r) => {
@@ -1629,18 +1836,12 @@ function readBoxes(owner) {
 }
 
 function saveBoxSlots(owner, box, slots) {
-  const ss = spreadsheet(owner);
-  let sheet = ss.getSheetByName(BOXES_TAB);
-  if (!sheet) {
-    sheet = ss.insertSheet(BOXES_TAB);
-    sheet.appendRow(BOXES_HEADERS);
-    sheet.setFrozenRows(1);
-  }
+  const sheet = filledTab(owner, BOXES_TAB) || newTab(owner, BOXES_TAB, BOXES_HEADERS);
   const values = sheet.getDataRange().getValues();
   const at = values.findIndex((r, i) => i > 0 && String(r[0]).trim().toUpperCase() === box);
   const line = [box, slots, new Date()];
-  if (at > 0) sheet.getRange(at + 1, 1, 1, line.length).setValues([line]);
-  else sheet.appendRow(line);
+  if (at > 0) setCells(owner, sheet, [{ row: at + 1, key: [0, values[at][0]], cells: [[1, values[at][1], slots], [2, values[at][2], line[2]]] }]);
+  else addLines(owner, sheet, [line]);
 }
 
 // The Dashboard tab's "Cards per slot" and "Slots per box" settings.
@@ -1720,20 +1921,13 @@ function lastFilledRow(inv) {
 }
 
 function intakeLogSheet(owner) {
-  const ss = spreadsheet(owner);
-  let sheet = ss.getSheetByName(INTAKE_LOG_TAB);
-  if (!sheet) {
-    sheet = ss.insertSheet(INTAKE_LOG_TAB);
-    sheet.appendRow(INTAKE_LOG_HEADERS);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
+  return filledTab(owner, INTAKE_LOG_TAB) || newTab(owner, INTAKE_LOG_TAB, INTAKE_LOG_HEADERS);
 }
 
 // Every batch logged so far (none before the tab exists — reading never
 // creates it).
 function readIntakeLog(owner) {
-  const sheet = spreadsheet(owner).getSheetByName(INTAKE_LOG_TAB);
+  const sheet = filledTab(owner, INTAKE_LOG_TAB);
   if (!sheet) return { sheet: null, col: {}, entries: [] };
   const values = sheet.getDataRange().getValues();
   const col = columnsOf(values[0].map(String), INTAKE_LOG_HEADERS, INTAKE_LOG_TAB);
@@ -2001,19 +2195,19 @@ function readInventory(owner) {
       pulled,
       // Fall back to qty-sold-pulled when the "In box" formula column is empty
       // (the Shared sheet has this column unfilled for most rows).
+      boxSays: rawInBox,
       inBox: rawInBox || Math.max(0, qty - sold - pulled),
     };
   });
-  return {
-    rows,
-    add(row, field, delta) {
-      const key = field === "Sold" ? "sold" : "pulled";
-      const next = row[key] + delta;
-      // Blank rather than 0, matching rows nobody has sold or pulled from.
-      sheet.getRange(row.row, col[field] + 1).setValue(next === 0 ? "" : next);
-      row[key] = next;
-    },
-  };
+  // [[row, "Sold" or "Pulled", change], ...]
+  const addAll = (list) => setCells(owner, sheet, list.map(([row, field, delta]) => {
+    const key = field === "Sold" ? "sold" : "pulled";
+    const blank = (n) => (n === 0 ? "" : n);  // matching rows nobody has sold or pulled from
+    const before = row[key];
+    row[key] += delta;
+    return { row: row.row, key: [col["Scryfall ID"], row.scryfallId], cells: [[col[field], blank(before), blank(row[key])]] };
+  }));
+  return { rows, addAll, add: (row, field, delta) => addAll([[row, field, delta]]) };
 }
 
 function ordersSheet(owner) {
@@ -2023,12 +2217,7 @@ function ordersSheet(owner) {
     sheet = ss.getSheetByName(LEGACY_ORDERS_TAB);
     if (sheet) sheet.setName(ORDERS_TAB);
   }
-  if (!sheet) {
-    sheet = ss.insertSheet(ORDERS_TAB);
-    sheet.appendRow(ORDER_HEADERS);
-    sheet.setFrozenRows(1);
-    return sheet;
-  }
+  if (!sheet || !sheet.getLastRow()) return newTab(owner, ORDERS_TAB, ORDER_HEADERS);
   // A tab made by an older version of this script lacks the newest columns.
   const headers = sheet.getDataRange().getValues()[0].map(String);
   const added = ORDER_HEADERS.filter((h) => headers.indexOf(h) < 0);
@@ -2105,7 +2294,7 @@ function readOrders(owner) {
   }));
   // Copies the order needs that no slot has been picked for.
   orders.forEach((o) => (o.short = Math.max(0, o.qty - o.pulls.reduce((n, p) => n + p.qty, 0))));
-  return { sheet, col, orders };
+  return { sheet, col, orders, values };
 }
 
 // Starts with a letter: Sheets turns an all-digit id, or one like 004651e2,
@@ -2115,16 +2304,17 @@ function freshId() {
 }
 
 function findOrder(owner, id) {
-  const { sheet, col, orders } = readOrders(owner);
+  const { sheet, col, orders, values } = readOrders(owner);
   const order = orders.find((o) => o.id === String(id));
   if (!order) throw new Error(`No order ${id} in ${owner}'s sheet`);
   return {
     order,
     sheet,
     update(fields) {
-      for (const [name, value] of Object.entries(fields)) {
-        sheet.getRange(order.sheetRow, col[name] + 1).setValue(value);
-      }
+      const now = values[order.sheetRow - 1];
+      const cells = Object.entries(fields).map(([name, value]) => [col[name], now[col[name]], value]);
+      setCells(owner, sheet, [{ row: order.sheetRow, key: [col["Order"], order.id], cells }]);
+      cells.forEach(([c, , value]) => (now[c] = value));
     },
   };
 }
