@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-26T13:51:07.669194+08:00",
+  "exported_at": "2026-12-26T13:55:50.388410+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -148,244 +148,6 @@
       "qty": 1,
       "grand_total": 10.9,
       "amount_to_receive": 10.52,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610521",
-      "created_at": "2026-12-22T04:07:00+08:00",
-      "created_display": "22/12/2026 04:07",
-      "item_name": "[MH3] Glasswing Grace // Age-Graced Chapel",
-      "items": [
-        {
-          "name": "[MH3] Glasswing Grace // Age-Graced Chapel",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.22,
-          "language": "en",
-          "product_id": 743839,
-          "collector": "254"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.22,
-      "amount_to_receive": 0.21,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610742",
-      "created_at": "2026-12-22T11:12:00+08:00",
-      "created_display": "22/12/2026 11:12",
-      "item_name": "[SOS] Practiced Offense (V2 - Extended Art)",
-      "items": [
-        {
-          "name": "[SOS] Practiced Offense (V2 - Extended Art)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 2.99,
-          "language": "en",
-          "product_id": 1028710,
-          "collector": "313"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 2.99,
-      "amount_to_receive": 2.89,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610836",
-      "created_at": "2026-12-22T12:42:00+08:00",
-      "created_display": "22/12/2026 12:42",
-      "item_name": "[ACR] Alexios, Deimos of Kosmos (V1)",
-      "items": [
-        {
-          "name": "[ACR] Alexios, Deimos of Kosmos (V1)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 749307,
-          "collector": "134"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.99,
-      "amount_to_receive": 0.96,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610971",
-      "created_at": "2026-12-22T15:28:00+08:00",
-      "created_display": "22/12/2026 15:28",
-      "item_name": "[MKC] Tainted Isle (+6 more)",
-      "items": [
-        {
-          "name": "[MKC] Tainted Isle",
-          "quantity": 1,
-          "foil": "0",
-          "price": 3.48,
-          "language": "en",
-          "product_id": 698631,
-          "collector": "300"
-        },
-        {
-          "name": "[BFZ] Breaker of Armies",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.49,
-          "language": "en",
-          "product_id": 315046,
-          "collector": "3"
-        },
-        {
-          "name": "[MOC] Fractured Powerstone",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.49,
-          "language": "en",
-          "product_id": 406269,
-          "collector": "357"
-        },
-        {
-          "name": "[TLA] Obsessive Pursuit (V2 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 1.24,
-          "language": "en",
-          "product_id": 957898,
-          "collector": "112"
-        },
-        {
-          "name": "[TLE] Diresight",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.29,
-          "language": "en",
-          "product_id": 957764,
-          "collector": "162"
-        },
-        {
-          "name": "[MKC] Choked Estuary",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.58,
-          "language": "en",
-          "product_id": 705979,
-          "collector": "254"
-        },
-        {
-          "name": "[MKC] Unshakable Tail (V1 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.68,
-          "language": "en",
-          "product_id": 689225,
-          "collector": "29"
-        }
-      ],
-      "qty": 7,
-      "grand_total": 7.25,
-      "amount_to_receive": 7.0,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610994",
-      "created_at": "2026-12-22T15:32:00+08:00",
-      "created_display": "22/12/2026 15:32",
-      "item_name": "[NPH] Gitaxian Probe",
-      "items": [
-        {
-          "name": "[NPH] Gitaxian Probe",
-          "quantity": 1,
-          "foil": "0",
-          "price": 4.14,
-          "language": "en",
-          "product_id": 370277,
-          "collector": "35"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 4.14,
-      "amount_to_receive": 4.0,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000611163",
-      "created_at": "2026-12-22T18:31:00+08:00",
-      "created_display": "22/12/2026 18:31",
-      "item_name": "[SNC] Inspiring Overseer",
-      "items": [
-        {
-          "name": "[SNC] Inspiring Overseer",
-          "quantity": 1,
-          "foil": "1",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 203254,
-          "collector": "18"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.99,
-      "amount_to_receive": 0.96,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "China Town Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000611230",
-      "created_at": "2026-12-22T18:44:00+08:00",
-      "created_display": "22/12/2026 18:44",
-      "item_name": "[DOM] Opt",
-      "items": [
-        {
-          "name": "[DOM] Opt",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.34,
-          "language": "en",
-          "product_id": 176583,
-          "collector": "60"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.34,
-      "amount_to_receive": 0.33,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000611447",
-      "created_at": "2026-12-22T22:04:00+08:00",
-      "created_display": "22/12/2026 22:04",
-      "item_name": "[ELD] Gingerbrute",
-      "items": [
-        {
-          "name": "[ELD] Gingerbrute",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.48,
-          "language": "en",
-          "product_id": 525600,
-          "collector": "219"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.48,
-      "amount_to_receive": 0.46,
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "region": "SG"
@@ -829,6 +591,18 @@
   ],
   "problems": {
     "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
+    "SG0000610742:cda1297a": "SG0000610742 Practiced Offense: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610971:dfdeaf22": "SG0000610971 Tainted Isle: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610971:e1878aaf": "SG0000610971 Breaker of Armies: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610971:d425a43d": "SG0000610971 Fractured Powerstone: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610971:3691998c": "SG0000610971 Obsessive Pursuit: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610971:161ad282": "SG0000610971 Diresight: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610971:42c63823": "SG0000610971 Choked Estuary: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610971:47e890fe": "SG0000610971 Unshakable Tail: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610994:42a6a7f6": "SG0000610994 Gitaxian Probe: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000611163:1d507ab7": "SG0000611163 Inspiring Overseer: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610521:a6137629": "SG0000610521 Glasswing Grace // Age-Graced Chapel: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000611447:7b2e34f8": "SG0000611447 Gingerbrute: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000611937:724ae27c": "SG0000611937 Thrilling Encore: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000612122:c8a3b7a3": "SG0000612122 Dreamstone Hedron: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000612438:cb902a00": "SG0000612438 Sorin, Solemn Visitor: handed over, but its pull was never confirmed. Tap Confirm pull",
@@ -961,6 +735,42 @@
     },
     "SG0000611993:708e9e1f": {
       "why": "SG0000611993 Way of the Cryomancer: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610742:cda1297a": {
+      "why": "SG0000610742 Practiced Offense: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610971:dfdeaf22": {
+      "why": "SG0000610971 Tainted Isle: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610971:e1878aaf": {
+      "why": "SG0000610971 Breaker of Armies: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610971:d425a43d": {
+      "why": "SG0000610971 Fractured Powerstone: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610971:3691998c": {
+      "why": "SG0000610971 Obsessive Pursuit: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610971:161ad282": {
+      "why": "SG0000610971 Diresight: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610971:42c63823": {
+      "why": "SG0000610971 Choked Estuary: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610971:47e890fe": {
+      "why": "SG0000610971 Unshakable Tail: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610994:42a6a7f6": {
+      "why": "SG0000610994 Gitaxian Probe: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000611163:1d507ab7": {
+      "why": "SG0000611163 Inspiring Overseer: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610521:a6137629": {
+      "why": "SG0000610521 Glasswing Grace // Age-Graced Chapel: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000611447:7b2e34f8": {
+      "why": "SG0000611447 Gingerbrute: handed over, but its pull was never confirmed. Tap Confirm pull"
     }
   },
   "following": {
@@ -969,14 +779,6 @@
     "SG0000610420": "2026-12-26T09:29:40.498982+08:00",
     "SG0000610481": "2026-12-26T09:29:40.498982+08:00",
     "SG0000610497": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610521": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610742": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610836": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610971": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610994": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000611163": "2026-12-22T18:31:00+08:00",
-    "SG0000611230": "2026-12-22T18:44:00+08:00",
-    "SG0000611447": "2026-12-22T22:04:00+08:00",
     "SG0000613412": "2026-12-24T15:17:00+08:00",
     "SG0000613423": "2026-12-24T15:29:00+08:00",
     "SG0000614057": "2026-12-25T00:20:00+08:00",
@@ -1047,6 +849,7 @@
     "SG0000611937",
     "SG0000611783",
     "SG0000611601",
-    "SG0000611569"
+    "SG0000611569",
+    "SG0000611447"
   ]
 }
