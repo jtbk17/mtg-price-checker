@@ -109,7 +109,6 @@ runs late.
 - `sync_completed_orders.py` — record completed sales the sync missed
 - `relist_undercut.py` — reprice listings
 - `sheet_sync.py` / `sheet_sync_job.py` — Google Sheet → watchlist sync
-- `export_orders.py` — export TCGMP paid orders to `docs/tcgmp_orders.json`
 - `change_finish.py` — take down an old-finish listing (foil ↔ non-foil flip)
 - `refresh_job.py` — nightly price refresh + snapshot export
 - `refresh_marketplace.py` — hourly marketplace snapshot
@@ -129,3 +128,14 @@ py app.py
 ```
 
 Open http://127.0.0.1:5000 to search and manage the watchlist.
+
+## When something goes wrong
+
+- **Alerts:** a job that keeps failing sends one Telegram message (`failure_alert.py`). To hear when nothing runs at
+  all, create a check at a service such as healthchecks.io and save its address as the secret `ORDERS_CHECK_IN_URL`;
+  each good order run pings it.
+- **Restoring a sheet:** the nightly job copies both owners' Inventory and Orders tabs into private spreadsheets called
+  "Backups of ...'s inventory" (last 14 days). Open the dated tab, copy its cells and paste them into the original tab.
+  Don't swap in the backup tab itself: the jobs read the original spreadsheet and tab.
+- **Pausing listing:** the repository variable `AUTO_LISTING` must be `on` for any job to list a card. The dashboard's
+  buttons are hidden separately, by `LISTING_PAUSED` in `docs/index.html`.

@@ -21,6 +21,10 @@ concurrency:
 
 jobs:
   delist:
+    # Listing is paused unless the repository variable AUTO_LISTING is "on"
+    # (see nightly-refresh.yml). This route doesn't go through that job.
+    # Taking listings down is always allowed.
+    if: vars.AUTO_LISTING == 'on' || github.event.inputs.mode != 'relist'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

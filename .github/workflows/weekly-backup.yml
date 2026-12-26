@@ -34,3 +34,20 @@ jobs:
               gh release view backups --json assets --jq ".assets[].name | select(startswith(\"${old}_\"))" |
                 while read -r name; do gh release delete-asset backups "$name" -y; done
             done
+
+  # A job stopped by its time limit counts as cancelled, not failed.
+  alert:
+    needs: [backup]
+    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install requests
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python failure_alert.py --after 1 "The weekly price database backup failed."

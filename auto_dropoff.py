@@ -1,108 +1,54 @@
-"""Auto-mark TCGMP orders as dropped off when TCGMP shows them as completed.
+"""Marks paid orders dropped off once TCGMP shows they were handed over.
 
-Fetches all PAID orders from the Google Sheet that have a TCGMP order ID,
-checks each order's current status on TCGMP, and calls droppedOffMany for
-any that are no longer pending (status 2 = Completed, 9 = Settled).
-Runs nightly so the dashboard stays in sync without manual ticking.
+Called by auto_tcgmp_sync.py, which has already read every order's TCGMP
+status. Orders are marked one at a time, so one that can't be marked never
+holds up the rest.
 """
 
-import json
 import logging
-import os
-
-import requests
-
-import tcgmarketplace
 
 logger = logging.getLogger("tcg-price-checker")
 
-SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyHzEPynfBNbjd6_ZawrW47MmlicWc0BZuznQYO-wJmZ5l49v0enPtAK6tbz0EUzXyT/exec"
-
-# TCGMP statuses that mean the order was physically dropped off.
-# 7 = Arrived at branch, 9 = In transit, 2 = Completed/settled.
+# TCGMP documents none of these. 7 = arrived at branch, 9 = in transit,
+# 2 = completed. 3 and 4 are worked out from past orders and not confirmed, so
+# they only ever ask a person.
+PENDING_STATUS = 1
 COMPLETED_STATUSES = {2, 7, 9}
+STATUS_GUESSES = {3: "looks completed", 4: "looks cancelled"}
 
 
-def sheets_post(passcode, payload):
-    resp = requests.post(SHEETS_API_URL, data=json.dumps({"passcode": passcode, **payload}), timeout=90)
-    resp.raise_for_status()
-    data = resp.json()
-    if not data.get("ok"):
-        raise RuntimeError(f"Apps Script error: {data.get('error')}")
-    return data
+def waiting(sheet_orders):
+    """The sheets' paid orders that came from TCGMP."""
+    return [o for o in sheet_orders if o.get("status") == "Paid" and o.get("tcgmp")]
 
 
-def _pulls_for(drop_entry, all_candidates):
-    """Return the pulls list for the matching candidate order, or [] if missing."""
-    for o in all_candidates:
-        if o.get("id") == drop_entry.get("id") and o.get("owner") == drop_entry.get("owner"):
-            return o.get("pulls") or []
-    return []
+def odd_status(status):
+    return f"TCGMP status {status} ({STATUS_GUESSES.get(status, 'not one we know')}). Check it on TCGMP before doing anything with the cards"
 
 
-def run():
-    passcode = os.environ.get("SHEETS_PASSCODE")
-    if not passcode:
-        logger.info("No SHEETS_PASSCODE — skipping auto drop-off")
-        return
-
-    # 1. Get all PAID sheet orders that have a TCGMP order ID.
-    all_orders = sheets_post(passcode, {"action": "list"}).get("orders", [])
-    candidates = [o for o in all_orders if o.get("status") == "Paid" and o.get("tcgmp")]
-    if not candidates:
-        logger.info("No paid TCGMP orders to check")
-        return
-
-    logger.info("Checking %d paid TCGMP order(s) for completion…", len(candidates))
-
-    # 2. Check live TCGMP status for each candidate.
-    token = tcgmarketplace.get_token()
-    BASE = tcgmarketplace.BASE_URL
-    h = {"Authorization": token}
-
-    to_drop = []
-    for o in candidates:
-        tcgmp_id = o["tcgmp"]
-        raw = requests.get(f"{BASE}/order/{tcgmp_id}", headers=h, timeout=10).json()
-        d = raw.get("data", {}).get("data") or []
-        if not d:
-            logger.warning("No TCGMP data for %s", tcgmp_id)
+def drop_off(sheet_orders, statuses, post):
+    """Marks what TCGMP says was handed over. `statuses` is {TCGMP order:
+    status}, `post` sends one Apps Script request. Returns {order: what a
+    person has to do}."""
+    problems = {}
+    for o in waiting(sheet_orders):
+        status = statuses.get(o["tcgmp"])
+        if status is None or status == PENDING_STATUS:
             continue
-        status_code = d[0].get("status")
-        if status_code in COMPLETED_STATUSES:
-            logger.info("  %s (%s) status=%s → will drop off", tcgmp_id, o.get("name", "?"), status_code)
-            to_drop.append({"owner": o["owner"], "id": o["id"]})
+        key, card = f"{o['tcgmp']}:{o['id']}", f"{o['tcgmp']} {o.get('name', '?')}"
+        if status not in COMPLETED_STATUSES:
+            problems[key] = f"{card}: {odd_status(status)}"
+        elif not o.get("pulls"):
+            problems[key] = f"{card}: handed over, but the sheet doesn't say which copy it was"
+        elif not o.get("pulledOn"):
+            # Without a confirmed pull, "Pulled" on that row may belong to
+            # another order of the same card.
+            problems[key] = f"{card}: handed over, but its pull was never confirmed. Tap Confirm pull"
         else:
-            logger.info("  %s (%s) status=%s → still pending", tcgmp_id, o.get("name", "?"), status_code)
-
-    if not to_drop:
-        logger.info("No completed orders found — nothing to do")
-        return
-
-    # Filter out orders with no inventory row (pulls=[]) — they need manual fixing.
-    cand_map = {(c["owner"], c["id"]): c for c in candidates}
-    no_pulls = [o for o in to_drop if not _pulls_for(o, candidates)]
-    if no_pulls:
-        names = ", ".join(
-            cand_map.get((o["owner"], o["id"]), {}).get("name", o["id"])
-            for o in no_pulls
-        )
-        logger.warning(
-            "Skipping %d order(s) with no inventory row — fix column J by hand: %s",
-            len(no_pulls), names,
-        )
-    to_drop = [o for o in to_drop if _pulls_for(o, candidates)]
-
-    if not to_drop:
-        logger.info("All completed orders lack inventory rows — nothing to auto-mark")
-        return
-
-    # 3. Mark them all as dropped off in the sheet.
-    logger.info("Marking %d order(s) as dropped off…", len(to_drop))
-    sheets_post(passcode, {"action": "droppedOffMany", "orders": to_drop})
-    logger.info("Done — %d order(s) marked Sold", len(to_drop))
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    run()
+            try:
+                post({"action": "droppedOffMany", "orders": [{"owner": o["owner"], "id": o["id"]}]})
+                logger.info("  %s: marked dropped off", card)
+            except Exception as exc:
+                logger.warning("  %s: couldn't mark dropped off: %s", card, exc)
+                problems[key] = f"{card}: handed over, but couldn't be marked dropped off ({exc})"
+    return problems

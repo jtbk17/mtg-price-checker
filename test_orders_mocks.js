@@ -49,6 +49,9 @@ class Sheet {
       },
     };
   }
+  getName() { return this.name; }
+  getLastRow() { return this.rows.length; }
+  copyTo(book) { const s = new Sheet("Copy of " + this.name, this.rows.map((r) => r.slice())); book.__tabs["Copy of " + this.name] = s; return s; }
   getMaxRows() { return this.maxRows; }
   insertRowsAfter(after, n) { this.maxRows += n; }
   deleteRows(start, n) { this.rows.splice(start - 1, n); this.maxRows -= n; }
@@ -86,9 +89,10 @@ window.__books = {
     Dashboard: new Sheet("Dashboard", [["MTG chaos-sort inventory"], [], ["Settings"], ["Cards per slot", 100], ["Slots per box", 10]]) },
 };
 const SpreadsheetApp = {
+  create: (name) => { const id = "new" + Object.keys(__books).length; __books[id] = {}; return SpreadsheetApp.openById(id); },
   openById: (id) => {
     const b = __books[id];
     if (!b) throw new Error("no sheet " + id);
-    return { getSheetByName: (n) => b[n] || null, insertSheet: (n) => (b[n] = new Sheet(n, [])), getSpreadsheetTimeZone: () => "Asia/Singapore" };
+    return { __tabs: b, getId: () => id, getSheets: () => Object.values(b), deleteSheet: (s) => { delete b[s.name]; }, getSheetByName: (n) => b[n] || null, insertSheet: (n) => (b[n] = new Sheet(n, [])), getSpreadsheetTimeZone: () => "Asia/Singapore" };
   },
 };

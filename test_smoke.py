@@ -11,7 +11,9 @@ of this file, before the `import db` below.
 import json
 import os
 import tempfile
+import time
 import unittest
+from datetime import date, datetime
 from unittest import mock
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -2703,7 +2705,8 @@ class CompletedOrdersTests(unittest.TestCase):
                 resp.json.return_value = {"data": {"data": [{"order_id": oid, "status": statuses[oid], "items": []}]}}
             return resp
 
-        with patch.object(ats.tcgmarketplace, "get_token", return_value="t"), patch.object(ats.requests, "get", side_effect=get):
+        with patch.object(ats.tcgmarketplace, "get_token", return_value="t"), patch.object(ats.requests, "get", side_effect=get), \
+             patch.object(ats, "saved_state", return_value={}):
             self.assertEqual([o["order_id"] for o in ats.fetch_pending()], ["A"])
             self.assertEqual([o["order_id"] for o in ats.fetch_orders({2, 7, 9})], ["B"])
 
@@ -3218,9 +3221,205 @@ class OrderProblemTests(unittest.TestCase):
         found = a.problems_in(rows)
         self.assertEqual(sorted(found), ["SG1:0", "SG2:0"])
         with mock.patch.object(a.telegram_notify, "send_message") as send:
-            told = a.tell_about(found, {})
-            a.tell_about(found, told)
-        send.assert_called_once()
+            noon = datetime(2026, 12, 26, 12, tzinfo=a.SGT)
+            told = a.tell_about(found, {}, noon)
+            a.tell_about(found, told, noon)
+            send.assert_called_once()
+            # Still unsolved: again the next morning, not overnight.
+            self.assertEqual(a.tell_about(found, told, datetime(2026, 12, 27, 3, tzinfo=a.SGT)), told)
+            a.tell_about(found, told, datetime(2026, 12, 27, 8, 30, tzinfo=a.SGT))
+            send.assert_called_once()
+            a.tell_about(found, told, datetime(2026, 12, 27, 9, tzinfo=a.SGT))
+            self.assertEqual(send.call_count, 2)
+
+    def test_a_message_that_was_not_sent_is_not_marked_told(self):
+        import auto_tcgmp_sync as a
+        with mock.patch.object(a.telegram_notify, "send_message", return_value=False):
+            self.assertEqual(a.tell_about({"k": "why"}, {}, datetime(2026, 12, 26, 12, tzinfo=a.SGT)), {})
+
+
+class OrderJobTests(unittest.TestCase):
+    """auto_tcgmp_sync.run() against a pretend TCGMP and Apps Script."""
+
+    def setUp(self):
+        import auto_tcgmp_sync as a
+        self.a = a
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.out = Path(tmp.name) / "tcgmp_orders.json"
+        self.noon = datetime(2026, 12, 26, 12, tzinfo=a.SGT)
+        self.notified, self.status, self.sheet = [], {}, []
+        self.version, self.refuse, self.unmatched = 18, set(), set()
+        self.posts, self.sent, self.asked = [], [], []
+        self.notifications_down = False
+        for p in (patch.object(a, "OUT", self.out), patch.object(a.tcgmarketplace, "get_token", return_value="t"),
+                  patch.object(a.tcgmarketplace, "_fetch_printing_number", return_value="7"),
+                  patch.object(a.requests, "get", side_effect=self._get), patch.object(a, "sheets_post", side_effect=self._post),
+                  patch.object(a.telegram_notify, "send_message", side_effect=lambda t: self.sent.append(t) or True),
+                  patch.dict(os.environ, {"SHEETS_PASSCODE": "x", "ORDERS_CHECK_IN_URL": "https://watch.test/ping"})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _get(self, url, **kw):
+        import requests
+        resp = MagicMock()
+        last = url.rsplit("/", 1)[1]
+        self.asked.append(last)
+        if last == "view-all":
+            if self.notifications_down:
+                raise requests.ConnectionError("down")
+            resp.json.return_value = {"data": {"data": [{"type": 1, "ref_id": i} for i in self.notified]}}
+        elif last != "ping":
+            if self.status.get(last) == "down":
+                resp.raise_for_status.side_effect = requests.HTTPError("500")
+            resp.json.return_value = {"data": {"data": [{
+                "order_id": last, "status": self.status.get(last), "created_date": "25-Dec-26 10:00", "buyer_username": "SECRET",
+                "customer_username": "SECRET", "items": [{"name": "[X] Card", "quantity": 1, "product_id": 5}]}]}}
+        return resp
+
+    def _post(self, passcode, payload):
+        self.posts.append(payload)
+        if payload["action"] == "list":
+            return {"ok": True, "orders": self.sheet, "version": self.version}
+        if payload["action"] == "droppedOffMany":
+            if payload["orders"][0]["id"] in self.refuse:
+                raise RuntimeError("no")
+            return {"ok": True}
+        return {"ok": True, "version": self.version, "tcgmp": [
+            {"orderId": o["order_id"], "lineKey": o["order_id"] + ":0", "card": "[X] Card", "why": "no copy",
+             "action": "unmatched" if o["order_id"] in self.unmatched else "linked"} for o in payload["orders"]]}
+
+    def _run(self):
+        self.posts, self.sent, self.asked = [], [], []
+        self.a.run(self.noon)
+        return json.loads(self.out.read_text())
+
+    def _paid(self, number, id_, **extra):
+        return {"owner": "Shared", "id": id_, "name": "Card", "status": "Paid", "tcgmp": number, "pulls": [{"row": 1}], "pulledOn": "2026-12-25", **extra}
+
+    def _dropped(self):
+        return [p["orders"][0]["id"] for p in self.posts if p["action"] == "droppedOffMany"]
+
+    def test_an_order_gone_from_the_notifications_is_still_followed(self):
+        self.notified, self.status = ["A"], {"A": 1}
+        self._run()
+        self.notified = []
+        self.assertEqual([o["order_id"] for o in self._run()["pending"]], ["A"])
+
+    def test_handed_over_before_it_was_matched_is_still_recorded(self):
+        self.notified, self.status, self.unmatched = ["A"], {"A": 1}, {"A"}
+        self._run()
+        self.status["A"] = 7
+        state = self._run()
+        self.assertEqual((state["pending"], list(state["following"])), ([], ["A"]))
+        self.unmatched = set()
+        self.assertEqual(self._run()["following"], {})
+        self._run()
+        self.assertNotIn("A", self.asked)  # finished: not looked up again
+
+    def test_one_bad_drop_off_does_not_stop_the_rest(self):
+        self.status = {"A": 7, "B": 9}
+        self.sheet, self.refuse = [self._paid("A", "o1"), self._paid("B", "o2")], {"o1"}
+        self._run()
+        self.assertEqual(self._dropped(), ["o1", "o2"])
+        self.assertIn("couldn't be marked", self.sent[0])
+
+    def test_drop_off_waits_for_a_confirmed_pull(self):
+        self.status = {"A": 7}
+        self.sheet = [self._paid("A", "o1", pulledOn="")]
+        self._run()
+        self.assertEqual(self._dropped(), [])
+        self.assertIn("Confirm pull", self.sent[0])
+
+    def test_unconfirmed_statuses_ask_a_person(self):
+        self.status = {"A": 4, "B": 1}
+        self.sheet = [self._paid("A", "o1"), self._paid("B", "o2")]
+        self._run()
+        self.assertEqual(self._dropped(), [])
+        self.assertIn("looks cancelled", self.sent[0])
+
+    def test_an_unreadable_order_stays_pending_and_is_mentioned_after_three_runs(self):
+        self.notified, self.status = ["A", "B"], {"A": 1, "B": 1}
+        self._run()
+        self.status["A"] = "down"
+        for expected in (0, 0, 1):
+            state = self._run()
+            self.assertEqual(sorted(o["order_id"] for o in state["pending"]), ["A", "B"])
+            self.assertEqual(len(self.sent), expected)
+
+    def test_notifications_down_still_does_the_rest_but_fails(self):
+        self.notified, self.status = ["A"], {"A": 1}
+        self._run()
+        self.notifications_down, self.status["A"] = True, 7
+        self.sheet = [self._paid("A", "o1")]
+        with self.assertRaises(RuntimeError):
+            self._run()
+        self.assertEqual(self._dropped(), ["o1"])
+        self.assertNotIn("ping", self.asked)
+
+    def test_an_older_script_is_not_written_to(self):
+        self.version, self.notified, self.status = 17, ["A"], {"A": 1}
+        self._run()
+        self.assertEqual([p["apply"] for p in self.posts if p["action"] == "tcgmpSync"], [False])
+        self.assertIn("version 17", self.sent[0])
+
+    def test_the_public_file_names_no_buyer_and_numbers_are_kept(self):
+        self.notified, self.status = ["A"], {"A": 1}
+        self._run()
+        self.assertNotIn("SECRET", self.out.read_text())
+        self._run()
+        self.a.tcgmarketplace._fetch_printing_number.assert_called_once()
+        self.assertIn("ping", self.asked)
+
+
+class TelegramTests(unittest.TestCase):
+    def _send(self, text, ok=True):
+        import telegram_notify as t
+        with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "b", "TELEGRAM_CHAT_ID": "1"}), \
+             patch.object(t.requests, "post", return_value=MagicMock(ok=ok, text="")) as post:
+            return t.send_message(text), [c.kwargs["json"]["text"] for c in post.call_args_list]
+
+    def test_long_messages_are_split_between_lines(self):
+        text = "\n".join(f"line {i} " + "x" * 90 for i in range(100))
+        sent, pieces = self._send(text)
+        self.assertTrue(sent)
+        self.assertTrue(len(pieces) > 1 and all(len(p) <= 4096 for p in pieces))
+        self.assertEqual("\n".join(pieces), text)
+
+    def test_a_refusal_is_reported(self):
+        self.assertFalse(self._send("hi", ok=False)[0])
+
+
+class SafeguardTests(unittest.TestCase):
+    def test_alert_fires_once_per_streak(self):
+        from failure_alert import should_alert
+        self.assertFalse(should_alert(["failure", "success"], 3))
+        self.assertTrue(should_alert(["failure", "timed_out", "success"], 3))
+        self.assertFalse(should_alert(["failure"] * 3, 3))
+
+    def test_last_years_cards_until_the_new_database_is_filled(self):
+        import sqlite3
+        import all_cards_history as h
+        with tempfile.TemporaryDirectory() as tmp, patch.object(h, "DB_DIR", Path(tmp)):
+            old, new = h.db_path_for_year(2026), h.db_path_for_year(2027)
+            h._get_connection(new).close()  # opened, so created, but empty
+            for path, expected in ((old, old), (new, new)):
+                conn = h._get_connection(path)
+                conn.execute("INSERT INTO cards (mtgjson_uuid, collector_number) VALUES ('u', '1')")
+                conn.commit(); conn.close()
+                self.assertEqual(h.latest_db_path(date(2027, 1, 1)), expected)
+
+    def test_price_lookups_stop_when_the_site_is_down(self):
+        import tcgmarketplace as t
+        with patch.object(t, "find_id", side_effect=lambda n, *a: n), patch.object(t, "_get_listings", side_effect=lambda *a: time.sleep(0.002)) as get:
+            with self.assertRaises(t.TcgmpDown):
+                t.prefetch_prices([(i, "s", "c", "1", "foil") for i in range(1, 2000)], strict=True)
+        self.assertLess(get.call_count, 1000)
+
+    def test_every_route_that_lists_is_paused_with_the_switch(self):
+        for name in ("list-card", "change-finish", "list-batch", "delist-review", "relist-undercut", "nightly-refresh"):
+            text = (Path(__file__).parent / ".github" / "workflows" / f"{name}.yml").read_text()
+            self.assertIn("vars.AUTO_LISTING == 'on'", text, name)
 
 
 class TestListingIdentity(unittest.TestCase):

@@ -1,8 +1,8 @@
 name: Smoke tests
 
 on:
+  pull_request: {}
   push:
-    branches: [main]
     paths:
       - "**.py"
       - "requirements.txt"

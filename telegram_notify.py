@@ -19,6 +19,7 @@ import requests
 logger = logging.getLogger("tcg-price-checker")
 
 API_URL = "https://api.telegram.org/bot{token}/{method}"
+MAX_LENGTH = 4096  # Telegram refuses longer messages
 
 
 def _token():
@@ -29,20 +30,46 @@ def _configured():
     return bool(_token() and os.environ.get("TELEGRAM_CHAT_ID"))
 
 
+def _pieces(text):
+    """`text` split between lines into messages Telegram will take."""
+    piece = ""
+    for line in text.split("\n"):
+        while len(line) > MAX_LENGTH:
+            if piece:
+                yield piece
+                piece = ""
+            yield line[:MAX_LENGTH]
+            line = line[MAX_LENGTH:]
+        if piece and len(piece) + 1 + len(line) > MAX_LENGTH:
+            yield piece
+            piece = line
+        else:
+            piece = f"{piece}\n{line}" if piece else line
+    if piece:
+        yield piece
+
+
 def send_message(text):
+    """Sends `text`, in several messages if it's long. Returns True only once
+    Telegram has taken all of it. Never raises."""
     if not _configured():
         logger.info("Telegram not configured — skipping notification")
-        return
-    try:
-        resp = requests.post(
-            API_URL.format(token=_token(), method="sendMessage"),
-            json={"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text, "parse_mode": "HTML"},
-            timeout=15,
-        )
+        return False
+    for piece in _pieces(text):
+        try:
+            resp = requests.post(
+                API_URL.format(token=_token(), method="sendMessage"),
+                json={"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": piece, "parse_mode": "HTML"},
+                timeout=15,
+            )
+        except requests.RequestException as exc:
+            # Not the error itself: it carries the address, bot token included.
+            logger.warning("Telegram send error: %s", type(exc).__name__)
+            return False
         if not resp.ok:
             logger.warning("Telegram send failed (%s): %s", resp.status_code, resp.text[:300])
-    except requests.RequestException as exc:
-        logger.warning("Telegram send error: %s", exc)
+            return False
+    return True
 
 
 def send_photo_with_buttons(photo_url, caption, buttons):

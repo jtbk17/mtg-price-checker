@@ -1,7 +1,16 @@
-"""Fetch TCGMP pending (status=1) orders, update docs/tcgmp_orders.json,
-and auto-apply tcgmpSync for unambiguous matches. Replaces the manual
-"Write these to the sheets" step and the nightly export_orders.py run.
-Runs every 5 min via auction-deals.yml.
+"""Keeps the sheets in step with TCGMP's paid orders. Every 5 minutes, from
+auction-deals.yml:
+
+1. Reads every order that isn't finished: the ones in TCGMP's notifications,
+   the ones we were already following, and the sheets' own paid orders. (The
+   notifications alone reach back only a few days.)
+2. Writes the pending ones to docs/tcgmp_orders.json for the dashboard.
+3. Records them in the sheets through the Apps Script's tcgmpSync.
+4. Marks the ones TCGMP says were handed over (auto_dropoff.py).
+5. Telegrams whatever needs a person, and again each morning until it's fixed.
+
+An order is followed until its copies are assigned in the sheets, even after
+it's handed over. docs/tcgmp_orders.json is public: no buyer details in it.
 """
 
 import html
@@ -12,6 +21,7 @@ import requests
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
+import auto_dropoff
 import tcgmarketplace
 import telegram_notify
 
@@ -20,79 +30,110 @@ logger = logging.getLogger("tcg-price-checker")
 SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyHzEPynfBNbjd6_ZawrW47MmlicWc0BZuznQYO-wJmZ5l49v0enPtAK6tbz0EUzXyT/exec"
 SGT = timezone(timedelta(hours=8))
 OUT = Path(__file__).parent / "docs" / "tcgmp_orders.json"
+EXACT_VERSIONS = 18  # the Apps Script version that only matches exact versions
+FOLLOW_DAYS = 30  # give up on an order nobody has sorted out by then
+UNREADABLE_RUNS = 3  # runs in a row before an unreadable order is mentioned
+QUIET_FROM, QUIET_UNTIL, REPEAT_FROM = 23, 8, 9  # hours, Singapore time
+
+
+def saved_state():
+    try:
+        return json.loads(OUT.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def followed(state):
+    """{order: when we first saw it} for the orders still being followed."""
+    if "following" in state:
+        return dict(state["following"])
+    return {o["order_id"]: o.get("created_at") for o in state.get("pending") or []}
+
+
+def notified_ids(headers):
+    r = requests.get(f"{tcgmarketplace.BASE_URL}/notification/view-all", headers=headers, timeout=15)
+    r.raise_for_status()
+    notifs = r.json().get("data", {}).get("data") or []
+    return list(dict.fromkeys(n["ref_id"] for n in notifs if n.get("type") == 1 and n.get("ref_id")))
+
+
+def read_order(order_id, headers):
+    """TCGMP's record of one order, None if it has none. Raises if TCGMP
+    can't say: not knowing isn't the same as there being no order."""
+    for attempt in (1, 2):
+        try:
+            r = requests.get(f"{tcgmarketplace.BASE_URL}/order/{order_id}", headers=headers, timeout=10)
+            r.raise_for_status()
+            found = r.json().get("data", {}).get("data") or []
+            return found[0] if found else None
+        except (requests.RequestException, ValueError):
+            if attempt == 2:
+                raise
+
+
+def as_order(o, collectors=None):
+    """TCGMP's record in the shape the dashboard and the Apps Script use.
+    `collectors` ({product id: number}) saves looking a number up again."""
+    collectors = {} if collectors is None else collectors
+    items = o.get("items", [])
+    if len(items) == 1:
+        item_name = items[0]["name"].strip()
+    elif items:
+        item_name = f"{items[0]['name'].strip()} (+{len(items) - 1} more)"
+    else:
+        item_name = "Unknown"
+
+    try:
+        dt = datetime.strptime(o["created_date"], "%d-%b-%y %H:%M")
+        # TCGMP timestamps are in SGT; attach the offset so the dashboard
+        # computes ages correctly regardless of the viewer's timezone.
+        created_iso = dt.replace(tzinfo=SGT).isoformat()
+    except Exception:
+        created_iso = None
+
+    def item_dict(i):
+        d = {"name": i["name"].strip(), "quantity": i["quantity"], "foil": i.get("crd_foil"),
+             "price": round(float(i.get("price") or 0), 2) or None}
+        if i.get("crd_language"):
+            d["language"] = str(i["crd_language"]).lower()
+        product_id = i.get("product_id")
+        if product_id:
+            d["product_id"] = product_id
+            number = collectors.get(str(product_id)) or tcgmarketplace._fetch_printing_number(product_id)
+            if number:
+                d["collector"] = collectors[str(product_id)] = number
+        return d
+
+    return {
+        "order_id": o["order_id"],
+        "created_at": created_iso,
+        "created_display": o.get("created_date", ""),
+        "item_name": item_name,
+        "items": [item_dict(i) for i in items],
+        "qty": sum(i["quantity"] for i in items),
+        "grand_total": float(o.get("grand_total") or 0),
+        "amount_to_receive": float(o.get("amount_to_receive") or 0),
+        "shipping_method": o.get("shipping_method", ""),
+        "pickup_branch": o.get("pickup_branch_name") or o.get("dropoff_branch_name") or "",
+        "region": o.get("buyer_region", "SG"),
+    }
 
 
 def fetch_orders(statuses, order_ids=None) -> list[dict]:
     """Our TCGMP orders whose status is in `statuses`, oldest first: the given
-    ids, or every order in the account's notifications."""
-    token = tcgmarketplace.get_token()
-    BASE = tcgmarketplace.BASE_URL
-    h = {"Authorization": token}
-
+    ids, or every order in the notifications plus the ones being followed.
+    Raises if any of them can't be read."""
+    headers = {"Authorization": tcgmarketplace.get_token()}
     if order_ids is None:
-        r = requests.get(f"{BASE}/notification/view-all", headers=h, timeout=15)
-        r.raise_for_status()
-        notifs = r.json().get("data", {}).get("data") or []
-        order_ids = [n["ref_id"] for n in notifs if n.get("type") == 1 and n.get("ref_id")]
-    order_ids = list(dict.fromkeys(order_ids))
-
-    orders = []
-    for oid in order_ids:
-        r2 = requests.get(f"{BASE}/order/{oid}", headers=h, timeout=10)
-        d = r2.json().get("data", {}).get("data") or []
-        if not d:
-            continue
-        o = d[0]
-        if o.get("status") not in statuses:
-            continue
-
-        items = o.get("items", [])
-        if len(items) == 1:
-            item_name = items[0]["name"].strip()
-        elif items:
-            item_name = f"{items[0]['name'].strip()} (+{len(items) - 1} more)"
-        else:
-            item_name = "Unknown"
-
-        try:
-            dt = datetime.strptime(o["created_date"], "%d/%m/%Y %H:%M").replace(tzinfo=SGT)
-            created_iso = dt.isoformat()
-        except Exception:
-            created_iso = None
-
-        def _item_dict(i):
-            d = {"name": i["name"].strip(), "quantity": i["quantity"], "foil": i.get("crd_foil"),
-                 "price": round(float(i.get("price") or 0), 2) or None}
-            if i.get("crd_language"):
-                d["language"] = str(i["crd_language"]).lower()
-            product_id = i.get("product_id")
-            if product_id:
-                collector = tcgmarketplace._fetch_printing_number(product_id)
-                if collector:
-                    d["collector"] = collector
-            return d
-
-        orders.append({
-            "order_id": o["order_id"],
-            "created_at": created_iso,
-            "created_display": o.get("created_date", ""),
-            "item_name": item_name,
-            "items": [_item_dict(i) for i in items],
-            "qty": sum(i["quantity"] for i in items),
-            "grand_total": float(o.get("grand_total", 0)),
-            "amount_to_receive": float(o.get("amount_to_receive") or 0),
-            "shipping_method": o.get("shipping_method", ""),
-            "pickup_branch": o.get("pickup_branch_name") or o.get("dropoff_branch_name") or "",
-            "buyer_username": o.get("customer_username", ""),
-            "region": o.get("buyer_region", "SG"),
-        })
-
-    orders.sort(key=lambda x: x["created_at"] or "")
-    return orders
+        order_ids = notified_ids(headers) + list(followed(saved_state()))
+    raw = [read_order(oid, headers) for oid in dict.fromkeys(order_ids)]
+    collectors = {}
+    orders = [as_order(o, collectors) for o in raw if o and o.get("status") in statuses]
+    return sorted(orders, key=lambda x: x["created_at"] or "")
 
 
 def fetch_pending() -> list[dict]:
-    return fetch_orders({1})
+    return fetch_orders({auto_dropoff.PENDING_STATUS})
 
 
 def sync_to_sheets(passcode, orders, apply):
@@ -127,16 +168,25 @@ def problems_in(rows):
     return found
 
 
-def tell_about(problems, already_told):
-    """Telegram, once per problem. Returns the ones that have been told."""
-    new = {k: v for k, v in problems.items() if already_told.get(k) != v}
-    if new:
-        try:
-            telegram_notify.send_message("TCGMP orders that need you:\n" + "\n".join(html.escape(v) for v in new.values()))
-        except Exception as exc:
-            logger.warning("Couldn't send the order alert: %s", exc)
-            return {k: v for k, v in problems.items() if k not in new}
-    return problems
+def tell_about(problems, told, now=None):
+    """Telegrams new problems at once (but not overnight), and unsolved ones
+    again each morning. `told` and the result are {problem: {"why", "on"}};
+    one that couldn't be sent stays untold, so the next run tries again."""
+    now = now or datetime.now(SGT)
+    today = now.date().isoformat()
+    told = {k: v for k, v in told.items() if k in problems and isinstance(v, dict)}
+    if now.hour >= QUIET_FROM or now.hour < QUIET_UNTIL:
+        return told
+
+    def due(key):
+        before = told.get(key)
+        return not before or before["why"] != problems[key] or (before["on"] < today and now.hour >= REPEAT_FROM)
+
+    lines = [k for k in problems if due(k)]
+    if lines and telegram_notify.send_message(
+            "TCGMP orders that need you:\n" + "\n".join("• " + html.escape(problems[k], quote=False) for k in lines)):
+        told.update({k: {"why": problems[k], "on": today} for k in lines})
+    return told
 
 
 def sheets_post(passcode, payload):
@@ -148,38 +198,120 @@ def sheets_post(passcode, payload):
     return data
 
 
-def run():
-    pending = fetch_pending()
+def check_in():
+    """Tells the outside watchdog this run worked. It raises the alarm when
+    these stop, whatever the reason."""
+    url = os.environ.get("ORDERS_CHECK_IN_URL")
+    if url:
+        try:
+            requests.get(url, timeout=10).raise_for_status()
+        except requests.RequestException:
+            logger.warning("Couldn't check in with the watchdog")  # the address is a secret
 
-    # Update tcgmp_orders.json for the dashboard panel.
-    try:
-        told = json.loads(OUT.read_text()).get("problems") or {}
-    except (OSError, ValueError):
-        told = {}
 
-    def export(problems):
-        OUT.write_text(json.dumps({"exported_at": datetime.now(SGT).isoformat(), "pending": pending, "problems": problems},
-                                  indent=2, ensure_ascii=False))
-
-    export(told)
-    print(f"Exported {len(pending)} pending TCGMP order(s) → {OUT}")
-
+def run(now=None):
+    now = now or datetime.now(SGT)
+    state = saved_state()
     passcode = os.environ.get("SHEETS_PASSCODE")
+    failures, problems = [], {}
+
+    def post(payload):
+        return sheets_post(passcode, payload)
+
+    # The sheets being down mustn't stop the dashboard's list being updated.
+    sheet_orders, version = [], 0
+    if passcode:
+        try:
+            listed = post({"action": "list"})
+            sheet_orders, version = listed.get("orders") or [], listed.get("version") or 0
+        except Exception as exc:
+            failures.append(f"couldn't read the sheets: {exc}")
+
+    headers = {"Authorization": tcgmarketplace.get_token()}
+    following = followed(state)
+    finished = set(state.get("finished") or [])
+    try:
+        notified = notified_ids(headers)
+    except (requests.RequestException, ValueError) as exc:
+        failures.append(f"couldn't read TCGMP's notifications: {exc}")
+        notified = list(finished)
+    paid = [o["tcgmp"] for o in auto_dropoff.waiting(sheet_orders)]
+    wanted = dict.fromkeys([i for i in notified if i not in finished] + list(following) + paid)
+
+    raw, misses = {}, {}
+    for oid in wanted:
+        try:
+            raw[oid] = read_order(oid, headers)
+        except (requests.RequestException, ValueError) as exc:
+            misses[oid] = (state.get("misses") or {}).get(oid, 0) + 1
+            logger.warning("Couldn't read order %s: %s", oid, exc)
+            if misses[oid] >= UNREADABLE_RUNS:
+                problems[f"{oid}:read"] = f"{oid}: TCGMP can't show this order. Check it there"
+    if wanted and not raw:
+        raise RuntimeError("TCGMP couldn't show any of our orders")
+    statuses = {oid: o.get("status") for oid, o in raw.items() if o}
+
+    before = {o["order_id"]: o for o in state.get("pending") or []}
+    collectors = {str(i["product_id"]): i["collector"] for o in before.values() for i in o.get("items") or []
+                  if i.get("product_id") and i.get("collector")}
+    pending, late = [], []
+    for oid in wanted:
+        if statuses.get(oid) == auto_dropoff.PENDING_STATUS:
+            pending.append(as_order(raw[oid], collectors))
+        elif oid in misses and oid in before:
+            pending.append(before[oid])  # still pending as far as we know
+        elif oid in following and statuses.get(oid) in auto_dropoff.COMPLETED_STATUSES:
+            late.append(as_order(raw[oid], collectors))  # handed over before its copies were assigned
+        elif oid in following and oid not in paid and oid in statuses:
+            problems[f"{oid}:status"] = f"{oid}: {auto_dropoff.odd_status(statuses[oid])}"
+    pending.sort(key=lambda x: x["created_at"] or "")
+
+    def export(told, still_following):
+        OUT.write_text(json.dumps({
+            "exported_at": now.isoformat(), "pending": pending, "problems": problems, "told": told,
+            "following": still_following, "misses": misses,
+            # Only as far back as the notifications reach.
+            "finished": [i for i in notified if i not in still_following and (i in finished or i in statuses)],
+        }, indent=2, ensure_ascii=False))
+
+    # Followed until assigned: pending, unreadable, or no luck matching yet.
+    first_seen = {o["order_id"]: following.get(o["order_id"]) or o["created_at"] or now.isoformat() for o in pending + late}
+    first_seen.update({oid: following[oid] or now.isoformat() for oid in misses if oid in following})
+    first_seen.update({oid: following[oid] or now.isoformat() for oid in following if f"{oid}:status" in problems})
+    cutoff = (now - timedelta(days=FOLLOW_DAYS)).isoformat()
+    first_seen = {oid: at for oid, at in first_seen.items() if at > cutoff or statuses.get(oid) == auto_dropoff.PENDING_STATUS}
+    export(state.get("told") or {}, first_seen)
+    print(f"Exported {len(pending)} pending TCGMP order(s), following {len(first_seen)}")
+
     if not passcode:
-        logger.info("No SHEETS_PASSCODE — skipping auto tcgmpSync")
+        logger.info("No SHEETS_PASSCODE — skipping the sheets")
         return
-    if not pending:
-        print("No pending orders to sync")
-        return
+    if version:
+        to_sync = pending + late
+        exact = version >= EXACT_VERSIONS
+        if to_sync:
+            try:
+                rows = sync_to_sheets(passcode, to_sync, apply=exact)
+                print_rows(rows)
+                problems.update(problems_in(rows))
+                if not exact:
+                    problems["script"] = (f"New orders aren't being recorded: the Apps Script is version {version}, "
+                                          f"and this needs {EXACT_VERSIONS}. Paste the latest google_apps_script.js")
+                stuck = {r.get("orderId") for r in rows if r.get("action") == "unmatched"}
+                if exact:
+                    first_seen = {oid: at for oid, at in first_seen.items()
+                                  if oid not in {o["order_id"] for o in late} or oid in stuck}
+            except Exception as exc:
+                failures.append(f"couldn't record orders in the sheets: {exc}")
+        problems.update(auto_dropoff.drop_off(sheet_orders, statuses, post))
 
-    print(f"Calling tcgmpSync(apply=True) for {len(pending)} order(s)…")
-    rows = sync_to_sheets(passcode, pending, apply=True)
-    print_rows(rows)
-    export(tell_about(problems_in(rows), told))
-
-    applied = sum(1 for r in rows if r.get("action") in ("add", "pay", "link"))
-    unmatched = sum(1 for r in rows if r.get("action") == "unmatched")
-    print(f"Done — {applied} applied, {unmatched} unmatched (need manual review)")
+    export(tell_about(problems, state.get("told") or {}, now), first_seen)
+    print(f"Done — {len(problems)} thing(s) need a person")
+    for why in problems.values():
+        print(f"  {why}")
+    if failures:
+        raise RuntimeError("; ".join(failures))
+    check_in()
 
 
 if __name__ == "__main__":

@@ -1090,6 +1090,9 @@
 
     // ---- GitHub Actions dispatch for "List on TCGMP" and "Keep this" buttons ----
     const GH_REPO = "jtbk17/mtg-price-checker";
+    // While listing is paused (the AUTO_LISTING repository variable), the
+    // buttons that would list a card are hidden and their workflows do nothing.
+    const LISTING_PAUSED = true;
 
     function getGhToken() {
       let t = localStorage.getItem("ghPat");
@@ -1199,7 +1202,7 @@
           ? (rec.listed ? `<div class="delta down">⚠ It's listed on TCGMP — take that listing down</div>` : "")
           : rec.route === "pending"
           ? `${rec.price != null ? `<div class="price">List at ${formatPrice(rec.price)}${qty > 1 ? ` <span class="meta">×${qty} = ${formatPrice(rec.price * qty)}</span>` : ""}</div>` : `<div class="meta">Manual review: ${escapeHtml(rec.reason || "no auto-price")}${item.latest_price != null ? `. The button lists at ${formatPrice(Math.max(item.latest_price - 0.01, 0.01))} (CK − $0.01)` : ""}</div>`}` +
-            `<div class="card-actions"><button class="list-on-tcgmp-btn" data-qty="${qty}" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">📋 List on TCGMP</button> <button class="keep-card-btn" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">🔒 Keep this</button></div>`
+            `<div class="card-actions">${LISTING_PAUSED ? `<span class="meta">Listing is paused</span> ` : `<button class="list-on-tcgmp-btn" data-qty="${qty}" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">📋 List on TCGMP</button> `}<button class="keep-card-btn" data-variant-id="${escapeHtml(item.variant_id || "")}" data-name="${escapeHtml(item.name || "")}">🔒 Keep this</button></div>`
           : rec.route === "review"
           ? `<div class="meta">${escapeHtml(rec.reason)}</div>`
           : rec.route === "listed"
@@ -1217,7 +1220,7 @@
         ${priceLinesHtml(item, { ckPrice: true })}
       `;
       if (keep) addPlayCopyNote(el, item, keep);
-      if (saleOrders && scriptVersion >= 15 && item.card_id && item.printing !== "Etched Foil") addFinishSwap(el, item);
+      if (!LISTING_PAUSED && saleOrders && scriptVersion >= 15 && item.card_id && item.printing !== "Etched Foil") addFinishSwap(el, item);
       const kinds = rec.route !== "keep" && saleOrders && item.card_id ? saleKindsFor(item, rec) : [];
       if (kinds.length) addSaleControls(el, item, rec, kinds, (keep && keep.kept) || 0);
       return el;
@@ -1408,7 +1411,7 @@
       return data;
     }
 
-    // TCGMP's own list of paid orders still to drop off (export_orders.py).
+    // TCGMP's own list of paid orders still to drop off (auto_tcgmp_sync.py).
     let tcgmpPending = [];
     let tcgmpExported = "";
     let tcgmpPlan = null;
@@ -1435,7 +1438,7 @@
       const o = tcgmpPending.find((t) => t.order_id === number);
       if (!o) return number ? ` <span class="meta">· ${escapeHtml(number)}</span>` : "";
       const days = o.created_at ? Math.floor((Date.now() - new Date(o.created_at).getTime()) / 86400000) : null;
-      return ` <span class="meta">· ${escapeHtml(o.order_id)} · ${escapeHtml(o.buyer_username)} · ${money(o.amount_to_receive)}${days === null ? "" : ` · ${days < 1 ? "today" : `${days}d ago`}`}</span>`;
+      return ` <span class="meta">· ${escapeHtml(o.order_id)} · ${money(o.amount_to_receive)}${days === null ? "" : ` · ${days < 1 ? "today" : `${days}d ago`}`}</span>`;
     }
 
     // TCGMP orders no Paid line stands for yet, with the button that brings

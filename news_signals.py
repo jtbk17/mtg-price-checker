@@ -123,7 +123,7 @@ Respond with ONLY a JSON array, one object per candidate card name given, each w
 def _load_known_card_names():
     """Known card names come from the all-cards history database (see
     all_cards_history.py) rather than a separately maintained list."""
-    db_path = ach.db_path_for_year(date.today().year)
+    db_path = ach.latest_db_path()
     if not Path(db_path).exists():
         return []
     conn = sqlite3.connect(db_path)

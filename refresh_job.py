@@ -75,7 +75,7 @@ def refresh_tcgmarketplace_prices(items):
 
     tcg_lookups = {item["variant_id"]: _tcg_lookup(item) for item in items}
     tcgmarketplace.prefetch_ids(lookup for lookup in tcg_lookups.values() if lookup)
-    tcgmarketplace.prefetch_prices((lookup for lookup in tcg_lookups.values() if lookup), include_wtb=True)
+    tcgmarketplace.prefetch_prices((lookup for lookup in tcg_lookups.values() if lookup), include_wtb=True, strict=True)
     my_listings = tcgmarketplace.get_my_listings()
 
     for item in items:
@@ -114,7 +114,12 @@ def refresh_watchlist_prices():
     items = db.list_watchlist()
     logger.info("Refreshing prices for %d watched card(s)", len(items))
 
-    refresh_tcgmarketplace_prices(items)
+    try:
+        refresh_tcgmarketplace_prices(items)
+    except tcgmarketplace.TcgmpDown as exc:
+        # Nothing was saved, so the last good prices stay. Card Kingdom's
+        # don't depend on it.
+        logger.warning("Keeping the last TheTCGMarketplace prices: %s", exc)
 
     alerts = []
     for item in items:

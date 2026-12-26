@@ -28,7 +28,6 @@ import telegram_notify
 from auto_dropoff import COMPLETED_STATUSES
 
 RECENT_DAYS = 14  # same as google_apps_script.js
-EXACT_VERSIONS = 18  # the Apps Script version that only matches exact versions
 
 
 def recent(orders, now=None):
@@ -60,8 +59,8 @@ def main(argv=None):
 
     if args.apply:
         version = auto_tcgmp_sync.sheets_post(passcode, {"action": "list"}).get("version") or 0
-        if version < EXACT_VERSIONS:
-            print(f"Apps Script is version {version}; previewing only until {EXACT_VERSIONS} is deployed")
+        if version < auto_tcgmp_sync.EXACT_VERSIONS:
+            print(f"Apps Script is version {version}; previewing only until {auto_tcgmp_sync.EXACT_VERSIONS} is deployed")
             args.apply = False
 
     rows = auto_tcgmp_sync.sync_to_sheets(passcode, orders, apply=args.apply)

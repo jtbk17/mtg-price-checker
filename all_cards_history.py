@@ -75,6 +75,28 @@ def db_path_for_year(year):
     return DB_DIR / f"all_cards_{year}.db"
 
 
+def has_cards(db_path):
+    """False for a missing database and for an empty one: just opening a new
+    year's database creates it."""
+    if not Path(db_path).exists():
+        return False
+    conn = sqlite3.connect(db_path)
+    try:
+        return conn.execute("SELECT 1 FROM cards WHERE collector_number IS NOT NULL LIMIT 1").fetchone() is not None
+    except sqlite3.OperationalError:  # no cards table yet
+        return False
+    finally:
+        conn.close()
+
+
+def latest_db_path(today=None):
+    """This year's database, or last year's until the first nightly run of
+    January has filled this year's."""
+    year = (today or date.today()).year
+    this_year, last_year = db_path_for_year(year), db_path_for_year(year - 1)
+    return last_year if not has_cards(this_year) and has_cards(last_year) else this_year
+
+
 def _day_number(d):
     return (d - EPOCH).days
 
@@ -457,7 +479,7 @@ def export_movers(db_path):
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     year_db = db_path_for_year(date.today().year)
-    if not year_db.exists():
+    if not has_cards(year_db):
         logger.info("No database for %s yet — seeding with an 88-day backfill first", date.today().year)
         backfill_88_days(year_db)
     snapshot_today(year_db)

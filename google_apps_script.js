@@ -119,6 +119,8 @@ const INTAKE_FIELDS = {
   "Scryfall ID": (r) => r.scryfallId,
   "Date logged": (r, batch) => batch.today,
 };
+const BACKUP_TABS = ["Inventory", "Orders"];
+const BACKUP_DAYS = 14;
 const SLOT_PATTERN = /^B(\d{2})-(\d{2})$/;
 const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Only reads, so they skip the lock real changes need (and the fresh list).
@@ -130,7 +132,7 @@ const READ_ONLY = ["locations", "intakeStatus", "deckPreview", "deckSwapPreview"
 // separately after intake and deck actions.
 const SKIP_FRESH_LIST = ["intake", "undoIntake", "refitBatch", "setBoxSlots",
   "deckTake", "deckReturn", "deckAdd", "deckUndoAdd", "deckSwap",
-  "tcgmpSync"];
+  "tcgmpSync", "backup"];
 
 const AWAITING = "Awaiting payment";
 const PAID = "Paid";
@@ -176,6 +178,36 @@ function doPost(e) {
 }
 
 const ACTIONS = {
+  // Copies each owner's Inventory and Orders tabs into a private spreadsheet
+  // of their own ("Backups of ..."), one dated pair a day, newest BACKUP_DAYS
+  // kept. To restore, paste cells back into the original tab: the jobs read
+  // that spreadsheet and that tab, so a renamed copy won't do.
+  backup() {
+    const props = PropertiesService.getScriptProperties();
+    const day = Utilities.formatDate(new Date(), "Asia/Singapore", "yyyy-MM-dd");
+    const backups = Object.keys(SHEET_PROPERTIES).filter(sheetIdFor).map((owner) => {
+      const from = spreadsheet(owner);
+      const key = `BACKUP_${owner.toUpperCase()}`;
+      const saved = props.getProperty(key);
+      const to = saved ? SpreadsheetApp.openById(saved) : SpreadsheetApp.create(`Backups of ${owner}'s inventory`);
+      if (!saved) props.setProperty(key, to.getId());
+      const rows = {};
+      BACKUP_TABS.forEach((tab) => {
+        const source = from.getSheetByName(tab);
+        if (!source) throw new Error(`${owner}'s sheet has no ${tab} tab to back up`);
+        const name = `${tab} ${day}`;
+        if (!to.getSheetByName(name)) source.copyTo(to).setName(name);
+        rows[tab] = to.getSheetByName(name).getLastRow();
+        if (rows[tab] < 2) throw new Error(`${owner}'s ${tab} backup came out empty`);
+        // Only after today's copy is safely there.
+        to.getSheets().map((s) => s.getName()).filter((n) => /^\S+ \d{4}-\d\d-\d\d$/.test(n) && n.startsWith(`${tab} `))
+          .sort().slice(0, -BACKUP_DAYS).forEach((old) => to.deleteSheet(to.getSheetByName(old)));
+      });
+      return { owner, rows };
+    });
+    return { backups };
+  },
+
   list() {
     const hit = CacheService.getScriptCache().get("list");
     return hit ? JSON.parse(hit) : freshList();
@@ -386,7 +418,7 @@ const ACTIONS = {
     // Cross-owner: cancel original, create a new already-Sold order in the
     // providing owner's sheet (no inventory row — card came from outside tracked stock).
     update({ "Status": CANCELLED, "Location": "", "Inventory row": "", "Closed": now });
-    const newId = Utilities.getUuid().slice(0, 8);
+    const newId = freshId();
     const newVals = {
       "Order": newId, "Status": SOLD,
       "Card": order.name, "Set": order.set, "Finish": order.finish,
@@ -455,7 +487,7 @@ const ACTIONS = {
     // won't attempt to restore inventory that's already been adjusted above).
     update({ "Status": CANCELLED, "Location": "", "Inventory row": "", "Closed": new Date(), "Pulled on": "" });
     // Create a new Paid order in the new owner's sheet — revenue goes to them.
-    const newId = Utilities.getUuid().slice(0, 8);
+    const newId = freshId();
     const newVals = {
       "Order": newId, "Status": PAID,
       "Card": order.name, "Set": order.set, "Finish": order.finish,
@@ -508,7 +540,7 @@ const ACTIONS = {
       throw new Error("That sale is already recorded");
     }
     if (!req.source) checkKeep(req.owner, null, { name: req.name, scryfallId: req.scryfallId, finish: req.finish }, qty, null);
-    const id = Utilities.getUuid().slice(0, 8);
+    const id = freshId();
     const values = {
       "Order": id, "Status": AWAITING, "Card": req.name || "", "Set": req.set || "", "Finish": req.finish,
       "Scryfall ID": req.scryfallId, "Qty": qty, "Price (USD)": Number(req.price) || "", "Location": "",
@@ -578,7 +610,7 @@ const ACTIONS = {
     const batch = { location, today: Utilities.formatDate(new Date(), inv.timeZone, "yyyy-MM-dd") };
     const first = appendInventory(inv, rows, batch);
 
-    const id = Utilities.getUuid().slice(0, 8);
+    const id = freshId();
     const added = Array.from(new Set(rows.map((r) => r.added).filter(Boolean)));
     intakeLogSheet(req.owner).appendRow([id, new Date(), location, cards, rows.length, first, added.join(" "), fingerprint, ""]);
     return { logged: { batch: id, owner: req.owner, location, cards, rows: rows.length, firstRow: first }, intake: intakeStatusAll() };
@@ -689,7 +721,7 @@ const ACTIONS = {
       name: r.name, set: r.setName, finish: r.foil, scryfallId: r.scryfallId, qty: r.qty, row: first + i,
       location, price: r.price, unboxed: true,
     })));
-    const id = Utilities.getUuid().slice(0, 8);
+    const id = freshId();
     const added = Array.from(new Set(rows.map((r) => r.added).filter(Boolean)));
     intakeLogSheet(owner).appendRow([id, new Date(), location, cards, rows.length, first, added.join(" "), fingerprint, ""]);
     return { added: { batch: id, deck: name, cards } };
@@ -1022,7 +1054,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
         });
       }
       const { book: invBook, row: invRow } = matched;
-      const autoId = Utilities.getUuid().slice(0, 8);
+      const autoId = freshId();
       if (apply) {
         const vals = {
           "Order": autoId, "Status": AWAITING, "Card": invRow.name, "Set": invRow.setName || "",
@@ -1184,7 +1216,7 @@ function appendDeckLines(owner, name, cards) {
   const home = (readDecks(owner).lines.find((l) => l.deck === name && l.home) || {}).home || "";
   cards.forEach((c) => {
     const values = {
-      "Line": Utilities.getUuid().slice(0, 8), "Deck": name, "Card": c.name, "Set": c.set, "Finish": c.finish,
+      "Line": freshId(), "Deck": name, "Card": c.name, "Set": c.set, "Finish": c.finish,
       "Scryfall ID": c.scryfallId, "Qty": c.qty, "Inventory row": c.row, "Location": c.location,
       "Price (USD)": c.price === "" || c.price == null ? "" : c.price, "Taken": now,
       "Unboxed": c.unboxed ? "yes" : "", "Home": home,
@@ -1935,6 +1967,12 @@ function readOrders(owner) {
     pulls: parsePulls(r[col["Location"]], r[col["Inventory row"]], Number(r[col["Qty"]]) || 0),
   }));
   return { sheet, col, orders };
+}
+
+// Starts with a letter: Sheets turns an all-digit id, or one like 004651e2,
+// into a number, and then nothing can find it again.
+function freshId() {
+  return "o" + Utilities.getUuid().slice(0, 8);
 }
 
 function findOrder(owner, id) {

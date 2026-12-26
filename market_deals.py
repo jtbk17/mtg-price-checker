@@ -146,7 +146,7 @@ def find_deals(db_path, on_progress=None):
 
     lookups = [lookup for lookup, _, _ in checks.values()]
     tcgmarketplace.prefetch_ids(lookups, on_progress=on_progress)
-    tcgmarketplace.prefetch_prices(lookups, on_progress=on_progress)
+    tcgmarketplace.prefetch_prices(lookups, on_progress=on_progress, strict=True)
 
     deals = []
     for lookup, label, buylist in checks.values():
@@ -206,4 +206,4 @@ def export_deals(db_path):
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    export_deals(all_cards_history.db_path_for_year(date.today().year))
+    export_deals(all_cards_history.latest_db_path())

@@ -20,6 +20,9 @@ concurrency:
 
 jobs:
   change-finish:
+    # Listing is paused unless the repository variable AUTO_LISTING is "on"
+    # (see nightly-refresh.yml). This route doesn't go through that job.
+    if: vars.AUTO_LISTING == 'on'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

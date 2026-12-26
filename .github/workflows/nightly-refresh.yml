@@ -50,10 +50,25 @@ jobs:
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
 
+  # Both owners' Inventory and Orders tabs, copied by the Apps Script into
+  # private spreadsheets of theirs. Nothing is saved here: this repo is public.
+  backup:
+    needs: check
+    if: needs.check.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install requests
+      - env:
+          SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
+        run: python sheet_backup.py
+
   refresh:
     needs: check
     if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     # For the list job below, which still runs when this one goes red.
     outputs:
       prices_pushed: ${{ steps.refresh.outcome == 'success' }}
@@ -307,3 +322,20 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python -c "import os, telegram_notify as t; t.send_message('The nightly auto-listing failed. ' + os.environ['RUN_URL'])"
+
+  # A job stopped by its time limit counts as cancelled, not failed.
+  alert:
+    needs: [backup, refresh, list]
+    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install requests
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python failure_alert.py --after 1 "Tonight's price refresh, sheet backup or listing failed."

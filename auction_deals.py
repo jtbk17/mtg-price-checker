@@ -200,7 +200,7 @@ def export_auctions(db_path):
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    export_auctions(all_cards_history.db_path_for_year(date.today().year))
+    export_auctions(all_cards_history.latest_db_path())
     # Our own shop's listings ride along on this 30-minute run, so the
     # dashboard's Sell plan shows new/changed listings within half an hour
     # rather than waiting for the nightly refresh. The previous read is

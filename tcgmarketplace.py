@@ -240,6 +240,10 @@ def find_id(card_name, set_name, set_code=None, collector_number=None, finish=No
     return found_id
 
 
+class TcgmpDown(RuntimeError):
+    """Too many price lookups failed for the rest to be worth anything."""
+
+
 def prefetch_ids(lookups, max_workers=10, on_progress=None):
     """Resolve many find_id() argument tuples — (card_name, set_name,
     set_code, collector_number, finish, lang, condition), trailing ones optional — to
@@ -265,6 +269,7 @@ def prefetch_ids(lookups, max_workers=10, on_progress=None):
 
 # Sell listings, and want-to-buy (WTB) offers — same request and row
 # shape, different endpoint.
+MAX_FAILED_LOOKUPS = 20
 LISTING_ENDPOINTS = {"sell": "product/listed_item_filter", "buy": "buy/listed_item_filter"}
 
 
@@ -483,13 +488,16 @@ def get_wtb_price_for_card(
     return get_wtb_price(product_id, foil=_is_foil(finish), lang=lang, condition=condition)
 
 
-def prefetch_prices(lookups, max_workers=10, on_progress=None, include_wtb=False):
+def prefetch_prices(lookups, max_workers=10, on_progress=None, include_wtb=False, strict=False):
     """Warm the (short-lived) listings cache for many find_id() argument
     tuples (see prefetch_ids()) concurrently. Resolving ids via
     prefetch_ids() alone isn't enough to keep a batch of get_price_for_
     card() calls fast — each still fetches its product's listings once
     unless that's warmed too. include_wtb also warms want-to-buy offers
-    (for get_wtb_price_for_card())."""
+    (for get_wtb_price_for_card()). With strict, for jobs that save what
+    they find, raises TcgmpDown when MAX_FAILED_LOOKUPS in a row fail, or more
+    than 1 in 20 overall: a price that couldn't be read would otherwise be
+    saved as "nobody else sells it"."""
     ids = list(dict.fromkeys(find_id(*tuple(lookup)[:5]) for lookup in lookups))
     ids = [i for i in ids if i is not None]
     jobs = [(product_id,) for product_id in ids]
@@ -498,17 +506,25 @@ def prefetch_prices(lookups, max_workers=10, on_progress=None, include_wtb=False
     total = len(jobs)
     if not total:
         return
-    completed = 0
+    completed = failed = in_a_row = 0
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = [executor.submit(_get_listings, *job) for job in jobs]
         for future in as_completed(futures):
+            listings = None
             try:
-                future.result()
+                listings = future.result()
             except Exception as exc:
                 logger.warning("Unexpected error prefetching a TheTCGMarketplace price: %s", exc)
             completed += 1
+            failed += listings is None
+            in_a_row = in_a_row + 1 if listings is None else 0
+            if strict and in_a_row >= MAX_FAILED_LOOKUPS:
+                executor.shutdown(wait=False, cancel_futures=True)
+                raise TcgmpDown(f"{in_a_row} TheTCGMarketplace price lookups failed in a row")
             if on_progress:
                 on_progress("Fetching TheTCGMarketplace prices", completed, total)
+    if strict and failed > max(MAX_FAILED_LOOKUPS, total / 20):
+        raise TcgmpDown(f"{failed} of {total} TheTCGMarketplace price lookups failed")
 
 
 def get_token():

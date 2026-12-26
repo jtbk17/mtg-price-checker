@@ -47,6 +47,7 @@ jobs:
     needs: check
     if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -90,14 +91,6 @@ jobs:
           echo "Could not push docs data after 3 attempts" >&2
           exit 1
 
-      - name: Mark completed TCGMP orders as dropped off
-        continue-on-error: true
-        env:
-          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
-          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
-          SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
-        run: python auto_dropoff.py
-
       - name: Upload updated databases and id cache
         id: upload
         if: always() && steps.download.outcome == 'success'
@@ -115,3 +108,20 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release delete-asset data sheet_fingerprint.txt --yes || true
+
+  # A job stopped by its time limit counts as cancelled, not failed.
+  alert:
+    needs: [refresh]
+    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install requests
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python failure_alert.py --after 2 "The hourly price refresh keeps failing, so TCGMP prices are getting old."

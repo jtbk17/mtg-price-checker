@@ -983,14 +983,14 @@ with sync_playwright() as p:
     gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-04', 'Button Card', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 1, '$1', 'btn', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
     tp, tp_errs = open_dashboard(test_html)
     tp.route("**/tcgmp_orders.json", lambda r: r.fulfill(json={"exported_at": "2026-11-20T10:00:00+08:00", "pending": [
-        {"order_id": "SG9", "item_name": "[X] Button Card", "qty": 1, "buyer_username": "BUYER", "amount_to_receive": 2.5, "created_at": "2026-11-19T10:00:00+08:00", "items": [{"name": "[X] Button Card", "quantity": 1, "collector": "1"}]}]}))
+        {"order_id": "SG9", "item_name": "[X] Button Card", "qty": 1, "amount_to_receive": 2.5, "created_at": "2026-11-19T10:00:00+08:00", "items": [{"name": "[X] Button Card", "quantity": 1, "collector": "1"}]}]}))
     tp.reload(); tp.wait_for_timeout(1500)
     panel = tp.locator("#tcgmp-pending")
     panel.locator("text=Preview matching").click(); tp.wait_for_timeout(700)
     check("tcgmp ui: preview shows the slot", "mark offer Paid" in panel.inner_text() and "B09-04" in panel.inner_text(), panel.inner_text())
     panel.locator("text=Write these to the sheets").click(); tp.wait_for_timeout(900)
-    check("tcgmp ui: moves into the Paid list with buyer and amount", not panel.is_visible()
-          and "SG9 · BUYER" in tp.locator("#orders-paid").inner_text() and not tp_errs, (tp.locator("#orders-paid").inner_text(), tp_errs))
+    check("tcgmp ui: moves into the Paid list with its amount", not panel.is_visible()
+          and "SG9 · " in tp.locator("#orders-paid").inner_text() and not tp_errs, (tp.locator("#orders-paid").inner_text(), tp_errs))
 
     # an earlier sale of the same card must not stand in for a new order
     gas.evaluate("""() => { const s = __books.J.Inventory; s.rows.push(['B09-05', 'Twice Sold', 'X', 'Set', '1', 'normal', 'rare', 'near_mint', 'en', 2, '$1', 'twice', '2026-11-01', '', '', '', '', '']); s.maxRows = s.rows.length; }""")
@@ -1132,6 +1132,23 @@ with sync_playwright() as p:
     line.locator(f"text=B24-02 row {h2}").click(); mp.wait_for_timeout(700)
     check("Missing? swaps the slot and the list shows it straight away", "B24-02" in line.inner_text() and "B24-01" not in line.inner_text()
           and not mp_errs, (line.inner_text(), mp_errs))
+
+    # the nightly backup: private dated copies, the oldest dropped, originals untouched
+    before = gas.evaluate("() => JSON.stringify(['S', 'J'].map((k) => Object.keys(__books[k]).map((t) => [t, __books[k][t].rows])))")
+    made = intake_api(action="backup")
+    check("backup: both owners' Inventory and Orders are copied", made["ok"] and [x["owner"] for x in made["backups"]] == ["Shared", "Joel"]
+          and all(x["rows"]["Inventory"] > 1 and x["rows"]["Orders"] > 1 for x in made["backups"]), made)
+    copies = gas.evaluate("""() => { const b = Object.entries(__books).filter(([id]) => id.startsWith("new")).map(([, tabs]) => tabs);
+      for (let d = 1; d <= 16; d++) { const n = `Inventory 2020-01-${String(d).padStart(2, "0")}`; b[0][n] = new Sheet(n, [["x"]]); }
+      return b.length; }""")
+    intake_api(action="backup")
+    kept = gas.evaluate("() => Object.entries(__books).filter(([id]) => id.startsWith('new')).map(([, tabs]) => Object.keys(tabs))")
+    check("backup: a second run the same day reuses the files and keeps 14 days", copies == 2 and len(kept) == 2
+          and len([n for n in kept[0] if n.startswith("Inventory ")]) == 14 and "Inventory 2020-01-03" not in kept[0]
+          and len(kept[1]) == 2, kept)
+    check("backup: the sheets themselves don't change", before == gas.evaluate(
+        "() => JSON.stringify(['S', 'J'].map((k) => Object.keys(__books[k]).map((t) => [t, __books[k][t].rows])))"))
+    check("ids always start with a letter", all(re.match("[a-z]", o["id"]) for o in intake_api(action="list")["orders"]))
     b.close()
 srv.shutdown()
 print(f"{sum(results)}/{len(results)} passed (screenshots in {SHOTS})")

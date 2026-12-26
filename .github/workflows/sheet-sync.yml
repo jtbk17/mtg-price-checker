@@ -62,3 +62,20 @@ jobs:
           done
           echo "Could not push docs/watchlist.json after 3 attempts" >&2
           exit 1
+
+  # A job stopped by its time limit counts as cancelled, not failed.
+  alert:
+    needs: [sync]
+    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install requests
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python failure_alert.py --after 3 "The sheets aren't reaching the dashboard, so its stock counts are getting old."

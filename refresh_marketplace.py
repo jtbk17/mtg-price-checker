@@ -31,5 +31,5 @@ if __name__ == "__main__":
     logger.info("Refreshing TheTCGMarketplace prices for %d watched card(s)", len(items))
     refresh_job.refresh_tcgmarketplace_prices(items)
     refresh_job.export_snapshot()
-    market_deals.export_deals(all_cards_history.db_path_for_year(date.today().year))
+    market_deals.export_deals(all_cards_history.latest_db_path())
     tcgmarketplace.export_my_listings(Path(__file__).parent / "docs" / "my_listings.json")

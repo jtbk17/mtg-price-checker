@@ -82,7 +82,9 @@ def send_reminders():
         return
     unpaid, undropped = stalled(fetch_orders(passcode))
     if unpaid or undropped:
-        telegram_notify.send_message(message(unpaid, undropped))
+        if not telegram_notify.send_message(message(unpaid, undropped)):
+            logger.warning("Order reminders weren't sent — the next run tries again")
+            return
         logger.info("Reminded about %d unpaid and %d undropped order(s)", len(unpaid), len(undropped))
     db.mark_ran_today("order_reminders_sent")
 
