@@ -2,56 +2,55 @@ name: Check TCGMP order statuses
 
 # Order numbers, statuses and cards only: this repo's logs are public.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      order_ids:
+        description: "Order IDs, separated by spaces or commas (blank = every order in the notifications)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - run: pip install requests
 
-      - name: Print all order statuses
+      - name: Print order statuses
         env:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          ORDER_IDS: ${{ github.event.inputs.order_ids }}
         run: |
           python - <<'EOF'
-          import sys, requests, json
+          import os, sys
           sys.path.insert(0, ".")
+          import auto_tcgmp_sync as sync
           import tcgmarketplace
 
-          token = tcgmarketplace.get_token()
-          BASE = tcgmarketplace.BASE_URL
-          h = {"Authorization": token}
-
-          notifs = requests.get(f"{BASE}/notification/view-all", headers=h, timeout=15).json().get("data", {}).get("data") or []
-          seen, order_ids = set(), []
-          for n in notifs:
-              if n.get("type") == 1:
-                  ref = n.get("ref_id")
-                  if ref and ref not in seen:
-                      seen.add(ref); order_ids.append(ref)
-
-          STATUS = {1: "Pending drop-off", 2: "Completed", 3: "3 (completed?)", 4: "4 (cancelled?)", 5: "Status 5", 6: "Status 6", 7: "Status 7", 8: "Status 8", 9: "Status 9"}
-          print(f"{'Order ID':<20} {'Status':<20} {'Date':<18} {'Amount':>8}  Items")
-          print("-" * 110)
-          for oid in order_ids:
-              raw = requests.get(f"{BASE}/order/{oid}", headers=h, timeout=10).json()
-              d = raw.get("data", {}).get("data") or []
-              if not d:
-                  print(f"{oid:<20} {'no data':<20}")
+          headers = {"Authorization": tcgmarketplace.get_token()}
+          ids = os.environ["ORDER_IDS"].replace(",", " ").split() or sync.notified_ids(headers)
+          for oid in ids:
+              try:
+                  o = sync.read_order(oid, headers)
+              except Exception as exc:
+                  print(f"{oid:<14} couldn't be read ({type(exc).__name__})")
                   continue
-              o = d[0]
-              items = o.get("items", [])
-              name = (items[0]["name"].strip() if items else "?") + (f" (+{len(items)-1} more)" if len(items) > 1 else "")
-              amt = o.get("amount_to_receive")
-              amt_str = f"${float(amt):>7.2f}" if amt is not None else "    None"
-              status_code = o.get("status")
-              print(f"{oid:<20} {STATUS.get(status_code, f'status={status_code}'):<20} {o.get('created_date',''):<18} {amt_str}  {name}")
+              if not o:
+                  print(f"{oid:<14} no such order")
+                  continue
+              # Codes only, never free text: a note could name the buyer.
+              codes = {k: v for k, v in o.items() if any(w in k.lower() for w in ("status", "cancel", "refund"))
+                       and (v is None or isinstance(v, (int, float, bool)))}
+              cards = ", ".join(f"{i['quantity']}x {i['name'].strip()}" for i in o.get("items", []))
+              print(f"{oid:<14} status {o.get('status')}  {o.get('created_date', '')}  {codes}  {cards}")
           EOF
