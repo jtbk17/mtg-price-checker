@@ -349,6 +349,7 @@
       </form>
       <div id="orders-summary" class="totals" hidden></div>
       <div id="orders-paid" class="paid-panel" hidden></div>
+      <div id="orders-missing" class="paid-panel" hidden></div>
       <div id="orders-dropoffs" class="paid-panel" hidden></div>
       <div id="orders-list" class="card-grid"></div>
     </section>
@@ -1357,12 +1358,13 @@
     const SHEET_FINISH_LABELS = Object.fromEntries(Object.entries(SHEET_FINISHES).map(([label, value]) => [value, label]));
     const AWAITING = "Awaiting payment";
     const UNDO_HOURS = 24;
-    const ORDER_STATUS_CLASS = { [AWAITING]: "ck-buylist", Paid: "tcg-marketplace", Sold: "margin", Cancelled: "meta" };
+    const ORDER_STATUS_CLASS = { [AWAITING]: "ck-buylist", Paid: "tcg-marketplace", Sold: "margin", Cancelled: "meta", "Put back": "delta down" };
     let saleOrders = null;  // null until loaded, and while not connected
 
     // What the deployed Apps Script supports (its VERSION; 0 before it had one).
     let scriptVersion = 0;
     let salesSummary = null;  // Apps Script v5+: sales per period
+    let missingCards = [];    // Apps Script v19+: copies not found in their slot
     let dropOffs = null;      // Apps Script v12+: one summary per owner per drop-off day
     let dropOffsShowAll = false;
 
@@ -1551,6 +1553,7 @@
       decksByOwner = data.decks || {};
       salesSummary = data.sales || null;
       dropOffs = data.dropOffs || null;
+      missingCards = data.missing || [];
       renderOrders();
       renderTcgmpSync();
       renderIntake();
@@ -1585,9 +1588,10 @@
       }
       renderSalesSummary();
       renderPaidPanel();
+      renderMissing();
       renderDropOffs();
       // Open orders first (awaiting payment, then paid), newest first within each.
-      const rank = (o) => ({ [AWAITING]: 0, Paid: 1 })[o.status] ?? 2;
+      const rank = (o) => ({ "Put back": 0, [AWAITING]: 1, Paid: 2 })[o.status] ?? 3;
       const sorted = [...saleOrders].sort((a, b) => rank(a) - rank(b) || (b.offered || "").localeCompare(a.offered || ""));
       container.innerHTML = sorted.length
         ? ""
@@ -1658,6 +1662,24 @@
       el.hidden = false;
     }
 
+    // Copies that weren't in their slot. They stay out of stock until found.
+    function renderMissing() {
+      const el = document.getElementById("orders-missing");
+      el.hidden = !missingCards.length;
+      el.innerHTML = `<h3>Missing (${missingCards.reduce((n, m) => n + m.qty, 0)})</h3><p class="meta">Out of stock until they turn up. A card missing from one slot is often in another.</p>
+        <ul class="pick-list">${missingCards.map((m) => `<li><span><strong>${escapeHtml(m.location)}</strong> <span class="meta">(row ${m.row})</span> · ${nameButton(m.name)}${m.qty > 1 ? ` ×${m.qty}` : ""} ${finishTag(m.finish)} <span class="meta">· ${escapeHtml(m.owner)} · since ${shortDate(m.since)}</span></span> <span class="card-actions"></span></li>`).join("")}</ul><div class="order-error"></div>`;
+      el.querySelectorAll(".card-actions").forEach((actions, i) => {
+        actionButton(actions, "Found, back in slot", async () => {
+          const failed = busy(actions, el.querySelector(".order-error"));
+          try {
+            await change("found", { owner: missingCards[i].owner, line: missingCards[i].line });
+          } catch (err) {
+            failed(err);
+          }
+        });
+      });
+    }
+
     // Which copy to grab: foil and etched stand out from the normal ones.
     function finishTag(finish) {
       const label = SHEET_FINISH_LABELS[finish] || finish || "Normal";
@@ -1674,7 +1696,8 @@
       const paid = saleOrders
         .filter((o) => o.status === "Paid")
         .flatMap((o) => {
-          const allPulls = byLocation(o.pulls && o.pulls.length ? o.pulls : [{ location: o.location, row: o.inventoryRow, qty: o.qty }]);
+          const allPulls = byLocation(o.pulls && o.pulls.length ? o.pulls : scriptVersion >= 19 ? [] : [{ location: o.location, row: o.inventoryRow, qty: o.qty }]);
+          if (o.short) allPulls.push({ location: "", row: null, qty: o.short });
           // Split pulls by box so each box gets its own row.
           const byBox = {};
           allPulls.forEach((p) => { const b = boxOf(p.location); (byBox[b] = byBox[b] || []).push(p); });
@@ -1689,14 +1712,13 @@
           ? `<span class="play-copy-ref">${nameButton(order.name)}<span class="play-copy-tooltip"><img src="${escapeHtml(imgUrl)}" alt="" loading="lazy"></span></span>`
           : nameButton(order.name);
         const lineQty = pulls.reduce((s, p) => s + p.qty, 0);
-        const pullsJson = escapeHtml(JSON.stringify(pulls));
         return `<li><label><input type="checkbox">
-            <span>${pulls.map((p) => `<strong>${escapeHtml(p.location)}</strong>${pulls.length > 1 ? ` ×${p.qty}` : ""}${p.row ? ` <span class="meta">(row ${p.row})</span>` : ""}`).join(", ")}
+            <span>${pulls.map((p) => `<strong>${escapeHtml(p.location || "Needs another copy")}</strong>${pulls.length > 1 ? ` ×${p.qty}` : ""}${p.row ? ` <span class="meta">(row ${p.row})</span>` : ""}`).join(", ")}
             · ${nameHtml}${lineQty > 1 ? ` ×${lineQty}` : ""} ${finishTag(order.finish)}${order.setCode ? ` <span class="meta">[${escapeHtml(order.setCode)}${order.collector ? ` #${escapeHtml(order.collector)}` : ""}]</span>` : ""}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}${tcgmpNote(order.tcgmp)}</span></label>
-            <span class="missing-area"><button class="action-btn missing-btn meta" style="font-size:0.75em;padding:1px 6px;margin-left:6px;"
+            ${(scriptVersion >= 19 ? pulls.map((p) => [p]) : [pulls]).map((some) => `<span class="missing-area"><button class="action-btn missing-btn meta" style="font-size:0.75em;padding:1px 6px;margin-left:6px;"
               data-owner="${escapeHtml(order.owner)}" data-id="${escapeHtml(order.id)}"
               data-scryfall="${escapeHtml(order.scryfallId)}" data-finish="${escapeHtml(order.finish)}"
-              data-pulls="${pullsJson}">Missing?</button></span></li>`;
+              data-pulls="${escapeHtml(JSON.stringify(some))}">${!some[0].location ? "Pick another copy" : pulls.length > 1 && scriptVersion >= 19 ? `${escapeHtml(some[0].location)} row ${some[0].row} missing?` : "Missing?"}</button></span>`).join("")}</li>`;
       };
       const attachMissingHandlers = (container) => {
         container.querySelectorAll(".missing-btn").forEach((missingBtn) => {
@@ -1704,10 +1726,25 @@
           const pulls = JSON.parse(pullsRaw);
           const missingArea = missingBtn.parentElement;
           missingBtn.onclick = async () => {
+            // Out of stock first, whatever happens next: a card nobody can
+            // find must not go back on sale. The order then asks for another.
+            if (scriptVersion >= 19 && pulls[0].row) {
+              const n = pulls[0].qty === 1 ? 1 : Number(prompt(`How many of the ${pulls[0].qty} copies at ${pulls[0].location} are missing?`, pulls[0].qty));
+              if (!n || (pulls[0].qty === 1 && !confirm(`Mark the copy at ${pulls[0].location} as missing? It comes out of stock until it's found.`))) return;
+              missingBtn.disabled = true;
+              try {
+                await change("missing", { owner, id, fromRow: pulls[0].row, fromOwner: pulls[0].pullOwner || owner, qty: n });
+              } catch (e) {
+                missingBtn.disabled = false;
+                missingArea.insertAdjacentHTML("beforeend", `<span class="meta" style="color:red"> ${escapeHtml(e.message)}</span>`);
+              }
+              return;
+            }
+            const label = missingBtn.textContent;
             missingBtn.disabled = true;
             missingBtn.textContent = "…";
             try {
-              const data = await sheetsApi("findAlternatives", { scryfallId: scryfall, finish });
+              const data = await sheetsApi("findAlternatives", { id, scryfallId: scryfall, finish });
               missingArea.innerHTML = "";
               const alts = data.alternatives || [];
               if (!alts.length) {
@@ -1790,7 +1827,7 @@
               missingArea.appendChild(noneBtn);
             } catch (e) {
               missingBtn.disabled = false;
-              missingBtn.textContent = "Missing?";
+              missingBtn.textContent = label;
               missingArea.insertAdjacentHTML("beforeend", `<span class="meta" style="color:red"> ${escapeHtml(e.message)}</span>`);
             }
           };
@@ -1970,6 +2007,7 @@
       })[order.status] || order.status;
       const el = document.createElement("div");
       el.className = "card";
+      const returning = order.status === "Put back";
       el.innerHTML = `
         ${cardImageHtml(item || orderImage(order))}
         <div class="name">${nameButton(order.name)}${order.qty > 1 ? ` <span class="meta">×${order.qty}</span>` : ""}</div>
@@ -1977,7 +2015,7 @@
         <div class="meta">${escapeHtml(SHEET_FINISH_LABELS[order.finish] || order.finish)} · ${escapeHtml(order.type || "WTB")} · ${escapeHtml(order.owner)}</div>
         <div class="price">${formatPrice(order.price)}${order.qty > 1 && order.price != null ? ` <span class="meta">×${order.qty} = ${formatPrice(order.price * order.qty)}</span>` : ""}</div>
         ${order.price != null && order.status !== "Cancelled" ? `<div class="meta">${saleFeeNote(order.type, order.price * order.qty)}</div>` : ""}
-        <div class="${ORDER_STATUS_CLASS[order.status] || "meta"}"><strong>${escapeHtml(status)}</strong></div>
+        <div class="${ORDER_STATUS_CLASS[order.status] || "meta"}"><strong>${escapeHtml(returning ? `Cancelled after pulling · put it back in ${pulledFrom(order)}` : status)}</strong></div>
         <div class="card-actions"></div>
         <div class="order-error"></div>
       `;
@@ -2057,16 +2095,46 @@
         }
       }
 
-      if (order.status === AWAITING) {
+      // One tick per copy, so a card that isn't there is noticed before the
+      // order says it was pulled.
+      function tickPulls() {
+        const version = [order.setCode ? order.setCode.toUpperCase() : "", order.collector ? `#${order.collector}` : ""].filter(Boolean).join(" ");
+        const each = byLocation(order.pulls).flatMap((p) => Array.from({ length: p.qty }, () => p));
+        actions.innerHTML = each.map((p) => `<label class="pick"><input type="checkbox"> ${p.pullOwner && p.pullOwner !== order.owner ? `${escapeHtml(p.pullOwner)} ` : ""}${escapeHtml(p.location)} <span class="meta">row ${p.row}${version ? ` · ${escapeHtml(version)}` : ""}</span> ${finishTag(order.finish)}</label>`).join("");
+        const ticks = [...actions.querySelectorAll("input")];
+        const done = actionButton(actions, "Confirm pull", () => run("confirmPull"), true);
+        const refresh = () => (done.disabled = ticks.some((t) => !t.checked));
+        ticks.forEach((t) => t.addEventListener("change", refresh));
+        actionButton(actions, "Back", () => renderOrders());
+        refresh();
+      }
+
+      if (returning) {
+        actionButton(actions, "Back in slot", () => run("backInSlot"), true);
+        actionButton(actions, "Rescan it somewhere else", () => {
+          if (confirm("Mark the original slot as gone and rescan the card into a new location?")) run("cancelAndRescan");
+        });
+      } else if (order.status === AWAITING) {
         showWhereToTake(order, el.querySelector(".card-actions"));
         actionButton(actions, gog ? "Pull it" : "Buyer paid", choosePullLocation, true);
         actionButton(actions, gog ? "Cancel" : "Buyer cancelled", () => run("cancel"));
       } else if (order.status === "Paid") {
-        if (!order.pulledOn) actionButton(actions, gog ? "Confirm I pulled it" : "Confirm pull", () => run("confirmPull"), true);
+        if (order.short) {
+          error.textContent = `Needs ${order.short} more: pick another copy in the pull list above`;
+        } else if (!order.pulledOn) {
+          actionButton(actions, gog ? "Confirm I pulled it" : "Confirm pull", () => (scriptVersion >= 19 && order.qty > 1 ? tickPulls() : run("confirmPull")), true);
+        }
         actionButton(actions, gog ? "Sold at GOG" : "Dropped off", () => run("droppedOff"), !!order.pulledOn);
-        actionButton(actions, gog ? "GOG didn't take it — put back" : "Cancelled — put back", () => {
-          if (confirm(`Put ${order.qty} back in the box at ${pulledFrom(order)}?`)) run("cancel");
-        });
+        if (scriptVersion >= 19) {
+          // Pulled copies wait under "Put back" until they're in their slot.
+          actionButton(actions, gog ? "GOG didn't take it" : "Cancelled", () => {
+            if (confirm(`Cancel this order?${order.pulledOn ? " It will ask you to put the card back." : ""}`)) run("cancel", { toPutBack: true });
+          });
+        } else {
+          actionButton(actions, gog ? "GOG didn't take it — put back" : "Cancelled — put back", () => {
+            if (confirm(`Put ${order.qty} back in the box at ${pulledFrom(order)}?`)) run("cancel");
+          });
+        }
         if (order.pulls.length) actionButton(actions, "Cancel — will rescan", () => {
           if (confirm(`Mark the original slot as gone and rescan the card into a new location?`)) run("cancelAndRescan");
         });
@@ -2077,7 +2145,7 @@
       const changedAt = order.status === "Paid" ? order.paid : order.closed;
       if (scriptVersion >= 5 && changedAt && Date.now() - new Date(changedAt).getTime() < UNDO_HOURS * 60 * 60 * 1000) {
         const label = (gog ? { Paid: "Undo pull", Sold: "Undo sold" } : { Paid: "Undo paid", Sold: "Undo drop-off" })[order.status]
-          || (order.status === "Cancelled" ? "Undo cancel" : null);
+          || (order.status === "Cancelled" || returning ? "Undo cancel" : null);
         if (label) actionButton(actions, label, () => run("undo"));
       }
       return el;
@@ -2087,10 +2155,10 @@
       const finish = SHEET_FINISHES[item.printing];
       const mine = (o) => o.owner === item.owner && o.scryfallId === item.card_id && o.finish === finish;
       const open = saleOrders.filter((o) => mine(o) && (o.status === AWAITING || o.status === "Paid"));
-      // Paid orders may not be pulled yet (confirmPull sets Pulled); only
-      // awaiting-payment orders are subtracted here — inBox drops once confirmed.
-      const awaitingQty = open.filter((o) => o.status === AWAITING).reduce((n, o) => n + o.qty, 0);
-      const available = (item.quantity || 1) - awaitingQty - kept;
+      // Copies leave the count once their pull is confirmed; until then they're
+      // still in it, promised to an order.
+      const promised = open.filter((o) => !o.pulledOn).reduce((n, o) => n + o.qty, 0);
+      const available = (item.quantity || 1) - promised - kept;
 
       if (open.length) {
         const note = document.createElement("div");

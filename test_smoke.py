@@ -13,7 +13,7 @@ import os
 import tempfile
 import time
 import unittest
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from unittest import mock
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -2791,49 +2791,30 @@ class ListingSalesTests(unittest.TestCase):
         self.assertEqual(self.sales_file.stat().st_mtime_ns, before)
 
 
-class OrderRemindersTests(unittest.TestCase):
-    def _order(self, status, offered=None, paid=None, qty=1):
-        return {"status": status, "name": "Card", "owner": "Shared", "qty": qty, "offered": offered, "paid": paid}
+class DailyMessageTests(unittest.TestCase):
+    def _text(self, orders=(), problems=(), statuses=(), missing=()):
+        import daily_message
+        now = datetime(2026, 12, 26, 9, tzinfo=timezone(timedelta(hours=8)))
+        return daily_message.text(now, dict(problems), {"orders": list(orders), "missing": list(missing)}, dict(statuses))
 
-    def test_stalled_picks_out_late_unpaid_and_undropped_orders_only(self):
-        from datetime import datetime, timezone
+    def _order(self, status, tcgmp="", paid="2026-12-26T00:00:00Z", **extra):
+        return {"id": "o1", "status": status, "name": "Card", "owner": "Shared", "qty": 1, "tcgmp": tcgmp, "paid": paid,
+                "offered": paid, "pulls": [{"location": "B01-02", "row": 3, "qty": 1}], "pulledOn": "", **extra}
 
-        import order_reminders as orr
+    def test_three_lines_when_all_is_well(self):
+        text = self._text([self._order("Paid", "A"), self._order("Paid", "A", pulledOn="2026-12-26"), self._order("Sold", "B")])
+        self.assertEqual(len(text.split("\n")), 3)
+        self.assertIn("all well", text)
+        self.assertIn("1 order to drop off, 1 card still to pull", text)
 
-        now = datetime(2026, 11, 21, 12, tzinfo=timezone.utc)
-        orders = [
-            self._order("Awaiting payment", offered="2026-11-18T12:00:00.000Z"),  # 3 days: remind
-            self._order("Awaiting payment", offered="2026-11-20T12:00:00.000Z"),  # 1 day: not yet
-            self._order("Paid", offered="2026-11-10T00:00:00Z", paid="2026-11-17T12:00:00.000Z"),  # 4 days: remind
-            self._order("Paid", offered="2026-11-10T00:00:00Z", paid="2026-11-20T12:00:00.000Z"),  # 1 day: not yet
-            self._order("Sold", offered="2026-11-01T00:00:00Z"),
-        ]
-        unpaid, undropped = orr.stalled(orders, now)
-        self.assertEqual((len(unpaid), len(undropped)), (1, 1))
-        text = orr.message(unpaid, undropped, now)
-        self.assertIn("Buyer hasn't paid", text)
-        self.assertIn("Paid, not dropped off", text)
-        self.assertIn("3 days", text)
-
-    def test_gog_sale_waits_on_pulling_not_a_buyer(self):
-        from datetime import datetime, timezone
-
-        import order_reminders as orr
-
-        now = datetime(2026, 11, 21, 12, tzinfo=timezone.utc)
-        gog = dict(self._order("Awaiting payment", offered="2026-11-18T12:00:00.000Z"), type="GOG")
-        unpaid, undropped = orr.stalled([gog], now)
-        text = orr.message(unpaid, undropped, now)
-        self.assertIn("Not pulled for GOG yet", text)
-        self.assertNotIn("Buyer hasn't paid", text)
-        self.assertIn("to GOG", text)
-
-    def test_no_passcode_means_no_reminder(self):
-        import order_reminders as orr
-
-        with patch.dict(os.environ, {"SHEETS_PASSCODE": ""}), patch.object(orr, "fetch_orders") as mock_fetch:
-            orr.send_reminders()
-        mock_fetch.assert_not_called()
+    def test_problems_come_first_then_what_waits_on_you(self):
+        text = self._text(
+            [self._order("Paid", "OLD", paid="2026-12-20T00:00:00Z"), self._order("Paid", "GONE", paid="2026-12-20T00:00:00Z"),
+             self._order("Put back"), self._order("Awaiting payment", paid="2026-12-22T00:00:00Z")],
+            {"x": "SG1: it's <odd>"}, {"GONE": 4}, [{"name": "Lost", "owner": "Joel", "location": "B02-01", "since": "2026-12-25T00:00:00Z"}])
+        places = [text.index(w) for w in ("it's &lt;odd&gt;", "Put these back", "Lost (Joel, B02-01), 1 day", "OLD: 1 card, 6 days", "not paid or pulled")]
+        self.assertEqual(places, sorted(places))
+        self.assertNotIn("GONE", text)
 
     def test_listing_drop_message_names_the_card(self):
         import listing_sales
@@ -3210,6 +3191,7 @@ class StockTests(unittest.TestCase):
         order = {"order_id": "SG1", "items": [{"name": "[MH3] X (V1)", "foil": "1", "collector": "5", "quantity": 1}]}
         self.assertEqual(free([], [order]), 2)
         self.assertEqual(free([sale], [order]), 2)  # in the sheet already: counted once
+        self.assertEqual(free([dict(sale, pulls=[], short=1)]), 2)  # a missing copy still needs replacing
 
 
 class OrderProblemTests(unittest.TestCase):
@@ -3225,12 +3207,8 @@ class OrderProblemTests(unittest.TestCase):
             told = a.tell_about(found, {}, noon)
             a.tell_about(found, told, noon)
             send.assert_called_once()
-            # Still unsolved: again the next morning, not overnight.
-            self.assertEqual(a.tell_about(found, told, datetime(2026, 12, 27, 3, tzinfo=a.SGT)), told)
-            a.tell_about(found, told, datetime(2026, 12, 27, 8, 30, tzinfo=a.SGT))
+            a.tell_about(dict(found, new="x"), told, datetime(2026, 12, 27, 3, tzinfo=a.SGT))  # not overnight
             send.assert_called_once()
-            a.tell_about(found, told, datetime(2026, 12, 27, 9, tzinfo=a.SGT))
-            self.assertEqual(send.call_count, 2)
 
     def test_a_message_that_was_not_sent_is_not_marked_told(self):
         import auto_tcgmp_sync as a
@@ -3289,10 +3267,45 @@ class OrderJobTests(unittest.TestCase):
             {"orderId": o["order_id"], "lineKey": o["order_id"] + ":0", "card": "[X] Card", "why": "no copy",
              "action": "unmatched" if o["order_id"] in self.unmatched else "linked"} for o in payload["orders"]]}
 
-    def _run(self):
+    def _run(self, daily_sent=True):
         self.posts, self.sent, self.asked = [], [], []
+        if daily_sent:
+            state = json.loads(self.out.read_text()) if self.out.exists() else {}
+            self.out.write_text(json.dumps({"following": {}, **state, "daily": "2026-12-26"}))
         self.a.run(self.noon)
         return json.loads(self.out.read_text())
+
+    def test_the_daily_message_goes_out_once_and_repeats_problems(self):
+        self.status = {"A": 4}
+        self.sheet = [self._paid("A", "o1", qty=1)]
+        self._run(daily_sent=False)
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("Orders, 26 Dec", self.sent[0])
+        self.assertIn("cancelled on TCGMP", self.sent[0])
+        self._run(daily_sent=False)
+        self.assertEqual(self.sent, [])
+        self.noon += timedelta(days=1)
+        self._run(daily_sent=False)
+        self.assertIn("cancelled on TCGMP", self.sent[0])
+
+    def test_a_short_order_is_never_dropped_off(self):
+        self.status = {"A": 7}
+        self.sheet = [self._paid("A", "o1", short=1)]
+        self._run()
+        self.assertEqual(self._dropped(), [])
+        self.assertIn("doesn't say which copy", self.sent[0])
+
+    def test_holds_are_only_cleared_when_every_order_could_be_read(self):
+        self.notified, self.status = ["A", "B"], {"A": 1, "B": "down"}
+        everything = lambda: [p["all"] for p in self.posts if p["action"] == "tcgmpSync"]
+        self._run()
+        self.assertEqual(everything(), [False])
+        self.status["B"] = 1
+        self._run()
+        self.assertEqual(everything(), [True])
+        self.status["B"] = 3  # nobody knows what this means yet: it may still need its copy
+        self._run()
+        self.assertEqual(everything(), [False])
 
     def _paid(self, number, id_, **extra):
         return {"owner": "Shared", "id": id_, "name": "Card", "status": "Paid", "tcgmp": number, "pulls": [{"row": 1}], "pulledOn": "2026-12-25", **extra}

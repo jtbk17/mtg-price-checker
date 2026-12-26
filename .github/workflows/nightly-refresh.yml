@@ -210,7 +210,6 @@ jobs:
         run: |
           python market_alerts.py
           python news_signals.py --early-warnings
-          python order_reminders.py
 
       # Runs regardless of whether the steps above succeeded, so
       # whatever each one managed to write locally (price refresh,
@@ -257,7 +256,7 @@ jobs:
       - name: Fail the job if sending alerts/early warnings crashed
         if: steps.alerts.outcome == 'failure'
         run: |
-          echo "market_alerts.py, news_signals.py --early-warnings or order_reminders.py threw an error earlier in this run (see 'Send market alerts and early warnings' step above) — database upload still ran regardless." >&2
+          echo "market_alerts.py or news_signals.py --early-warnings threw an error earlier in this run (see 'Send market alerts and early warnings' step above) — database upload still ran regardless." >&2
           exit 1
 
   # List all unlisted inventory on TCGMP immediately after tonight's fresh

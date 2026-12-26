@@ -41,7 +41,7 @@ def drop_off(sheet_orders, statuses, post):
         key, card = f"{o['tcgmp']}:{o['id']}", f"{o['tcgmp']} {o.get('name', '?')}"
         if status not in COMPLETED_STATUSES:
             problems[key] = f"{card}: {odd_status(status)}"
-        elif not o.get("pulls"):
+        elif not o.get("pulls") or o.get("short"):
             problems[key] = f"{card}: handed over, but the sheet doesn't say which copy it was"
         elif not o.get("pulledOn"):
             # Without a confirmed pull, "Pulled" on that row may belong to

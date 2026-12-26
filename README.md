@@ -79,7 +79,7 @@ Deploy via the Cloudflare dashboard. Worker secrets: `GITHUB_TOKEN`,
 | `delist-review.yml` | Manual | Delist (or relist) doubtful listings |
 | `sync-completed-orders.yml` | Manual | Record completed TCGMP sales the 5-minute sync missed; previews unless `dry_run` is `false` |
 | `check-order-status.yml` | Manual | Print the status of every TCGMP order |
-| `market-alerts.yml` | Manual | Mark drop-offs, then send the nightly alerts and reminders |
+| `market-alerts.yml` | Manual | Send the nightly price alerts again |
 | `telegram-check.yml` | Manual | Print Telegram webhook status |
 | `tests.yml` | Push to `main` that changes code | Smoke tests + e2e Playwright orders tests |
 

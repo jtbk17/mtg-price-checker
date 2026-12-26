@@ -63,7 +63,7 @@ def main(argv=None):
         print(f"Previewing only until version {auto_tcgmp_sync.EXACT_VERSIONS} is deployed")
         args.apply = False
 
-    rows = auto_tcgmp_sync.sync_to_sheets(passcode, orders, apply=args.apply)
+    rows = auto_tcgmp_sync.sync_to_sheets(passcode, orders, apply=args.apply, closed=True)
     auto_tcgmp_sync.print_rows(rows)
     if args.notify:
         lines = [f"{r['orderId']} {r['card']}: " + ("recorded" if args.apply else "missing from the sheets")

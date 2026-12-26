@@ -79,8 +79,9 @@ const RECENT_DAYS = 14;
 // drop-off day for each sheet; 13: decks; 14: TCGMP order sync;
 // 15: manual pull confirmation — Pulled is no longer auto-set on payment;
 // 17: each order records when its pull was confirmed, "Pulled on";
-// 18: a TCGMP order only matches the exact version it sold).
-const VERSION = 18;
+// 18: a TCGMP order only matches the exact version it sold;
+// 19: every order holds its copies, Missing cards, and "Put back").
+const VERSION = 19;
 const BOXES_TAB = "Boxes";
 const BOXES_HEADERS = ["Box", "Slots", "Set"];
 const BOX_PATTERN = /^B\d{2}$/;
@@ -138,6 +139,13 @@ const AWAITING = "Awaiting payment";
 const PAID = "Paid";
 const SOLD = "Sold";
 const CANCELLED = "Cancelled";
+// Cancelled after its copies were pulled: they're in someone's hand, so they
+// only count as in the box again once "Back in slot" says so.
+const RETURNING = "Put back";
+// Copies that weren't where the sheet says. They count as Pulled (out of the
+// boxes, so nothing can sell them) until they're found.
+const MISSING_TAB = "Missing";
+const MISSING_HEADERS = ["Line", "Card", "Set", "Finish", "Scryfall ID", "Qty", "Location", "Inventory row", "Order", "Missing since", "Found"];
 
 function doPost(e) {
   let result;
@@ -226,7 +234,7 @@ const ACTIONS = {
     if (order.status === PAID) {
       order.pulls.forEach((p) => {
         const pullInv = p.pullOwner ? readInventory(p.pullOwner) : inv;
-        const row = pullInv.rows.find((r) => r.row === p.row);
+        const row = rowOf(pullInv.rows, order, p);
         if (row && order.pulledOn && row.pulled >= p.qty) pullInv.add(row, "Pulled", -p.qty);
       });
       update({ "Status": AWAITING, "Location": "", "Inventory row": "", "Paid": "", "Pulled on": "" });
@@ -236,6 +244,8 @@ const ACTIONS = {
         pi.add(row, "Pulled", qty);
       });
       update({ "Status": PAID, "Closed": "", "Pulled on": order.pulledOn ? new Date(order.pulledOn) : new Date() });
+    } else if (order.status === RETURNING) {
+      update({ "Status": PAID, "Closed": "" });  // its copies never went back
     } else if (order.status === CANCELLED && order.pulls.length) {
       // Restore PAID status only. Pulled is not restored because we can't
       // distinguish "cancelled before pull" from "cancelled after pull" once
@@ -259,10 +269,11 @@ const ACTIONS = {
     const invs = {};
     const toProcess = found.filter(({ owner, order }) => {
       if (order.status !== PAID) throw new Error(`${order.name} is ${order.status}, not ${PAID}`);
+      if (!order.pulledOn || order.short) return false;
       const inv = invs[owner] || (invs[owner] = readInventory(owner));
       return order.pulls.length > 0 && order.pulls.every((p) => {
         const pullInv = p.pullOwner ? (invs[p.pullOwner] || (invs[p.pullOwner] = readInventory(p.pullOwner))) : inv;
-        const row = pullInv.rows.find((r) => r.row === p.row);
+        const row = rowOf(pullInv.rows, order, p);
         return row && row.pulled >= p.qty;
       });
     });
@@ -366,7 +377,7 @@ const ACTIONS = {
 
   // Inventory rows holding this printing with copies still in the box.
   locations(req) {
-    return { locations: locationsOf(readInventory(req.owner), req.scryfallId, req.finish) };
+    return { locations: locationsOf(stockBooks().find((b) => b.owner === req.owner).inv, req.scryfallId, req.finish, "left") };
   },
 
   // All in-box locations for a card across every owner's inventory.
@@ -375,10 +386,11 @@ const ACTIONS = {
   findAlternatives(req) {
     const result = [];
     const owners = [];
+    const books = stockBooks([], req.id);
     for (const owner of Object.keys(SHEET_PROPERTIES)) {
       if (!sheetIdFor(owner)) continue;
       owners.push(owner);
-      const locs = locationsOf(readInventory(owner), req.scryfallId, req.finish);
+      const locs = locationsOf(books.find((b) => b.owner === owner).inv, req.scryfallId, req.finish, "free");
       if (locs.length) result.push({ owner, locations: locs });
     }
     return { alternatives: result, owners };
@@ -401,7 +413,7 @@ const ACTIONS = {
     if (order.pulls.length) {
       order.pulls.forEach((p) => {
         const pullInv = p.pullOwner ? readInventory(p.pullOwner) : inv;
-        const row = pullInv.rows.find((r) => r.row === p.row);
+        const row = rowOf(pullInv.rows, order, p);
         if (row && order.pulledOn && row.pulled >= p.qty) {
           pullInv.add(row, "Pulled", -p.qty);
           pullInv.add(row, "Sold", p.qty);
@@ -451,36 +463,40 @@ const ACTIONS = {
     const pullIdx = hasOldPull ? order.pulls.findIndex((p) => p.row === req.fromRow && ownerOf(p) === fromOwner) : -1;
     if (hasOldPull && pullIdx < 0) throw new Error(`Pull from row ${req.fromRow} not found on this order`);
     const oldPull = hasOldPull ? order.pulls[pullIdx] : null;
-    const qty = oldPull ? oldPull.qty : order.qty;
+    const qty = oldPull ? oldPull.qty : order.short;
+    if (!qty) throw new Error("This order already has all its copies");
     if (order.pulls.some((p) => p.row === req.toRow && ownerOf(p) === toOwner)) {
       throw new Error("This order already takes copies from that slot — pick another");
     }
-    if (toOwner !== req.owner && order.pulls.length > 1) {
+    // A copy to make up an order that has others already comes along as the
+    // other owner's, on the same order.
+    const joins = !hasOldPull && order.pulls.length > 0;
+    if (toOwner !== req.owner && order.pulls.length > 1 && !joins) {
       throw new Error("This order's copies come from several slots — it can't move to another owner in part");
     }
 
     // Check both rows before changing either, so a refusal changes nothing.
     const wasPulled = !!(oldPull && order.pulledOn);
-    const toInv = readInventory(toOwner);
+    const toInv = stockBooks([], order.id).find((b) => b.owner === toOwner).inv;
     const toRow = toInv.rows.find((r) => r.row === req.toRow);
     if (!toRow) throw new Error(`Row ${req.toRow} not found in ${toOwner}'s inventory`);
     if (toRow.scryfallId !== order.scryfallId || toRow.finish !== order.finish) {
       throw new Error("That Inventory row no longer holds this card — reload and pick again");
     }
-    if (toRow.inBox < qty) throw new Error(`Only ${toRow.inBox} in box at ${toRow.location}`);
+    if (toRow.free < qty) throw new Error(`Only ${toRow.free} free at ${toRow.location}`);
     if (wasPulled) {
       const fromInv = fromOwner === toOwner ? toInv : readInventory(fromOwner);
-      const fromRow = fromInv.rows.find((r) => r.row === req.fromRow);
+      const fromRow = rowOf(fromInv.rows, order, oldPull);
       if (!fromRow) throw new Error(`Row ${req.fromRow} not found in ${fromOwner}'s inventory`);
       if (fromRow.pulled < qty) throw new Error(`Pulled is only ${fromRow.pulled} at ${fromRow.location} — fix Sold/Pulled by hand`);
       fromInv.add(fromRow, "Pulled", -qty);
       fromInv.add(fromRow, "Sold", qty);
       toInv.add(toRow, "Pulled", qty);
     }
-    if (toOwner === req.owner) {
+    if (toOwner === req.owner || joins) {
       // Same owner: update the order's pull in place.
-      const newPull = { row: toRow.row, location: toRow.location, qty };
-      update(pullsColumns(oldPull ? order.pulls.map((p, i) => (i === pullIdx ? newPull : p)) : [newPull], req.owner));
+      const newPull = { row: toRow.row, location: toRow.location, qty, pullOwner: toOwner };
+      update(pullsColumns(oldPull ? order.pulls.map((p, i) => (i === pullIdx ? newPull : p)) : order.pulls.concat(newPull), req.owner, order.qty));
       return { order: findOrder(req.owner, req.id).order };
     }
     // Cross-owner: cancel original order (clear Location/Inventory row so undo
@@ -505,9 +521,11 @@ const ACTIONS = {
 
   // Brings TCGMP's paid, not yet dropped off orders (req.orders, from
   // docs/tcgmp_orders.json) into the sheets. Without req.apply it only says
-  // what it would do.
+  // what it would do. req.all says these are all of the open ones, so a hold
+  // for any other order is over. req.closed says they're long finished, so none
+  // needs a copy held.
   tcgmpSync(req) {
-    return { tcgmp: tcgmpSync(req.orders || [], !!req.apply, req.picks || {}) };
+    return { tcgmp: tcgmpSync(req.orders || [], !!req.apply, req.picks || {}, !!req.all, !!req.closed) };
   },
 
   // Marks an order's copies as physically pulled from the box. Called once
@@ -520,10 +538,59 @@ const ACTIONS = {
     // Pulled is a total per row, so only the order itself can say whether its
     // own copies are in it: a second tap would count them out twice.
     if (order.pulledOn) throw new Error("This order's pull is already confirmed");
+    if (order.short) throw new Error(`This order still needs ${order.short} more ${order.short === 1 ? "copy" : "copies"} — pick another slot first`);
     const inv = readInventory(req.owner);
     pulledRows(inv, order, "inBox").forEach(({ row, qty, inv: pi }) => pi.add(row, "Pulled", qty));
     update({ "Pulled on": new Date() });
     return { order: findOrder(req.owner, req.id).order };
+  },
+
+  // A copy that isn't in the slot an order points at: it leaves stock at once
+  // and goes on the Missing tab, and the order stays open for another copy.
+  // The order's other copies are unconfirmed, so its pull is checked again.
+  missing(req) {
+    const { order, update } = findOrder(req.owner, req.id);
+    if (order.status !== PAID) throw new Error(`Order is ${order.status}, not ${PAID}`);
+    const from = req.fromOwner || req.owner;
+    const at = order.pulls.findIndex((p) => p.row === Number(req.fromRow) && (p.pullOwner || req.owner) === from);
+    if (at < 0) throw new Error("This order doesn't take a copy from that slot — reload and try again");
+    const lost = Number(req.qty) || order.pulls[at].qty;
+    if (!Number.isInteger(lost) || lost < 1 || lost > order.pulls[at].qty) throw new Error("That's more copies than this order takes from there");
+    const wasPulled = !!order.pulledOn;
+    pulledRows(readInventory(req.owner), order, wasPulled ? "pulled" : "inBox").forEach(({ row, qty, inv }, i) => {
+      const delta = (i === at ? lost : 0) - (wasPulled ? qty : 0);
+      if (delta) inv.add(row, "Pulled", delta);
+    });
+    const sheet = missingSheet(from);
+    const values = { "Line": freshId(), "Card": order.name, "Set": order.set, "Finish": order.finish, "Scryfall ID": order.scryfallId,
+      "Qty": lost, "Location": order.pulls[at].location, "Inventory row": req.fromRow, "Order": order.id, "Missing since": new Date(), "Found": "" };
+    sheet.appendRow(MISSING_HEADERS.map((h) => values[h]));
+    const left = order.pulls.map((p, i) => (i === at ? Object.assign({}, p, { qty: p.qty - lost }) : p)).filter((p) => p.qty);
+    update(Object.assign({ "Pulled on": "" }, pullsColumns(left, req.owner, order.qty)));
+    return {};
+  },
+
+  // A missing copy turned up and is back in its slot.
+  found(req) {
+    const line = readMissing(req.owner).find((l) => l.line === String(req.line));
+    if (!line) throw new Error("That card isn't marked missing any more");
+    const inv = readInventory(req.owner);
+    const row = rowOf(inv.rows, line, line);
+    if (!row || row.pulled < line.qty) {
+      throw new Error(`Inventory row ${line.row} no longer holds this card at ${line.location} — fix Pulled by hand`);
+    }
+    inv.add(row, "Pulled", -line.qty);
+    missingSheet(req.owner).getRange(line.sheetRow, MISSING_HEADERS.indexOf("Found") + 1).setValue(new Date());
+    return {};
+  },
+
+  // The copies of an order cancelled after pulling are back where they were.
+  backInSlot(req) {
+    const { order, update } = findOrder(req.owner, req.id);
+    if (order.status !== RETURNING) throw new Error(`Order is ${order.status}, not waiting to be put back`);
+    pulledRows(readInventory(req.owner), order).forEach(({ row, qty, inv }) => inv.add(row, "Pulled", -qty));
+    update({ "Status": CANCELLED, "Pulled on": "" });
+    return {};
   },
 
   offer(req) {
@@ -539,7 +606,7 @@ const ACTIONS = {
     if (req.source && owners.some((o) => readOrders(o).orders.some((order) => order.source === req.source))) {
       throw new Error("That sale is already recorded");
     }
-    if (!req.source) checkKeep(req.owner, null, { name: req.name, scryfallId: req.scryfallId, finish: req.finish }, qty, null);
+    if (!req.source) checkFree(req.owner, { name: req.name, scryfallId: req.scryfallId, finish: req.finish }, qty);
     const id = freshId();
     const values = {
       "Order": id, "Status": AWAITING, "Card": req.name || "", "Set": req.set || "", "Finish": req.finish,
@@ -563,24 +630,25 @@ const ACTIONS = {
     if (total !== order.qty) throw new Error(`Picked ${total} of the ${order.qty} copies`);
 
     // Check every row before changing any, so a bad pick changes nothing.
-    const inv = readInventory(req.owner);
+    const inv = stockBooks().find((b) => b.owner === req.owner).inv;
     const rows = picks.map((p) => {
       const row = inv.rows.find((r) => r.row === p.row);
       if (!row || row.scryfallId !== order.scryfallId || row.finish !== order.finish) {
         throw new Error("An Inventory row no longer holds this card — reload and pick again");
       }
-      if (row.inBox < p.qty) throw new Error(`Only ${row.inBox} in the box at ${row.location}`);
+      if (row.left < p.qty) throw new Error(`Only ${row.left} free at ${row.location}`);
       return row;
     });
-    // checkKeep runs at listing time (record step); by the time a card is
+    // checkFree runs at listing time (record step); by the time a card is
     // being pulled, the sale is committed and fulfillment should not block.
-    update(Object.assign({ "Status": PAID, "Paid": new Date() }, pullsColumns(picks.map((p, i) => ({ row: p.row, location: rows[i].location, qty: p.qty })))));
+    update(Object.assign({ "Status": PAID, "Paid": new Date() }, pullsColumns(picks.map((p, i) => ({ row: p.row, location: rows[i].location, qty: p.qty })), req.owner, order.qty)));
     return { order: findOrder(req.owner, req.id).order };
   },
 
   droppedOff(req) {
     const { order, update } = findOrder(req.owner, req.id);
     if (order.status !== PAID) throw new Error(`Order is ${order.status}, not ${PAID}`);
+    if (order.pulls.length && !order.pulledOn) throw new Error("Confirm the pull first");
     const inv = readInventory(req.owner);
     pulledRows(inv, order).forEach(({ row, qty, inv: pi }) => {
       pi.add(row, "Pulled", -qty);
@@ -789,11 +857,15 @@ const ACTIONS = {
 
   cancel(req) {
     const { order, update } = findOrder(req.owner, req.id);
+    if (order.status === PAID && order.pulledOn && order.pulls.length && req.toPutBack) {
+      update({ "Status": RETURNING, "Closed": new Date() });
+      return { order: findOrder(req.owner, req.id).order };
+    }
     if (order.status === PAID) {
       const inv = readInventory(req.owner);
       order.pulls.forEach((p) => {
         const pullInv = p.pullOwner ? readInventory(p.pullOwner) : inv;
-        const row = pullInv.rows.find((r) => r.row === p.row);
+        const row = rowOf(pullInv.rows, order, p);
         if (row && order.pulledOn && row.pulled >= p.qty) pullInv.add(row, "Pulled", -p.qty);
       });
     } else if (order.status !== AWAITING) {
@@ -809,12 +881,12 @@ const ACTIONS = {
   // the user then rescans the card through intake to add it at a new location.
   cancelAndRescan(req) {
     const { order, update } = findOrder(req.owner, req.id);
-    if (order.status !== PAID) throw new Error(`Order is ${order.status}, not ${PAID}`);
+    if (order.status !== PAID && order.status !== RETURNING) throw new Error(`Order is ${order.status}, not ${PAID}`);
     if (!order.pulls.length) throw new Error("This order has no inventory row — use cancel instead");
     const inv = readInventory(req.owner);
     order.pulls.forEach((p) => {
       const pullInv = p.pullOwner ? readInventory(p.pullOwner) : inv;
-      const row = pullInv.rows.find((r) => r.row === p.row);
+      const row = rowOf(pullInv.rows, order, p);
       if (!row) return;
       if (order.pulledOn && row.pulled >= p.qty) pullInv.add(row, "Pulled", -p.qty);
       pullInv.add(row, "Sold", p.qty);
@@ -940,30 +1012,14 @@ function frontFace(name) {
   return cardKey(String(name || "").split(" // ")[0]);
 }
 
-function tcgmpSync(tcgmpOrders, apply, userPicks) {
+function tcgmpSync(tcgmpOrders, apply, userPicks, all, closed) {
   userPicks = userPicks || {};
-  const books = Object.keys(SHEET_PROPERTIES).filter(sheetIdFor).map((owner) => {
-    const inv = readInventory(owner);
-    return { owner, inv, orders: readOrders(owner).orders };
-  });
+  const ids = tcgmpOrders.map((t) => String(t.order_id));
+  const books = stockBooks(ids);
   // Either sheet can name the version of an order: its copy may be in the
   // other owner's box.
   const byId = {};
   books.forEach((book) => book.inv.rows.forEach((r) => (byId[r.scryfallId] = byId[r.scryfallId] || []).push(r)));
-  // Subtract inBox for copies already promised to Paid orders but not yet
-  // physically pulled, so this sync run doesn't claim the same copies again.
-  books.forEach((book) => {
-    book.orders.filter((o) => o.status === PAID).forEach((o) => {
-      o.pulls.forEach((p) => {
-        const pullBook = books.find((b) => b.owner === (p.pullOwner || book.owner));
-        if (!pullBook) return;
-        const row = pullBook.inv.rows.find((r) => r.row === p.row);
-        if (!row) return;
-        const unconfirmed = Math.max(0, p.qty - row.pulled);
-        row.inBox = Math.max(0, row.inBox - unconfirmed);
-      });
-    });
-  });
   const sameFinish = (finish, foil) => foil === null || (finish !== "normal") === foil;
   // Each sheet order can answer for one TCGMP line only.
   const used = {};
@@ -999,7 +1055,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     && (status !== SOLD || new Date(o.closed).getTime() >= recent)
     && (status === AWAITING || !created || new Date(status === SOLD ? o.closed : o.paid).getTime() >= new Date(created).getTime());
 
-  return lines.map((line) => {
+  const results = lines.map((line) => {
     const { id, lineKey, card } = line;
     const out = (action, extra) => Object.assign({ orderId: id, lineKey, card: card.label, qty: card.qty, action }, extra);
     const known = (hit, action) => out(action, { owner: hit.book.owner, id: hit.order.id, location: hit.order.location });
@@ -1026,11 +1082,12 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     if (unsure) return out("unmatched", { why: "the sheet has a sale of this card that doesn't say which version — add this order number to it by hand" });
     // No Listing order: card was auto-listed outside the dashboard. Search
     // inventory by name+finish to auto-create the Listing order on the fly.
-    if (!waiting) {
+    const made = !waiting;
+    if (made) {
       if (!card.set || !card.collector) return out("unmatched", { why: "TCGMP didn't say which version this is — trying again next sync" });
       const invMatches = [];
       books.forEach((book) => book.inv.rows.forEach((r) => {
-        if (r.inBox > 0 && sameVersion(r, card)) invMatches.push({ book, row: r });
+        if (r.free > 0 && sameVersion(r, card)) invMatches.push({ book, row: r });
       }));
       if (!invMatches.length) return out("unmatched", { why: "this exact version isn't in the boxes" });
       const pick = userPicks[lineKey];
@@ -1038,15 +1095,16 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
       if (pick) {
         matched = invMatches.find((m) => `${m.book.owner}|${m.row.row}` === pick);
       } else {
-        // Several slots of one card are no choice to make. Two finishes, or
-        // two owners who could each fill it, are.
+        // Several slots of one card are no choice to make; two finishes are.
+        // Shared's copies go first. A kept copy goes last, and only because
+        // this order is already placed and nothing else can fill it.
         const oneCard = new Set(invMatches.map((m) => `${m.row.scryfallId}|${m.row.finish}`)).size === 1;
-        const spare = (owner) => invMatches.filter((m) => m.book.owner === owner).reduce((n, m) => n + m.row.inBox, 0)
-          - (KEEP_ONE_OWNERS.indexOf(owner) >= 0 ? 1 : 0);
-        const owners = Array.from(new Set(invMatches.map((m) => m.book.owner)));
-        const able = owners.filter((owner) => spare(owner) >= card.qty);
-        const owner = owners.length === 1 ? owners[0] : able.length === 1 ? able[0] : null;
-        if (oneCard && owner) matched = invMatches.find((m) => m.book.owner === owner);
+        const owners = Array.from(new Set(invMatches.map((m) => m.book.owner)))
+          .sort((a, b) => (KEEP_ONE_OWNERS.indexOf(a) >= 0) - (KEEP_ONE_OWNERS.indexOf(b) >= 0));
+        const spare = (owner) => invMatches.filter((m) => m.book.owner === owner)
+          .reduce((n, m) => n + m.row.free, 0) - (KEEP_ONE_OWNERS.indexOf(owner) >= 0 ? 1 : 0);
+        const owner = owners.find((o) => spare(o) >= card.qty) || owners[0];
+        if (oneCard) matched = invMatches.find((m) => m.book.owner === owner);
       }
       if (!matched) {
         return out("unmatched", {
@@ -1054,6 +1112,8 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
         });
       }
       const { book: invBook, row: invRow } = matched;
+      const enough = invMatches.filter((m) => m.row.scryfallId === invRow.scryfallId && m.row.finish === invRow.finish).reduce((n, m) => n + m.row.free, 0);
+      if (enough < card.qty) return out("unmatched", { why: `only ${enough} of ${card.qty} free in the boxes` });
       const autoId = freshId();
       if (apply) {
         const vals = {
@@ -1067,13 +1127,17 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
       used[`${invBook.owner}:${autoId}`] = true;
       waiting = { book: invBook, order: { id: autoId, scryfallId: invRow.scryfallId, finish: invRow.finish, status: AWAITING, tcgmp: null, type: "Listing" } };
     }
+    // A sale recorded earlier has its copies set aside already ("left" still
+    // counts them); one made just now takes only what's free.
+    const spareOf = (r) => (made ? r.free : r.left);
+    const short = (why) => out("unmatched", { why, recorded: true });
     const found = [];
     // Search all books: the physical copy may be in a different owner's box.
     books.forEach((book) => book.inv.rows.forEach((r) => {
-      if (r.scryfallId === waiting.order.scryfallId && r.finish === waiting.order.finish && r.inBox > 0)
+      if (r.scryfallId === waiting.order.scryfallId && r.finish === waiting.order.finish && spareOf(r) > 0)
         if (!card.language || (r.language || "en") === card.language) found.push({ book, row: r });
     }));
-    if (!found.length) return out("unmatched", { why: "no copy in the boxes" });
+    if (!found.length) return short("no copy in the boxes");
     // The seller's own copies before the other owner's.
     found.sort((a, b) => (b.book.owner === waiting.book.owner) - (a.book.owner === waiting.book.owner));
     // Pull from all found copies across any location or owner, in order, until
@@ -1082,50 +1146,127 @@ function tcgmpSync(tcgmpOrders, apply, userPicks) {
     let need = card.qty;
     const picks = [];
     found.forEach((f) => {
-      const n = Math.min(need, f.row.inBox);
+      const n = Math.min(need, spareOf(f.row));
       if (n > 0) picks.push({ book: f.book, row: f.row, qty: n });
       need -= n;
     });
-    if (need > 0) return out("unmatched", { why: `only ${card.qty - need} of ${card.qty} in the boxes` });
+    if (need > 0) return short(`only ${card.qty - need} of ${card.qty} in the boxes`);
     const orderBook = waiting.book;
-    const where = pullsColumns(picks.map((p) => ({ row: p.row.row, location: p.row.location, qty: p.qty, pullOwner: p.book.owner })), orderBook.owner);
+    const where = pullsColumns(picks.map((p) => ({ row: p.row.row, location: p.row.location, qty: p.qty, pullOwner: p.book.owner })), orderBook.owner, card.qty);
     if (apply) {
       const fields = Object.assign({ "Status": PAID, "Paid": new Date(), "TCGMP order": id }, where);
       findOrder(orderBook.owner, waiting.order.id).update(fields);
     }
     // So a later line can't claim the same copy.
-    picks.forEach((p) => (p.row.inBox -= p.qty));
+    picks.forEach((p) => {
+      p.row.left -= p.qty;
+      p.row.free = made ? p.row.free - p.qty : Math.min(p.row.free, p.row.left);
+    });
     return out("pay", { owner: orderBook.owner, location: where["Location"] });
   });
+  if (apply && !closed) {
+    // A line without a copy still holds its exact version, so nothing else can
+    // sell it. One recorded in the sheet holds its copies there.
+    const kept = all ? [] : readHolds().filter((h) => ids.indexOf(h.order) < 0);
+    const open = lines.filter((line, i) => results[i].action === "unmatched" && !results[i].recorded)
+      .map(({ id, card }) => ({ order: id, name: card.name, set: card.set, collector: card.collector, foil: card.foil, language: card.language, qty: card.qty }));
+    PropertiesService.getScriptProperties().setProperty("HOLDS", JSON.stringify(kept.concat(open)));
+  }
+  return results;
+}
+
+// ---- Free copies ----
+
+// Versions of a card held for TCGMP orders that have no copy yet.
+function readHolds() {
+  return JSON.parse(PropertiesService.getScriptProperties().getProperty("HOLDS") || "[]");
+}
+
+// Both owners' inventory and orders, each Inventory row saying how many of its
+// copies nobody has been promised. In box already leaves out what's pulled,
+// sold, missing or in a deck, so what's still to take off is:
+//   left   copies for paid orders not pulled yet, and versions on hold
+//   free   and those for sales awaiting payment
+// Never below zero. One owner's sales never come off the other's copies, unless
+// a placed order has lost its copy and needs one from anywhere.
+// Everything that promises a copy uses these. `resolving`: TCGMP orders being
+// matched right now, whose own holds don't count against them. `orderId`: the
+// sheet order a copy is being found for, likewise.
+function stockBooks(resolving, orderId) {
+  const books = Object.keys(SHEET_PROPERTIES).filter(sheetIdFor).map((owner) => ({ owner, inv: readInventory(owner), orders: readOrders(owner).orders }));
+  const take = (rows, qty, field) => {
+    rows.forEach((r) => {
+      const n = Math.min(qty, r[field]);
+      r[field] -= n;
+      qty -= n;
+    });
+    return qty;
+  };
+  const rowsFor = (book, o) => book.inv.rows.filter((r) => r.scryfallId === o.scryfallId && r.finish === o.finish);
+  const each = (status, use) => books.forEach((book) => book.orders.filter((o) => o.status === status).forEach((o) => use(book, o)));
+  books.forEach((book) => book.inv.rows.forEach((r) => (r.left = r.inBox)));
+  each(PAID, (book, o) => {
+    if (!o.pulledOn) o.pulls.forEach((p) => {
+      const from = books.find((b) => b.owner === (p.pullOwner || book.owner));
+      if (!from) return;
+      // A slot that can't be told any more still holds a copy of the card.
+      const row = rowOf(from.inv.rows, o, p);
+      take(row ? [row] : rowsFor(from, o), p.qty, "left");
+    });
+  });
+  // A copy still to be found for a placed order: either owner's can fill it.
+  each(PAID, (book, o) => [book].concat(books.filter((b) => b !== book)).reduce((need, b) => take(rowsFor(b, o), need, "left"), o.id === orderId ? 0 : o.short));
+  readHolds().filter((h) => (resolving || []).indexOf(h.order) < 0).forEach((h) => {
+    take([].concat(...books.map((b) => b.inv.rows.filter((r) => sameVersion(r, h)))), h.qty, "left");
+  });
+  books.forEach((book) => book.inv.rows.forEach((r) => (r.free = r.left)));
+  each(AWAITING, (book, o) => take(rowsFor(book, o), o.qty, "free"));
+  return books;
+}
+
+function missingSheet(owner) {
+  const ss = spreadsheet(owner);
+  let sheet = ss.getSheetByName(MISSING_TAB);
+  if (!sheet) {
+    sheet = ss.insertSheet(MISSING_TAB);
+    sheet.appendRow(MISSING_HEADERS);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// Copies still missing — reading never creates the tab.
+function readMissing(owner) {
+  const sheet = spreadsheet(owner).getSheetByName(MISSING_TAB);
+  if (!sheet) return [];
+  const values = sheet.getDataRange().getValues();
+  const col = columnsOf(values[0].map(String), MISSING_HEADERS, MISSING_TAB);
+  const text = (r, name) => String(r[col[name]]).trim();
+  return values.slice(1).map((r, i) => ({
+    sheetRow: i + 2, owner, line: text(r, "Line"), name: text(r, "Card"), set: text(r, "Set"), finish: text(r, "Finish"),
+    scryfallId: text(r, "Scryfall ID"), qty: Number(r[col["Qty"]]) || 0, location: text(r, "Location"), row: Number(r[col["Inventory row"]]) || 0,
+    order: text(r, "Order"), found: text(r, "Found"),
+    since: r[col["Missing since"]] instanceof Date ? r[col["Missing since"]].toISOString() : text(r, "Missing since"),
+  })).filter((l) => l.line && !l.found);
 }
 
 const cardKey = (name) => String(name || "").trim().toLowerCase();
 const isSecretLair = (setName) => /^secret lair/i.test(String(setName || "").trim());
 
-// Refuses selling qty copies of this printing when it would leave the owner
-// without a copy of that exact printing, or it's a Secret Lair card. Copies
-// promised in other orders not yet pulled count as gone. `inv` may be null
-// (read here); skipId is the order being pulled, already counted in the box.
-function checkKeep(owner, inv, card, qty, skipId) {
-  if (KEEP_ONE_OWNERS.indexOf(owner) < 0) return;
-  inv = inv || readInventory(owner);
-  const variant = (r) => `${r.scryfallId}:${r.finish}`;
-  const target = `${card.scryfallId}:${card.finish}`;
-  const own = inv.rows.find((r) => variant(r) === target);
-  const name = cardKey(own ? own.name : card.name);
-  const label = own ? own.name : card.name;
-  if (own && isSecretLair(own.setName)) throw new Error(`${label} is a Secret Lair card — ${owner} keeps those`);
+// Refuses selling qty copies of this printing when fewer are free, or when it
+// would leave an owner who keeps one of everything without it, or it's one of
+// their Secret Lair cards.
+function checkFree(owner, card, qty) {
+  const rows = stockBooks().find((b) => b.owner === owner).inv.rows.filter((r) => r.scryfallId === String(card.scryfallId) && r.finish === card.finish);
+  const label = rows.length ? rows[0].name : card.name;
+  const free = rows.reduce((n, r) => n + r.free, 0);
+  const keeps = KEEP_ONE_OWNERS.indexOf(owner) >= 0;
+  if (keeps && rows.length && isSecretLair(rows[0].setName)) throw new Error(`${label} is a Secret Lair card — ${owner} keeps those`);
   // A copy out in a deck is the one being played, so none has to stay boxed.
-  if (readDecks(owner).lines.some((l) => cardKey(l.name) === name)) return;
-  // Keep 1 of every distinct printing/finish. Count copies of this exact
-  // variant minus those already promised in other awaiting orders.
-  const inBox = inv.rows.filter((r) => variant(r) === target).reduce((n, r) => n + r.inBox, 0);
-  const promised = readOrders(owner).orders
-    .filter((o) => o.status === AWAITING && o.id !== skipId && `${o.scryfallId}:${o.finish}` === target)
-    .reduce((n, o) => n + o.qty, 0);
-  if (inBox - promised - qty < 1) {
+  if (keeps && free - qty < 1 && !readDecks(owner).lines.some((l) => cardKey(l.name) === cardKey(label))) {
     throw new Error(`That would sell ${owner}'s last ${label} — ${owner} keeps one of every printing`);
   }
+  if (free < qty) throw new Error(`Only ${free} of ${label} free — the rest are in orders or on hold`);
 }
 
 function playCopiesSheet(owner) {
@@ -1277,16 +1418,8 @@ function wantedCards(req) {
 // the box, otherwise the same card in another one (non-foil, not Secret Lair
 // and cheapest first). Copies promised to a buyer are left alone.
 function deckPlan(owner, wanted) {
-  const rows = readInventory(owner).rows.filter((r) => r.inBox > 0);
-  const free = new Map(rows.map((r) => [r.row, r.inBox]));
-  readOrders(owner).orders.filter((o) => o.status === AWAITING).forEach((o) => {
-    let held = o.qty;
-    rows.filter((r) => r.scryfallId === o.scryfallId && r.finish === o.finish).forEach((r) => {
-      const n = Math.min(held, free.get(r.row));
-      free.set(r.row, free.get(r.row) - n);
-      held -= n;
-    });
-  });
+  const rows = stockBooks().find((b) => b.owner === owner).inv.rows.filter((r) => r.free > 0);
+  const free = new Map(rows.map((r) => [r.row, r.free]));
   const picks = new Map();
   const missing = [];
   let cards = 0;
@@ -1633,29 +1766,23 @@ function freshList() {
   const orders = [];
   const everySold = [];
   const dropOffs = [];
+  const missing = [];
   const cutoff = Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000;
-  for (const owner of Object.keys(SHEET_PROPERTIES)) {
-    if (!sheetIdFor(owner)) continue;
-    const all = readOrders(owner).orders;
+  for (const { owner, inv, orders: all } of stockBooks()) {
+    missing.push(...readMissing(owner));
     everySold.push(...all.filter((o) => o.status === SOLD || o.status === PAID));
     dropOffs.push(...dropOffsOf(owner, all.filter((o) => o.status === SOLD)));
     const mine = all.filter((order) => {
-      const open = order.status === AWAITING || order.status === PAID;
+      const open = order.status === AWAITING || order.status === PAID || order.status === RETURNING;
       return open || (order.closed && new Date(order.closed).getTime() >= cutoff);
     });
-    // Where each waiting order's copies are, read once per sheet here
-    // rather than in a call per order.
+    // Where each waiting order's copies are, here rather than in a call per order.
     const waiting = mine.filter((o) => o.status === AWAITING);
-    const paid = mine.filter((o) => o.status === PAID);
-    if (waiting.length || paid.length) {
-      const inv = readInventory(owner);
-      waiting.forEach((o) => (o.locations = locationsOf(inv, o.scryfallId, o.finish)));
-      paid.forEach((o) => {
-        const r = inv.rows.find((row) => row.scryfallId === o.scryfallId);
-        if (r) { o.setCode = r.setCode; o.collector = r.collector; }
-        o.locations = locationsOf(inv, o.scryfallId, o.finish);
-      });
-    }
+    waiting.forEach((o) => (o.locations = locationsOf(inv, o.scryfallId, o.finish, "left")));
+    mine.filter((o) => o.status === PAID || o.status === RETURNING).forEach((o) => {
+      const r = inv.rows.find((row) => row.scryfallId === o.scryfallId);
+      if (r) { o.setCode = r.setCode; o.collector = r.collector; }
+    });
     orders.push(...mine);
   }
   const dismissed = readDismissed();
@@ -1667,7 +1794,7 @@ function freshList() {
   KEEP_ONE_OWNERS.filter(sheetIdFor).forEach((owner) => (keeps[owner] = readPlayCopies(owner)));
   const decks = {};
   DECK_OWNERS.filter(sheetIdFor).forEach((owner) => (decks[owner] = decksOf(owner)));
-  const list = { orders, dismissed: Object.keys(dismissed), notSales, keeps, decks, version: VERSION, sales: salesSummary(everySold),
+  const list = { orders, dismissed: Object.keys(dismissed), notSales, keeps, decks, missing, holds: readHolds(), version: VERSION, sales: salesSummary(everySold),
     dropOffs: dropOffs.sort((a, b) => b.date.localeCompare(a.date) || a.owner.localeCompare(b.owner)).slice(0, MAX_DROP_OFFS) };
   try {
     CacheService.getScriptCache().put("list", JSON.stringify(list), LIST_CACHE_SECONDS);
@@ -1740,20 +1867,22 @@ function salesSummary(orders) {
   return out;
 }
 
-function locationsOf(inv, scryfallId, finish) {
+// `count`: "left" or "free" (see stockBooks).
+function locationsOf(inv, scryfallId, finish, count) {
   return inv.rows
-    .filter((r) => r.scryfallId === scryfallId && r.finish === finish && r.inBox > 0)
-    .map((r) => ({ row: r.row, location: r.location, condition: r.condition, inBox: r.inBox }));
+    .filter((r) => r.scryfallId === scryfallId && r.finish === finish && r[count] > 0)
+    .map((r) => ({ row: r.row, location: r.location, condition: r.condition, inBox: r[count] }));
 }
 
 // How a paid order records where its copies came from. One row keeps the
 // plain form ("B01-02" / 3); several are listed with their counts
 // ("B01-01 ×3, B01-02 ×7" / "2 ×3, 3 ×7") — "×" so Sheets never reads them
-// as a number or a time. Cross-owner pulls are prefixed: "Shared:B01-02" / "Shared:3".
-function pullsColumns(pulls, orderOwner) {
+// as a number or a time. One row with only some of the order's copies is
+// listed that way too. Cross-owner pulls are prefixed: "Shared:B01-02" / "Shared:3".
+function pullsColumns(pulls, orderOwner, orderQty) {
   const fmtLoc = (p) => (p.pullOwner && p.pullOwner !== orderOwner) ? `${p.pullOwner}:${p.location}` : p.location;
   const fmtRow = (p) => (p.pullOwner && p.pullOwner !== orderOwner) ? `${p.pullOwner}:${p.row}` : String(p.row);
-  if (pulls.length === 1) return { "Location": fmtLoc(pulls[0]), "Inventory row": fmtRow(pulls[0]) };
+  if (pulls.length === 1 && pulls[0].qty === orderQty) return { "Location": fmtLoc(pulls[0]), "Inventory row": fmtRow(pulls[0]) };
   return {
     "Location": pulls.map((p) => `${fmtLoc(p)} ×${p.qty}`).join(", "),
     "Inventory row": pulls.map((p) => `${fmtRow(p)} ×${p.qty}`).join(", "),
@@ -1790,6 +1919,14 @@ function parsePulls(location, inventoryRow, qty) {
 const FROM_LABELS = { pulled: "Pulled", sold: "Sold", inBox: "In box" };
 // Returns { row, qty, inv } per pull; inv is the owner-specific inventory
 // object for cross-owner pulls (when pullOwner differs from order.owner).
+// The Inventory row a pull means, even after the sheet was sorted or had rows
+// deleted: the row number if it still holds this card in that slot, else the
+// only row that does. Null when there's none, or no telling which.
+function rowOf(rows, card, pull) {
+  const same = rows.filter((r) => r.scryfallId === card.scryfallId && r.finish === card.finish && r.location === pull.location);
+  return same.find((r) => r.row === pull.row) || (same.length === 1 ? same[0] : null);
+}
+
 function pulledRows(inv, order, from = "pulled") {
   if (!order.pulls.length) throw new Error("This order doesn't say which rows it pulled from — fix Sold/Pulled by hand");
   const invCache = { [order.owner]: inv };
@@ -1797,8 +1934,8 @@ function pulledRows(inv, order, from = "pulled") {
     const pullInv = p.pullOwner
       ? (invCache[p.pullOwner] || (invCache[p.pullOwner] = readInventory(p.pullOwner)))
       : inv;
-    const row = pullInv.rows.find((r) => r.row === p.row);
-    if (!row || row.scryfallId !== order.scryfallId || row.finish !== order.finish || row.location !== p.location) {
+    const row = rowOf(pullInv.rows, order, p);
+    if (!row) {
       throw new Error(`Inventory row ${p.row} no longer holds this card at ${p.location} — fix Sold/Pulled by hand`);
     }
     if (row[from] < p.qty) {
@@ -1966,6 +2103,8 @@ function readOrders(owner) {
     pulledOn: iso(r[col["Pulled on"]]),
     pulls: parsePulls(r[col["Location"]], r[col["Inventory row"]], Number(r[col["Qty"]]) || 0),
   }));
+  // Copies the order needs that no slot has been picked for.
+  orders.forEach((o) => (o.short = Math.max(0, o.qty - o.pulls.reduce((n, p) => n + p.qty, 0))));
   return { sheet, col, orders };
 }
 

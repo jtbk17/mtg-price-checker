@@ -7,7 +7,8 @@ auction-deals.yml:
 2. Writes the pending ones to docs/tcgmp_orders.json for the dashboard.
 3. Records them in the sheets through the Apps Script's tcgmpSync.
 4. Marks the ones TCGMP says were handed over (auto_dropoff.py).
-5. Telegrams whatever needs a person, and again each morning until it's fixed.
+5. Telegrams whatever needs a person, and each morning the day's message, which
+   repeats what isn't fixed (daily_message.py).
 
 An order is followed until its copies are assigned in the sheets, even after
 it's handed over. docs/tcgmp_orders.json is public: no buyer details in it.
@@ -22,6 +23,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import auto_dropoff
+import daily_message
 import tcgmarketplace
 import telegram_notify
 
@@ -33,7 +35,7 @@ OUT = Path(__file__).parent / "docs" / "tcgmp_orders.json"
 EXACT_VERSIONS = 18  # the Apps Script version that only matches exact versions
 FOLLOW_DAYS = 30  # give up on an order nobody has sorted out by then
 UNREADABLE_RUNS = 3  # runs in a row before an unreadable order is mentioned
-QUIET_FROM, QUIET_UNTIL, REPEAT_FROM = 23, 8, 9  # hours, Singapore time
+QUIET_FROM, QUIET_UNTIL, DAILY_FROM = 23, 8, 9  # hours, Singapore time
 
 
 def saved_state():
@@ -133,11 +135,13 @@ def fetch_pending() -> list[dict]:
     return fetch_orders({auto_dropoff.PENDING_STATUS})
 
 
-def sync_to_sheets(passcode, orders, apply):
+def sync_to_sheets(passcode, orders, apply, everything=False, closed=False):
     """Runs the Apps Script's tcgmpSync over `orders` and returns its rows
-    (apply=False only previews). It maps created_at → created like the web app."""
+    (apply=False only previews). `everything` says no other order is open, so
+    holds for any other are dropped; `closed` that these are finished, so need
+    none. It maps created_at → created like the web app."""
     payload = [{"order_id": o["order_id"], "created": o["created_at"], "items": o["items"]} for o in orders]
-    return sheets_post(passcode, {"action": "tcgmpSync", "orders": payload, "apply": apply, "picks": {}}).get("tcgmp") or []
+    return sheets_post(passcode, {"action": "tcgmpSync", "orders": payload, "apply": apply, "all": everything, "closed": closed, "picks": {}}).get("tcgmp") or []
 
 
 def print_rows(rows):
@@ -166,24 +170,28 @@ def problems_in(rows):
 
 
 def tell_about(problems, told, now=None):
-    """Telegrams new problems at once (but not overnight), and unsolved ones
-    again each morning. `told` and the result are {problem: {"why", "on"}};
-    one that couldn't be sent stays untold, so the next run tries again."""
+    """Telegrams new problems at once, but not overnight. (The daily message
+    repeats unsolved ones.) `told` and the result are {problem: {"why"}}; one
+    that couldn't be sent stays untold, so the next run tries again."""
     now = now or datetime.now(SGT)
-    today = now.date().isoformat()
     told = {k: v for k, v in told.items() if k in problems and isinstance(v, dict)}
     if now.hour >= QUIET_FROM or now.hour < QUIET_UNTIL:
         return told
 
-    def due(key):
-        before = told.get(key)
-        return not before or before["why"] != problems[key] or (before["on"] < today and now.hour >= REPEAT_FROM)
-
-    lines = [k for k in problems if due(k)]
+    lines = [k for k in problems if k not in told or told[k]["why"] != problems[k]]
     if lines and telegram_notify.send_message(
             "TCGMP orders that need you:\n" + "\n".join("• " + html.escape(problems[k], quote=False) for k in lines)):
-        told.update({k: {"why": problems[k], "on": today} for k in lines})
+        told.update({k: {"why": problems[k]} for k in lines})
     return told
+
+
+def send_daily(state, now, problems, listed, statuses):
+    """The 9am message. Returns the last day it went out."""
+    today = now.date().isoformat()
+    if now.hour < DAILY_FROM or state.get("daily") == today:
+        return state.get("daily")
+    sent = telegram_notify.send_message(daily_message.text(now, problems, listed, statuses))
+    return today if sent else state.get("daily")
 
 
 def sheets_post(passcode, payload):
@@ -216,7 +224,7 @@ def run(now=None):
         return sheets_post(passcode, payload)
 
     # The sheets being down mustn't stop the dashboard's list being updated.
-    sheet_orders, version = [], 0
+    listed, sheet_orders, version = {}, [], 0
     if passcode:
         try:
             listed = post({"action": "list"})
@@ -262,11 +270,15 @@ def run(now=None):
         elif oid in following and oid not in paid and oid in statuses:
             problems[f"{oid}:status"] = f"{oid}: {auto_dropoff.odd_status(statuses[oid])}"
     pending.sort(key=lambda x: x["created_at"] or "")
+    # Orders in a state we don't know might still need their copy.
+    unsure = [oid for oid in following if f"{oid}:status" in problems and statuses[oid] != auto_dropoff.CANCELLED_STATUS]
+
+    daily = state.get("daily")
 
     def export(told, still_following):
         OUT.write_text(json.dumps({
             "exported_at": now.isoformat(), "pending": pending, "problems": problems, "told": told,
-            "following": still_following, "misses": misses,
+            "following": still_following, "misses": misses, "daily": daily,
             # Only as far back as the notifications reach.
             "finished": [i for i in notified if i not in still_following and (i in finished or i in statuses)],
         }, indent=2, ensure_ascii=False))
@@ -286,9 +298,9 @@ def run(now=None):
     if version:
         to_sync = pending + late
         exact = version >= EXACT_VERSIONS
-        if to_sync:
+        if to_sync or listed.get("holds"):
             try:
-                rows = sync_to_sheets(passcode, to_sync, apply=exact)
+                rows = sync_to_sheets(passcode, to_sync, apply=exact, everything=not misses and not unsure)
                 print_rows(rows)
                 problems.update(problems_in(rows))
                 if not exact:
@@ -302,7 +314,11 @@ def run(now=None):
                 failures.append(f"couldn't record orders in the sheets: {exc}")
         problems.update(auto_dropoff.drop_off(sheet_orders, statuses, post))
 
-    export(tell_about(problems, state.get("told") or {}, now), first_seen)
+    # The daily message says everything, so on that run nothing goes out twice.
+    if version:
+        daily = send_daily(state, now, problems, listed, statuses)
+    told = {k: {"why": why} for k, why in problems.items()} if daily != state.get("daily") else state.get("told") or {}
+    export(tell_about(problems, told, now), first_seen)
     print(f"Done — {len(problems)} thing(s) need a person")
     for why in problems.values():
         print(f"  {why}")

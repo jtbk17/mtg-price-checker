@@ -36,13 +36,14 @@ def order_line(item):
 
 
 class Stock:
-    def __init__(self, items, sheet_orders=(), pending=(), generated_at=None):
+    def __init__(self, items, sheet_orders=(), pending=(), generated_at=None, holds=()):
         self.items = items
         self.by_key = defaultdict(list)
         for i in items:
             if i.get("tcgmarketplace_listing_key"):
                 self.by_key[i["tcgmarketplace_listing_key"]].append(i)
         self.reserved = defaultdict(int)  # (owner, card id, finish) -> copies
+        self.reserved_any = defaultdict(int)  # (card id, finish) -> copies
         self.reserved_unlinked = defaultdict(int)  # (set, number, foil) -> copies
         snapshot = _when(generated_at)
         for o in sheet_orders:
@@ -53,6 +54,8 @@ class Stock:
                 continue
             if pulled and snapshot and pulled < snapshot - SNAPSHOT_LAG:
                 continue  # already out of the snapshot's quantity
+            if o.get("status") == "Paid" and o.get("short"):  # a copy still to find: either owner's can fill it
+                self.reserved_any[(o["scryfallId"], o["finish"])] += o["short"]
             if o.get("status") == "Awaiting payment":
                 self.reserved[(o["owner"], o["scryfallId"], o["finish"])] += o.get("qty") or 0
             for p in o.get("pulls") or []:
@@ -72,10 +75,18 @@ class Stock:
                 else:
                     self.reserved_unlinked[(set_code, number, foil)] += qty
 
+        # Versions the Apps Script holds for orders with no copy yet, including
+        # ones already handed over, which `pending` no longer has.
+        counted = {order["order_id"] for order in pending}
+        for h in holds:
+            if h["order"] not in counted:
+                self.reserved_unlinked[(h["set"], h["collector"], bool(h.get("foil")))] += h["qty"]
+
     def _unlinked(self, item):
         return self.reserved_unlinked[(str(item.get("set_code") or "").lower(),
                                        str(item.get("collector_number") or "").lower(),
-                                       item.get("printing", "Normal") != "Normal")]
+                                       item.get("printing", "Normal") != "Normal")] + self.reserved_any[
+            (item.get("card_id"), FINISHES.get(item.get("printing", "Normal")))]
 
     def _reserved(self, item):
         return self.reserved[(item.get("owner"), item.get("card_id"), FINISHES.get(item.get("printing", "Normal")))]
@@ -112,5 +123,5 @@ def load(data):
     if not passcode:
         raise RuntimeError("SHEETS_PASSCODE is not set, so open orders can't be checked")
     pending = auto_tcgmp_sync.fetch_pending()
-    orders = auto_tcgmp_sync.sheets_post(passcode, {"action": "list"})["orders"]
-    return Stock(data.get("items", []), orders, pending, data.get("generated_at"))
+    listed = auto_tcgmp_sync.sheets_post(passcode, {"action": "list"})
+    return Stock(data.get("items", []), listed["orders"], pending, data.get("generated_at"), listed.get("holds") or [])

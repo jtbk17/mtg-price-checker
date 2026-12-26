@@ -41,10 +41,8 @@ jobs:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
         run: |
-          python auto_dropoff.py
           python market_alerts.py
           python news_signals.py --early-warnings
-          python order_reminders.py
 
       - name: Upload updated databases
         if: always() && steps.download.outcome == 'success'
