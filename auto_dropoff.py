@@ -10,11 +10,12 @@ import logging
 logger = logging.getLogger("tcg-price-checker")
 
 # TCGMP documents none of these. 7 = arrived at branch, 9 = in transit,
-# 2 = completed. 3 and 4 are worked out from past orders and not confirmed, so
-# they only ever ask a person.
+# 2 = completed, 4 = cancelled (it matches the orders cancelled by hand). 3 is
+# only a guess. Neither 3 nor 4 changes the sheets: they ask a person.
 PENDING_STATUS = 1
 COMPLETED_STATUSES = {2, 7, 9}
-STATUS_GUESSES = {3: "looks completed", 4: "looks cancelled"}
+CANCELLED_STATUS = 4
+STATUS_GUESSES = {3: "looks completed"}
 
 
 def waiting(sheet_orders):
@@ -23,6 +24,8 @@ def waiting(sheet_orders):
 
 
 def odd_status(status):
+    if status == CANCELLED_STATUS:
+        return "cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock"
     return f"TCGMP status {status} ({STATUS_GUESSES.get(status, 'not one we know')}). Check it on TCGMP before doing anything with the cards"
 
 

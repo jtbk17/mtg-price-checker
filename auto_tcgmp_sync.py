@@ -83,13 +83,10 @@ def as_order(o, collectors=None):
     else:
         item_name = "Unknown"
 
-    try:
-        dt = datetime.strptime(o["created_date"], "%d-%b-%y %H:%M")
-        # TCGMP timestamps are in SGT; attach the offset so the dashboard
-        # computes ages correctly regardless of the viewer's timezone.
-        created_iso = dt.replace(tzinfo=SGT).isoformat()
-    except Exception:
-        created_iso = None
+    # In Singapore time, e.g. "20/12/2026 12:15". Without a date a new order
+    # could be matched to an older sale of the same card, so one that can't be
+    # read stops the job rather than passing as unknown.
+    created_iso = datetime.strptime(o["created_date"], "%d/%m/%Y %H:%M").replace(tzinfo=SGT).isoformat()
 
     def item_dict(i):
         d = {"name": i["name"].strip(), "quantity": i["quantity"], "foil": i.get("crd_foil"),

@@ -2702,7 +2702,7 @@ class CompletedOrdersTests(unittest.TestCase):
                 resp.json.return_value = {"data": {"data": [{"type": 1, "ref_id": i} for i in "ABCB"]}}
             else:
                 oid = url.rsplit("/", 1)[1]
-                resp.json.return_value = {"data": {"data": [{"order_id": oid, "status": statuses[oid], "items": []}]}}
+                resp.json.return_value = {"data": {"data": [{"order_id": oid, "status": statuses[oid], "created_date": "25/12/2026 10:00", "items": []}]}}
             return resp
 
         with patch.object(ats.tcgmarketplace, "get_token", return_value="t"), patch.object(ats.requests, "get", side_effect=get), \
@@ -3273,7 +3273,7 @@ class OrderJobTests(unittest.TestCase):
             if self.status.get(last) == "down":
                 resp.raise_for_status.side_effect = requests.HTTPError("500")
             resp.json.return_value = {"data": {"data": [{
-                "order_id": last, "status": self.status.get(last), "created_date": "25-Dec-26 10:00", "buyer_username": "SECRET",
+                "order_id": last, "status": self.status.get(last), "created_date": "25/12/2026 10:00", "buyer_username": "SECRET",
                 "customer_username": "SECRET", "items": [{"name": "[X] Card", "quantity": 1, "product_id": 5}]}]}}
         return resp
 
@@ -3336,7 +3336,7 @@ class OrderJobTests(unittest.TestCase):
         self.sheet = [self._paid("A", "o1"), self._paid("B", "o2")]
         self._run()
         self.assertEqual(self._dropped(), [])
-        self.assertIn("looks cancelled", self.sent[0])
+        self.assertIn("cancelled on TCGMP", self.sent[0])
 
     def test_an_unreadable_order_stays_pending_and_is_mentioned_after_three_runs(self):
         self.notified, self.status = ["A", "B"], {"A": 1, "B": 1}
@@ -3367,6 +3367,8 @@ class OrderJobTests(unittest.TestCase):
         self.notified, self.status = ["A"], {"A": 1}
         self._run()
         self.assertNotIn("SECRET", self.out.read_text())
+        self.assertEqual(json.loads(self.out.read_text())["pending"][0]["created_at"], "2026-12-25T10:00:00+08:00")
+        self.assertEqual([p["orders"][0]["created"] for p in self.posts if p["action"] == "tcgmpSync"], ["2026-12-25T10:00:00+08:00"])
         self._run()
         self.a.tcgmarketplace._fetch_printing_number.assert_called_once()
         self.assertIn("ping", self.asked)
