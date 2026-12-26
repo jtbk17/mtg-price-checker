@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-26T09:45:49.876974+08:00",
+  "exported_at": "2026-12-26T09:50:55.881714+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -1857,16 +1857,12 @@
     }
   ],
   "problems": {
-    "SG0000610193:2": "SG0000610193 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
+    "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
     "SG0000607828:d0b46175": "SG0000607828 Underground Mortuary: cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock",
     "SG0000611146:e5b60947": "SG0000611146 Maelstrom Colossus: cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock",
     "SG0000611146:65616436": "SG0000611146 Otherworldly Gaze: cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock"
   },
   "told": {
-    "SG0000610193:2": {
-      "why": "SG0000610193 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
-      "on": "2026-12-26"
-    },
     "SG0000607828:d0b46175": {
       "why": "SG0000607828 Underground Mortuary: cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock",
       "on": "2026-12-26"
@@ -1877,6 +1873,10 @@
     },
     "SG0000611146:65616436": {
       "why": "SG0000611146 Otherworldly Gaze: cancelled on TCGMP. If you still have the cards, cancel it on the dashboard to put them back in stock",
+      "on": "2026-12-26"
+    },
+    "SG0000613412:0": {
+      "why": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
       "on": "2026-12-26"
     }
   },
