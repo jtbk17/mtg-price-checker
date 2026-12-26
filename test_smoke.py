@@ -3500,6 +3500,16 @@ class SafeguardTests(unittest.TestCase):
         self.assertTrue(should_alert(["failure", "timed_out", "success"], 3))
         self.assertFalse(should_alert(["failure"] * 3, 3))
 
+    def test_a_stopped_timer_is_told(self):
+        import timer_check as t
+        now = datetime(2026, 12, 26, 12, tzinfo=timezone.utc)
+        for last, told in ((now - timedelta(minutes=10), 0), (now - timedelta(minutes=50), 1), (None, 1)):
+            with patch.object(t, "last_start", return_value=last), patch.object(t.telegram_notify, "send_message", return_value=True) as send:
+                t.main(now)
+            self.assertEqual(send.call_count, told)
+        with patch.object(t, "last_start", return_value=None), patch.object(t.telegram_notify, "send_message", return_value=False):
+            self.assertRaises(SystemExit, t.main, now)
+
     def test_last_years_cards_until_the_new_database_is_filled(self):
         import sqlite3
         import all_cards_history as h
