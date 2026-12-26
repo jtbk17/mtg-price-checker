@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-26T13:40:53.595463+08:00",
+  "exported_at": "2026-12-26T13:45:53.157428+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -533,254 +533,6 @@
       "region": "SG"
     },
     {
-      "order_id": "SG0000612122",
-      "created_at": "2026-12-23T12:58:00+08:00",
-      "created_display": "23/12/2026 12:58",
-      "item_name": "[CMR] Sandstone Oracle (+1 more)",
-      "items": [
-        {
-          "name": "[CMR] Sandstone Oracle",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.29,
-          "language": "en",
-          "product_id": 425608,
-          "collector": "336"
-        },
-        {
-          "name": "[CMM] Dreamstone Hedron",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.34,
-          "language": "en",
-          "product_id": 463827,
-          "collector": "945"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 0.63,
-      "amount_to_receive": 0.61,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000612201",
-      "created_at": "2026-12-23T14:17:00+08:00",
-      "created_display": "23/12/2026 14:17",
-      "item_name": "[CMR] Rograkh, Son of Rohgahh (V1)",
-      "items": [
-        {
-          "name": "[CMR] Rograkh, Son of Rohgahh (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 1.79,
-          "language": "en",
-          "product_id": 390057,
-          "collector": "197"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 1.79,
-      "amount_to_receive": 1.73,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000612438",
-      "created_at": "2026-12-23T18:43:00+08:00",
-      "created_display": "23/12/2026 18:43",
-      "item_name": "[PLST] Sorin, Solemn Visitor",
-      "items": [
-        {
-          "name": "[PLST] Sorin, Solemn Visitor",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.47,
-          "language": "en",
-          "product_id": 761079,
-          "collector": "ktk-202"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.47,
-      "amount_to_receive": 0.45,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "China Town Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000612467",
-      "created_at": "2026-12-23T18:51:00+08:00",
-      "created_display": "23/12/2026 18:51",
-      "item_name": "[SPM] Parker Luck (V2 - Extended Art)",
-      "items": [
-        {
-          "name": "[SPM] Parker Luck (V2 - Extended Art)",
-          "quantity": 2,
-          "foil": "0",
-          "price": 0.5,
-          "language": "en",
-          "product_id": 937118,
-          "collector": "258"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 1.0,
-      "amount_to_receive": 0.96,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000612638",
-      "created_at": "2026-12-23T22:11:00+08:00",
-      "created_display": "23/12/2026 22:11",
-      "item_name": "[SOS] Improvisation Capstone (V2)",
-      "items": [
-        {
-          "name": "[SOS] Improvisation Capstone (V2)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 16.9,
-          "language": "en",
-          "product_id": 1028162,
-          "collector": "120"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 16.9,
-      "amount_to_receive": 16.31,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Jurong Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000612645",
-      "created_at": "2026-12-23T22:17:00+08:00",
-      "created_display": "23/12/2026 22:17",
-      "item_name": "[SPM] Miles Morales // Ultimate Spider-Man (V4 - Classic Comic Borderless)",
-      "items": [
-        {
-          "name": "[SPM] Miles Morales // Ultimate Spider-Man (V4 - Classic Comic Borderless)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 65.06,
-          "language": "en",
-          "product_id": 931441,
-          "collector": "234"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 65.06,
-      "amount_to_receive": 62.78,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "China Town Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000612728",
-      "created_at": "2026-12-23T23:47:00+08:00",
-      "created_display": "23/12/2026 23:47",
-      "item_name": "[MH3] Harbinger of the Seas (V2-Extended Art)",
-      "items": [
-        {
-          "name": "[MH3] Harbinger of the Seas (V2-Extended Art)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 3.99,
-          "language": "en",
-          "product_id": 744264,
-          "collector": "451"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 3.99,
-      "amount_to_receive": 3.85,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "MY0000523178",
-      "created_at": "2026-12-24T11:04:00+08:00",
-      "created_display": "24/12/2026 11:04",
-      "item_name": "[FIN] Starting Town",
-      "items": [
-        {
-          "name": "[FIN] Starting Town",
-          "quantity": 1,
-          "foil": "0",
-          "price": 21.9,
-          "language": "en",
-          "product_id": 919835,
-          "collector": "289"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 21.9,
-      "amount_to_receive": 21.13,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Games Haven SouthKey JB",
-      "region": "MY"
-    },
-    {
-      "order_id": "SG0000613237",
-      "created_at": "2026-12-24T12:45:00+08:00",
-      "created_display": "24/12/2026 12:45",
-      "item_name": "[SPM] Multiversal Passage (V1 - Scene Borderless)",
-      "items": [
-        {
-          "name": "[SPM] Multiversal Passage (V1 - Scene Borderless)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 14.9,
-          "language": "en",
-          "product_id": 931443,
-          "collector": "206"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 14.9,
-      "amount_to_receive": 14.38,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613332",
-      "created_at": "2026-12-24T13:52:00+08:00",
-      "created_display": "24/12/2026 13:52",
-      "item_name": "[LTR] Galadriel of Lothlórien (V1) (+1 more)",
-      "items": [
-        {
-          "name": "[LTR] Galadriel of Lothlórien (V1)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 2.79,
-          "language": "en",
-          "product_id": 380132,
-          "collector": "446"
-        },
-        {
-          "name": "[LTR] The Balrog, Durin's Bane (V2)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 342344,
-          "collector": "405"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 3.78,
-      "amount_to_receive": 3.65,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
       "order_id": "SG0000613412",
       "created_at": "2026-12-24T15:17:00+08:00",
       "created_display": "24/12/2026 15:17",
@@ -1219,6 +971,14 @@
   ],
   "problems": {
     "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
+    "SG0000612122:c8a3b7a3": "SG0000612122 Dreamstone Hedron: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000612438:cb902a00": "SG0000612438 Sorin, Solemn Visitor: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000612467:d69901f1": "SG0000612467 Parker Luck: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000612638:c359b3c0": "SG0000612638 Improvisation Capstone: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000612645:c2d675e9": "SG0000612645 Miles Morales // Ultimate Spider-Man: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000613237:a37e310d": "SG0000613237 Multiversal Passage: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000613332:caa9cdbd": "SG0000613332 Galadriel of Lothlórien: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000613332:85a7334b": "SG0000613332 The Balrog, Durin's Bane: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000613571:04e7d144": "SG0000613571 Rite of Consumption: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000613656:3e13e440": "SG0000613656 Witness Protection: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000613865:900304a9": "SG0000613865 Lunarch Veteran // Luminous Phantom: handed over, but its pull was never confirmed. Tap Confirm pull",
@@ -1307,6 +1067,30 @@
     },
     "SG0000613750:880eb930": {
       "why": "SG0000613750 Requisition Raid: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000612122:c8a3b7a3": {
+      "why": "SG0000612122 Dreamstone Hedron: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000612438:cb902a00": {
+      "why": "SG0000612438 Sorin, Solemn Visitor: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000612467:d69901f1": {
+      "why": "SG0000612467 Parker Luck: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000612638:c359b3c0": {
+      "why": "SG0000612638 Improvisation Capstone: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000612645:c2d675e9": {
+      "why": "SG0000612645 Miles Morales // Ultimate Spider-Man: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613237:a37e310d": {
+      "why": "SG0000613237 Multiversal Passage: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613332:caa9cdbd": {
+      "why": "SG0000613332 Galadriel of Lothlórien: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613332:85a7334b": {
+      "why": "SG0000613332 The Balrog, Durin's Bane: handed over, but its pull was never confirmed. Tap Confirm pull"
     }
   },
   "following": {
@@ -1328,16 +1112,6 @@
     "SG0000611783": "2026-12-23T02:26:00+08:00",
     "SG0000611937": "2026-12-23T08:46:00+08:00",
     "SG0000611993": "2026-12-23T10:27:00+08:00",
-    "SG0000612122": "2026-12-23T12:58:00+08:00",
-    "SG0000612201": "2026-12-23T14:17:00+08:00",
-    "SG0000612438": "2026-12-23T18:43:00+08:00",
-    "SG0000612467": "2026-12-23T18:51:00+08:00",
-    "SG0000612638": "2026-12-23T22:11:00+08:00",
-    "SG0000612645": "2026-12-23T22:17:00+08:00",
-    "SG0000612728": "2026-12-23T23:47:00+08:00",
-    "MY0000523178": "2026-12-24T11:04:00+08:00",
-    "SG0000613237": "2026-12-24T12:45:00+08:00",
-    "SG0000613332": "2026-12-24T13:52:00+08:00",
     "SG0000613412": "2026-12-24T15:17:00+08:00",
     "SG0000613423": "2026-12-24T15:29:00+08:00",
     "SG0000614057": "2026-12-25T00:20:00+08:00",
@@ -1388,10 +1162,20 @@
     "SG0000613571",
     "SG0000610622",
     "SG0000605604",
+    "SG0000613332",
+    "SG0000613237",
+    "MY0000523178",
+    "SG0000612728",
+    "SG0000612645",
+    "SG0000612638",
     "SG0000607829",
+    "SG0000612467",
     "SG0000612465",
+    "SG0000612438",
     "SG0000594769",
     "SG0000601031",
+    "SG0000612201",
+    "SG0000612122",
     "SG0000610628",
     "SG0000610626"
   ]
