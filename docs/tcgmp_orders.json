@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-26T13:55:50.388410+08:00",
+  "exported_at": "2026-12-26T14:01:12.148445+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -56,98 +56,6 @@
       "qty": 5,
       "grand_total": 51.56,
       "amount_to_receive": 49.76,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610403",
-      "created_at": "2026-12-22T00:40:00+08:00",
-      "created_display": "22/12/2026 00:40",
-      "item_name": "[FRA] Jace's Machinations (V2)",
-      "items": [
-        {
-          "name": "[FRA] Jace's Machinations (V2)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.76,
-          "language": "en",
-          "product_id": 1159580,
-          "collector": "337"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.76,
-      "amount_to_receive": 0.73,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610420",
-      "created_at": "2026-12-22T00:43:00+08:00",
-      "created_display": "22/12/2026 00:43",
-      "item_name": "[MH2] Goldmire Bridge",
-      "items": [
-        {
-          "name": "[MH2] Goldmire Bridge",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.49,
-          "language": "en",
-          "product_id": 482870,
-          "collector": "247"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.49,
-      "amount_to_receive": 0.47,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610481",
-      "created_at": "2026-12-22T02:14:00+08:00",
-      "created_display": "22/12/2026 02:14",
-      "item_name": "[MH3] Skittering Precursor",
-      "items": [
-        {
-          "name": "[MH3] Skittering Precursor",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.13,
-          "language": "en",
-          "product_id": 743934,
-          "collector": "137"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.13,
-      "amount_to_receive": 0.12,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Card Bound",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000610497",
-      "created_at": "2026-12-22T02:36:00+08:00",
-      "created_display": "22/12/2026 02:36",
-      "item_name": "[DSK] Untimely Malfunction",
-      "items": [
-        {
-          "name": "[DSK] Untimely Malfunction",
-          "quantity": 1,
-          "foil": "0",
-          "price": 10.9,
-          "language": "en",
-          "product_id": 768898,
-          "collector": "161"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 10.9,
-      "amount_to_receive": 10.52,
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "region": "SG"
@@ -591,6 +499,7 @@
   ],
   "problems": {
     "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
+    "SG0000610420:c69e8785": "SG0000610420 Goldmire Bridge: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000610742:cda1297a": "SG0000610742 Practiced Offense: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000610971:dfdeaf22": "SG0000610971 Tainted Isle: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000610971:e1878aaf": "SG0000610971 Breaker of Armies: handed over, but its pull was never confirmed. Tap Confirm pull",
@@ -633,6 +542,8 @@
     "SG0000613865:a2c0e8ff": "SG0000613865 Eagles of the North: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000613904:d4f08b17": "SG0000613904 Origin of Metalbending: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000613750:880eb930": "SG0000613750 Requisition Raid: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610403:1c403833": "SG0000610403 Jace's Machinations: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610481:b4e1a657": "SG0000610481 Skittering Precursor: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000611993:708e9e1f": "SG0000611993 Way of the Cryomancer: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
   },
@@ -771,14 +682,19 @@
     },
     "SG0000611447:7b2e34f8": {
       "why": "SG0000611447 Gingerbrute: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610420:c69e8785": {
+      "why": "SG0000610420 Goldmire Bridge: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610403:1c403833": {
+      "why": "SG0000610403 Jace's Machinations: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610481:b4e1a657": {
+      "why": "SG0000610481 Skittering Precursor: handed over, but its pull was never confirmed. Tap Confirm pull"
     }
   },
   "following": {
     "SG0000610193": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610403": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610420": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610481": "2026-12-26T09:29:40.498982+08:00",
-    "SG0000610497": "2026-12-26T09:29:40.498982+08:00",
     "SG0000613412": "2026-12-24T15:17:00+08:00",
     "SG0000613423": "2026-12-24T15:29:00+08:00",
     "SG0000614057": "2026-12-25T00:20:00+08:00",
