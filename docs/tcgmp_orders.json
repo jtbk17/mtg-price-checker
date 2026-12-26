@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-26T13:35:52.928422+08:00",
+  "exported_at": "2026-12-26T13:40:53.595463+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -872,166 +872,6 @@
       "region": "SG"
     },
     {
-      "order_id": "SG0000613571",
-      "created_at": "2026-12-24T17:10:00+08:00",
-      "created_display": "24/12/2026 17:10",
-      "item_name": "[PLST] Rite of Consumption",
-      "items": [
-        {
-          "name": "[PLST] Rite of Consumption",
-          "quantity": 1,
-          "foil": "0",
-          "price": 3.49,
-          "language": "en",
-          "product_id": 760531,
-          "collector": "shm-76"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 3.49,
-      "amount_to_receive": 3.37,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613656",
-      "created_at": "2026-12-24T19:28:00+08:00",
-      "created_display": "24/12/2026 19:28",
-      "item_name": "[SNC] Witness Protection",
-      "items": [
-        {
-          "name": "[SNC] Witness Protection",
-          "quantity": 1,
-          "foil": "1",
-          "price": 0.11,
-          "language": "en",
-          "product_id": 386177,
-          "collector": "66"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 0.11,
-      "amount_to_receive": 0.1,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613750",
-      "created_at": "2026-12-24T21:01:00+08:00",
-      "created_display": "24/12/2026 21:01",
-      "item_name": "[FDN] Exsanguinate (+2 more)",
-      "items": [
-        {
-          "name": "[FDN] Exsanguinate",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.78,
-          "language": "en",
-          "product_id": 788115,
-          "collector": "173"
-        },
-        {
-          "name": "[SOA] Requisition Raid (V3 - Showcase)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.13,
-          "language": "en",
-          "product_id": 1028848,
-          "collector": "10"
-        },
-        {
-          "name": "[WOE] Stroke of Midnight (V1 - Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 0.79,
-          "language": "en",
-          "product_id": 181103,
-          "collector": "33"
-        }
-      ],
-      "qty": 3,
-      "grand_total": 1.7,
-      "amount_to_receive": 1.64,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613865",
-      "created_at": "2026-12-24T22:32:00+08:00",
-      "created_display": "24/12/2026 22:32",
-      "item_name": "[MH3] Thraben Charm (+2 more)",
-      "items": [
-        {
-          "name": "[MH3] Thraben Charm",
-          "quantity": 3,
-          "foil": "0",
-          "price": 0.49,
-          "language": "en",
-          "product_id": 744186,
-          "collector": "45"
-        },
-        {
-          "name": "[LTR] Eagles of the North (V1)",
-          "quantity": 3,
-          "foil": "0",
-          "price": 0.35,
-          "language": "en",
-          "product_id": 438566,
-          "collector": "7"
-        },
-        {
-          "name": "[MID] Lunarch Veteran // Luminous Phantom",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.99,
-          "language": "en",
-          "product_id": 466874,
-          "collector": "27"
-        }
-      ],
-      "qty": 7,
-      "grand_total": 3.51,
-      "amount_to_receive": 3.39,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613904",
-      "created_at": "2026-12-24T22:39:00+08:00",
-      "created_display": "24/12/2026 22:39",
-      "item_name": "[TLA] The Earth King (V2 - Regular) (+1 more)",
-      "items": [
-        {
-          "name": "[TLA] The Earth King (V2 - Regular)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 1.29,
-          "language": "en",
-          "product_id": 947943,
-          "collector": "172"
-        },
-        {
-          "name": "[TLA] Origin of Metalbending",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.17,
-          "language": "en",
-          "product_id": 947778,
-          "collector": "187"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 1.46,
-      "amount_to_receive": 1.41,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Black Label TCG",
-      "region": "SG"
-    },
-    {
       "order_id": "SG0000614057",
       "created_at": "2026-12-25T00:20:00+08:00",
       "created_display": "25/12/2026 00:20",
@@ -1379,6 +1219,10 @@
   ],
   "problems": {
     "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
+    "SG0000613571:04e7d144": "SG0000613571 Rite of Consumption: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000613656:3e13e440": "SG0000613656 Witness Protection: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000613865:900304a9": "SG0000613865 Lunarch Veteran // Luminous Phantom: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000613904:c41e26b6": "SG0000613904 The Earth King: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000613949:550afe6f": "SG0000613949 Spider-Punk: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000614016:789c8f9d": "SG0000614016 Field of the Dead: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000614119:a2f4ea1d": "SG0000614119 Dragon Throne of Tarkir: handed over, but its pull was never confirmed. Tap Confirm pull",
@@ -1392,6 +1236,9 @@
     "SG0000614496:84c88bd3": "SG0000614496 Fumble: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000614130:66125a44": "SG0000614130 Abrade: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000614620:d4d839ba": "SG0000614620 Full Throttle: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000613865:a2c0e8ff": "SG0000613865 Eagles of the North: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000613904:d4f08b17": "SG0000613904 Origin of Metalbending: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000613750:880eb930": "SG0000613750 Requisition Raid: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
   },
   "told": {
@@ -1439,6 +1286,27 @@
     },
     "SG0000614072:d5dc1c83": {
       "why": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613571:04e7d144": {
+      "why": "SG0000613571 Rite of Consumption: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613656:3e13e440": {
+      "why": "SG0000613656 Witness Protection: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613865:900304a9": {
+      "why": "SG0000613865 Lunarch Veteran // Luminous Phantom: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613904:c41e26b6": {
+      "why": "SG0000613904 The Earth King: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613865:a2c0e8ff": {
+      "why": "SG0000613865 Eagles of the North: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613904:d4f08b17": {
+      "why": "SG0000613904 Origin of Metalbending: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613750:880eb930": {
+      "why": "SG0000613750 Requisition Raid: handed over, but its pull was never confirmed. Tap Confirm pull"
     }
   },
   "following": {
@@ -1472,11 +1340,6 @@
     "SG0000613332": "2026-12-24T13:52:00+08:00",
     "SG0000613412": "2026-12-24T15:17:00+08:00",
     "SG0000613423": "2026-12-24T15:29:00+08:00",
-    "SG0000613571": "2026-12-24T17:10:00+08:00",
-    "SG0000613656": "2026-12-24T19:28:00+08:00",
-    "SG0000613750": "2026-12-24T21:01:00+08:00",
-    "SG0000613865": "2026-12-24T22:32:00+08:00",
-    "SG0000613904": "2026-12-24T22:39:00+08:00",
     "SG0000614057": "2026-12-25T00:20:00+08:00",
     "SG0000614160": "2026-12-25T01:26:00+08:00",
     "SG0000614228": "2026-12-25T02:55:00+08:00",
@@ -1516,8 +1379,13 @@
     "SG0000614072",
     "SG0000614016",
     "SG0000613949",
+    "SG0000613904",
+    "SG0000613865",
+    "SG0000613750",
+    "SG0000613656",
     "SG0000610625",
     "SG0000610627",
+    "SG0000613571",
     "SG0000610622",
     "SG0000605604",
     "SG0000607829",
