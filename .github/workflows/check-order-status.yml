@@ -25,7 +25,16 @@ jobs:
 
       - run: pip install requests
 
+      - name: Cross-check the sheets (reads only)
+        env:
+          TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
+          TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
+          SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
+          JOEL_SHEET_ID: ${{ secrets.JOEL_SHEET_ID }}
+        run: python -u integrity.py
+
       - name: Print order statuses
+        if: github.event.inputs.order_ids != ''
         env:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
