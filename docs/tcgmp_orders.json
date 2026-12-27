@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-28T01:30:49.333243+08:00",
+  "exported_at": "2026-12-28T01:35:53.437531+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -538,6 +538,30 @@
       "region": "SG"
     },
     {
+      "order_id": "SG0000618128",
+      "created_at": "2026-12-27T22:38:00+08:00",
+      "created_display": "27/12/2026 22:38",
+      "item_name": "[PMEI] Doctor Doom, King of Latveria",
+      "items": [
+        {
+          "name": "[PMEI] Doctor Doom, King of Latveria",
+          "quantity": 1,
+          "foil": "1",
+          "price": 17.0,
+          "language": "en",
+          "condition": "NM",
+          "product_id": 2972730,
+          "collector": "2026-26"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 17.0,
+      "amount_to_receive": 16.4,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "Beauty World Games Haven",
+      "region": "SG"
+    },
+    {
       "order_id": "SG0000618127",
       "created_at": "2026-12-27T22:38:00+08:00",
       "created_display": "27/12/2026 22:38",
@@ -564,6 +588,7 @@
   ],
   "problems": {
     "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
+    "SG0000618128:0": "SG0000618128 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000618127:0": "SG0000618127 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
   },
@@ -588,6 +613,7 @@
     "SG0000615454": "2026-12-26T00:27:00+08:00",
     "SG0000615461": "2026-12-26T00:41:00+08:00",
     "SG0000615492": "2026-12-26T00:47:00+08:00",
+    "SG0000618128": "2026-12-27T22:38:00+08:00",
     "SG0000618127": "2026-12-27T22:38:00+08:00"
   },
   "misses": {},
@@ -647,7 +673,6 @@
     "SG0000610627",
     "SG0000613571",
     "SG0000610622",
-    "SG0000605604",
-    "SG0000613332"
+    "SG0000605604"
   ]
 }
