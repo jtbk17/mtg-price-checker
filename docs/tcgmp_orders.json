@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-27T14:25:50.115558+08:00",
+  "exported_at": "2026-12-27T14:30:54.013798+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -499,29 +499,6 @@
   ],
   "problems": {
     "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
-    "SG0000610420:c69e8785": "SG0000610420 Goldmire Bridge: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000610742:cda1297a": "SG0000610742 Practiced Offense: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000610971:dfdeaf22": "SG0000610971 Tainted Isle: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000610971:e1878aaf": "SG0000610971 Breaker of Armies: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000610971:d425a43d": "SG0000610971 Fractured Powerstone: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000610971:3691998c": "SG0000610971 Obsessive Pursuit: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000610971:161ad282": "SG0000610971 Diresight: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000610971:42c63823": "SG0000610971 Choked Estuary: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000610971:47e890fe": "SG0000610971 Unshakable Tail: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000610994:42a6a7f6": "SG0000610994 Gitaxian Probe: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000611163:1d507ab7": "SG0000611163 Inspiring Overseer: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000610521:a6137629": "SG0000610521 Glasswing Grace // Age-Graced Chapel: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000611447:7b2e34f8": "SG0000611447 Gingerbrute: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000611937:724ae27c": "SG0000611937 Thrilling Encore: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000612122:c8a3b7a3": "SG0000612122 Dreamstone Hedron: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000612438:cb902a00": "SG0000612438 Sorin, Solemn Visitor: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000612467:d69901f1": "SG0000612467 Parker Luck: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000612638:c359b3c0": "SG0000612638 Improvisation Capstone: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000611569:d9f2b5dc": "SG0000611569 The Grey Havens: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000612645:c2d675e9": "SG0000612645 Miles Morales // Ultimate Spider-Man: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000613237:a37e310d": "SG0000613237 Multiversal Passage: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000613332:caa9cdbd": "SG0000613332 Galadriel of Lothlórien: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000613332:85a7334b": "SG0000613332 The Balrog, Durin's Bane: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000613571:04e7d144": "SG0000613571 Rite of Consumption: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000613656:3e13e440": "SG0000613656 Witness Protection: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000613865:900304a9": "SG0000613865 Lunarch Veteran // Luminous Phantom: handed over, but its pull was never confirmed. Tap Confirm pull",
@@ -550,75 +527,6 @@
   "told": {
     "SG0000613412:0": {
       "why": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151"
-    },
-    "SG0000610420:c69e8785": {
-      "why": "SG0000610420 Goldmire Bridge: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000610742:cda1297a": {
-      "why": "SG0000610742 Practiced Offense: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000610971:dfdeaf22": {
-      "why": "SG0000610971 Tainted Isle: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000610971:e1878aaf": {
-      "why": "SG0000610971 Breaker of Armies: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000610971:d425a43d": {
-      "why": "SG0000610971 Fractured Powerstone: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000610971:3691998c": {
-      "why": "SG0000610971 Obsessive Pursuit: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000610971:161ad282": {
-      "why": "SG0000610971 Diresight: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000610971:42c63823": {
-      "why": "SG0000610971 Choked Estuary: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000610971:47e890fe": {
-      "why": "SG0000610971 Unshakable Tail: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000610994:42a6a7f6": {
-      "why": "SG0000610994 Gitaxian Probe: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000611163:1d507ab7": {
-      "why": "SG0000611163 Inspiring Overseer: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000610521:a6137629": {
-      "why": "SG0000610521 Glasswing Grace // Age-Graced Chapel: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000611447:7b2e34f8": {
-      "why": "SG0000611447 Gingerbrute: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000611937:724ae27c": {
-      "why": "SG0000611937 Thrilling Encore: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000612122:c8a3b7a3": {
-      "why": "SG0000612122 Dreamstone Hedron: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000612438:cb902a00": {
-      "why": "SG0000612438 Sorin, Solemn Visitor: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000612467:d69901f1": {
-      "why": "SG0000612467 Parker Luck: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000612638:c359b3c0": {
-      "why": "SG0000612638 Improvisation Capstone: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000611569:d9f2b5dc": {
-      "why": "SG0000611569 The Grey Havens: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000612645:c2d675e9": {
-      "why": "SG0000612645 Miles Morales // Ultimate Spider-Man: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000613237:a37e310d": {
-      "why": "SG0000613237 Multiversal Passage: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000613332:caa9cdbd": {
-      "why": "SG0000613332 Galadriel of Lothlórien: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000613332:85a7334b": {
-      "why": "SG0000613332 The Balrog, Durin's Bane: handed over, but its pull was never confirmed. Tap Confirm pull"
     },
     "SG0000613571:04e7d144": {
       "why": "SG0000613571 Rite of Consumption: handed over, but its pull was never confirmed. Tap Confirm pull"
