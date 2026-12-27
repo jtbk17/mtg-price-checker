@@ -10,7 +10,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   check:
@@ -32,8 +32,8 @@ jobs:
           SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
         run: python -u take_down_shop.py ${{ github.event.inputs.order_ids }}
 
-      - uses: actions/upload-artifact@v4
-        if: github.event.inputs.order_ids == ''
-        with:
-          name: shop-listings
-          path: backups/shop-listings.json
+      - if: github.event.inputs.order_ids == ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add backups/shop-listings.json && git commit -m "Backup of the shop's listings" && git push
