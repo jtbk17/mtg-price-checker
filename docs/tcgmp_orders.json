@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-27T20:30:51.371369+08:00",
+  "exported_at": "2026-12-27T20:35:50.900696+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -13,6 +13,7 @@
           "foil": "0",
           "price": 0.41,
           "language": "en",
+          "condition": "NM",
           "product_id": 1159667,
           "collector": "429"
         },
@@ -22,6 +23,7 @@
           "foil": "0",
           "price": 0.18,
           "language": "en",
+          "condition": "NM",
           "product_id": 1029005,
           "collector": "109"
         },
@@ -31,6 +33,7 @@
           "foil": "1",
           "price": 19.99,
           "language": "en",
+          "condition": "NM",
           "product_id": 935135,
           "collector": "151"
         },
@@ -40,6 +43,7 @@
           "foil": "1",
           "price": 16.99,
           "language": "en",
+          "condition": "NM",
           "product_id": 974419,
           "collector": "191"
         },
@@ -49,6 +53,7 @@
           "foil": "0",
           "price": 13.99,
           "language": "en",
+          "condition": "NM",
           "product_id": 1160589,
           "collector": "161"
         }
@@ -72,6 +77,7 @@
           "foil": "1",
           "price": 19.99,
           "language": "en",
+          "condition": "NM",
           "product_id": 935135,
           "collector": "151"
         },
@@ -81,6 +87,7 @@
           "foil": "0",
           "price": 0.49,
           "language": "en",
+          "condition": "NM",
           "product_id": 192524,
           "collector": "294"
         }
@@ -104,6 +111,7 @@
           "foil": "1",
           "price": 1.18,
           "language": "en",
+          "condition": "NM",
           "product_id": 744337,
           "collector": "23"
         },
@@ -113,6 +121,7 @@
           "foil": "0",
           "price": 0.98,
           "language": "en",
+          "condition": "NM",
           "product_id": 323209,
           "collector": "25"
         },
@@ -122,6 +131,7 @@
           "foil": "0",
           "price": 0.13,
           "language": "en",
+          "condition": "NM",
           "product_id": 1028848,
           "collector": "10"
         },
@@ -131,6 +141,7 @@
           "foil": "0",
           "price": 0.09,
           "language": "en",
+          "condition": "NM",
           "product_id": 788134,
           "collector": "10"
         },
@@ -140,6 +151,7 @@
           "foil": "1",
           "price": 12.99,
           "language": "en",
+          "condition": "NM",
           "product_id": 743211,
           "collector": "294"
         }
@@ -163,6 +175,7 @@
           "foil": "0",
           "price": 1.29,
           "language": "en",
+          "condition": "NM",
           "product_id": 892373,
           "collector": "67"
         },
@@ -172,6 +185,7 @@
           "foil": "0",
           "price": 0.19,
           "language": "en",
+          "condition": "NM",
           "product_id": 768956,
           "collector": "162"
         },
@@ -181,6 +195,7 @@
           "foil": "0",
           "price": 1.79,
           "language": "en",
+          "condition": "NM",
           "product_id": 1028602,
           "collector": "102"
         }
@@ -204,6 +219,7 @@
           "foil": "1",
           "price": 0.29,
           "language": "en",
+          "condition": "NM",
           "product_id": 743916,
           "collector": "128"
         },
@@ -213,6 +229,7 @@
           "foil": "0",
           "price": 0.09,
           "language": "en",
+          "condition": "NM",
           "product_id": 196251,
           "collector": "37"
         },
@@ -222,6 +239,7 @@
           "foil": "0",
           "price": 0.09,
           "language": "en",
+          "condition": "NM",
           "product_id": 376921,
           "collector": "258"
         },
@@ -231,6 +249,7 @@
           "foil": "1",
           "price": 0.11,
           "language": "en",
+          "condition": "NM",
           "product_id": 743563,
           "collector": "221"
         },
@@ -240,6 +259,7 @@
           "foil": "0",
           "price": 0.09,
           "language": "en",
+          "condition": "NM",
           "product_id": 744127,
           "collector": "232"
         },
@@ -249,6 +269,7 @@
           "foil": "0",
           "price": 0.09,
           "language": "en",
+          "condition": "NM",
           "product_id": 743207,
           "collector": "231"
         },
@@ -258,6 +279,7 @@
           "foil": "0",
           "price": 0.09,
           "language": "en",
+          "condition": "NM",
           "product_id": 743202,
           "collector": "227"
         },
@@ -267,6 +289,7 @@
           "foil": "0",
           "price": 0.09,
           "language": "en",
+          "condition": "NM",
           "product_id": 744204,
           "collector": "218"
         },
@@ -276,6 +299,7 @@
           "foil": "0",
           "price": 0.09,
           "language": "en",
+          "condition": "NM",
           "product_id": 743992,
           "collector": "217"
         },
@@ -285,6 +309,7 @@
           "foil": "0",
           "price": 0.09,
           "language": "en",
+          "condition": "NM",
           "product_id": 743563,
           "collector": "221"
         },
@@ -294,6 +319,7 @@
           "foil": "1",
           "price": 0.11,
           "language": "en",
+          "condition": "NM",
           "product_id": 744127,
           "collector": "232"
         },
@@ -303,6 +329,7 @@
           "foil": "1",
           "price": 0.11,
           "language": "en",
+          "condition": "NM",
           "product_id": 768827,
           "collector": "188"
         },
@@ -312,6 +339,7 @@
           "foil": "1",
           "price": 0.11,
           "language": "en",
+          "condition": "NM",
           "product_id": 703319,
           "collector": "255"
         },
@@ -321,6 +349,7 @@
           "foil": "1",
           "price": 0.09,
           "language": "en",
+          "condition": "NM",
           "product_id": 1135766,
           "collector": "614"
         },
@@ -330,6 +359,7 @@
           "foil": "1",
           "price": 0.1,
           "language": "en",
+          "condition": "NM",
           "product_id": 1135132,
           "collector": "323"
         },
@@ -339,6 +369,7 @@
           "foil": "1",
           "price": 0.11,
           "language": "en",
+          "condition": "NM",
           "product_id": 1135466,
           "collector": "595"
         },
@@ -348,6 +379,7 @@
           "foil": "0",
           "price": 0.1,
           "language": "en",
+          "condition": "NM",
           "product_id": 480736,
           "collector": "18"
         },
@@ -357,6 +389,7 @@
           "foil": "0",
           "price": 0.12,
           "language": "en",
+          "condition": "NM",
           "product_id": 534895,
           "collector": "81"
         },
@@ -366,6 +399,7 @@
           "foil": "0",
           "price": 0.1,
           "language": "en",
+          "condition": "NM",
           "product_id": 260925,
           "collector": "45"
         },
@@ -375,6 +409,7 @@
           "foil": "1",
           "price": 0.09,
           "language": "en",
+          "condition": "NM",
           "product_id": 175774,
           "collector": "174"
         },
@@ -384,6 +419,7 @@
           "foil": "1",
           "price": 0.11,
           "language": "en",
+          "condition": "NM",
           "product_id": 254499,
           "collector": "154"
         },
@@ -393,6 +429,7 @@
           "foil": "0",
           "price": 0.12,
           "language": "en",
+          "condition": "NM",
           "product_id": 402051,
           "collector": "317"
         }
@@ -416,6 +453,7 @@
           "foil": "0",
           "price": 0.49,
           "language": "en",
+          "condition": "NM",
           "product_id": 744186,
           "collector": "45"
         }
@@ -439,6 +477,7 @@
           "foil": "0",
           "price": 2.29,
           "language": "en",
+          "condition": "NM",
           "product_id": 694096,
           "collector": "206"
         }
@@ -462,6 +501,7 @@
           "foil": "0",
           "price": 0.99,
           "language": "en",
+          "condition": "NM",
           "product_id": 270650,
           "collector": "186"
         }
@@ -485,6 +525,7 @@
           "foil": "0",
           "price": 0.84,
           "language": "en",
+          "condition": "NM",
           "product_id": 470353,
           "collector": "158"
         }
