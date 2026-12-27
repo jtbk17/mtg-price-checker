@@ -30,4 +30,10 @@ jobs:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
           SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
-        run: python -u unlist_one.py ${{ github.event.inputs.order_ids }}
+        run: python -u take_down_shop.py ${{ github.event.inputs.order_ids }}
+
+      - uses: actions/upload-artifact@v4
+        if: github.event.inputs.order_ids == ''
+        with:
+          name: shop-listings
+          path: backups/shop-listings.json
