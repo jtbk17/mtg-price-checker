@@ -1,14 +1,4 @@
 {
-  "generated_at": "2026-12-26T14:08:11.774511+00:00",
-  "alerts": [
-    {
-      "name": "Memnite",
-      "set_name": "Mystery Booster 2",
-      "printing": "Foil",
-      "owner": "Joel",
-      "price_before": 44.99,
-      "price_now": 49.99,
-      "pct_change": 11.1
-    }
-  ]
+  "generated_at": "2026-12-27T14:09:30.517179+00:00",
+  "alerts": []
 }
