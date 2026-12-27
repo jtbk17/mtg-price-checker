@@ -10,7 +10,7 @@ on:
         default: ""
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   check:
@@ -30,10 +30,4 @@ jobs:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
           SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
-        run: python -u take_down_shop.py ${{ github.event.inputs.order_ids }}
-
-      - if: github.event.inputs.order_ids == ''
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add backups/shop-listings.json && git commit -m "Backup of the shop's listings" && git push
+        run: python -u probe_conditions.py ${{ github.event.inputs.order_ids }}
