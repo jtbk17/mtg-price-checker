@@ -30,4 +30,4 @@ jobs:
           TCGMP_EMAIL: ${{ secrets.TCGMP_EMAIL }}
           TCGMP_PASSWORD: ${{ secrets.TCGMP_PASSWORD }}
           SHEETS_PASSCODE: ${{ secrets.SHEETS_PASSCODE }}
-        run: python -u confirm_handed_over.py ${{ github.event.inputs.order_ids }}
+        run: python -u unlist_one.py ${{ github.event.inputs.order_ids }}
