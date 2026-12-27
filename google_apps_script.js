@@ -61,7 +61,7 @@ const LEGACY_ORDERS_TAB = "WTB orders";
 // New columns only ever go on the end, so older tabs can be extended in place.
 const ORDER_HEADERS = [
   "Order", "Status", "Card", "Set", "Finish", "Scryfall ID", "Qty", "Price (USD)",
-  "Location", "Inventory row", "Offered", "Paid", "Closed", "Type", "Source", "TCGMP order", "Pulled on",
+  "Location", "Inventory row", "Offered", "Paid", "Closed", "Type", "Source", "TCGMP order", "Pulled on", "Condition",
 ];
 const ORDER_TYPES = ["WTB", "Listing", "GOG", "CK"];
 const SHEET_PROPERTIES = { Shared: "SHEET_SHARED", Joel: "SHEET_JOEL" };
@@ -81,8 +81,9 @@ const RECENT_DAYS = 14;
 // 17: each order records when its pull was confirmed, "Pulled on";
 // 18: a TCGMP order only matches the exact version it sold;
 // 19: every order holds its copies, Missing cards, and "Put back";
-// 20: a change cut short is taken back, and a repeated tap counts once).
-const VERSION = 20;
+// 20: a change cut short is taken back, and a repeated tap counts once;
+// 21: a sale only takes copies in the condition it sold).
+const VERSION = 21;
 const BOXES_TAB = "Boxes";
 const BOXES_HEADERS = ["Box", "Slots", "Set"];
 const BOX_PATTERN = /^B\d{2}$/;
@@ -574,7 +575,7 @@ const ACTIONS = {
 
   // Inventory rows holding this printing with copies still in the box.
   locations(req) {
-    return { locations: locationsOf(stockBooks().find((b) => b.owner === req.owner).inv, req.scryfallId, req.finish, "left") };
+    return { locations: locationsOf(stockBooks().find((b) => b.owner === req.owner).inv, req.scryfallId, req.finish, "left", conditionCode(req.condition, "")) };
   },
 
   // All in-box locations for a card across every owner's inventory.
@@ -803,12 +804,13 @@ const ACTIONS = {
     if (req.source && owners.some((o) => readOrders(o).orders.some((order) => order.source === req.source))) {
       throw new Error("That sale is already recorded");
     }
-    if (!req.source) checkFree(req.owner, { name: req.name, scryfallId: req.scryfallId, finish: req.finish }, qty);
+    if (!req.source) checkFree(req.owner, { name: req.name, scryfallId: req.scryfallId, finish: req.finish, condition: conditionCode(req.condition, "") }, qty);
     const id = freshId();
     const values = {
       "Order": id, "Status": AWAITING, "Card": req.name || "", "Set": req.set || "", "Finish": req.finish,
       "Scryfall ID": req.scryfallId, "Qty": qty, "Price (USD)": Number(req.price) || "", "Location": "",
       "Inventory row": "", "Offered": new Date(), "Paid": "", "Closed": "", "Type": type, "Source": req.source || "", "TCGMP order": "",
+      "Condition": conditionCode(req.condition, ""),
     };
     addLines(req.owner, sheet, [ORDER_HEADERS.map((h) => values[h] !== undefined ? values[h] : "")]);
     return { order: findOrder(req.owner, id).order };
@@ -1189,8 +1191,24 @@ function tcgmpCard(item) {
   const price = item.price != null && item.price !== "" ? Number(item.price) || null : null;
   const collector = item.collector ? String(item.collector).toLowerCase() : "";
   return { label: String(item.name || "").trim(), set: m ? m[1].toLowerCase() : "", name: frontFace(m ? m[2] : item.name),
-    foil, qty: Number(item.quantity) || 1, price, collector, language: String(item.language || "").trim().toLowerCase() };
+    foil, qty: Number(item.quantity) || 1, price, collector, language: String(item.language || "").trim().toLowerCase(),
+    condition: conditionCode(item.condition, "") };
 }
+
+// The Condition column's words (ManaBox's) and the app's, as TCGMP's grades.
+// Matches manabox_import._CONDITION_MAP. A word that isn't known stays itself,
+// so it never passes for a real grade.
+const CONDITION_CODES = {
+  nm: "NM", mint: "NM", near_mint: "NM", sp: "SP", lp: "SP", excellent: "SP", good: "SP", light_played: "SP", lightly_played: "SP", slightly_played: "SP",
+  mp: "MP", played: "MP", moderately_played: "MP", hp: "HP", heavily_played: "HP", dmg: "DMG", poor: "DMG", damaged: "DMG",
+};
+function conditionCode(text, blank = "NM") {
+  const word = String(text || "").trim().toLowerCase().replace(/[ -]+/g, "_");
+  return word ? CONDITION_CODES[word] || word.toUpperCase() : blank;
+}
+
+// Whether a row's copies are in the condition sold; true when that isn't known.
+const conditionFits = (row, condition) => !condition || conditionCode(row.condition) === condition;
 
 // Whether an inventory row is the very version a TCGMP line sold: name, set,
 // collector number, finish and (when TCGMP gives it) language. A set or
@@ -1202,6 +1220,9 @@ function sameVersion(row, card) {
     && (card.foil === null || (row.finish !== "normal") === card.foil)
     && (!card.language || (row.language || "en") === card.language);
 }
+
+const otherConditionWhy = (card, rows) =>
+  `the buyer bought ${card.condition}, but the boxes only have ${Array.from(new Set(rows.map((r) => conditionCode(r.condition)))).join(" and ")}`;
 
 function frontFace(name) {
   return cardKey(String(name || "").split(" // ")[0]);
@@ -1298,9 +1319,11 @@ function tcgmpSync(tcgmpOrders, apply, userPicks, all, closed) {
     if (made) {
       if (!card.set || !card.collector) return out("unmatched", { why: "TCGMP didn't say which version this is — trying again next sync" });
       const invMatches = [];
+      const otherCondition = [];
       books.forEach((book) => book.inv.rows.forEach((r) => {
-        if (r.free > 0 && sameVersion(r, card)) invMatches.push({ book, row: r });
+        if (r.free > 0 && sameVersion(r, card)) (conditionFits(r, card.condition) ? invMatches : otherCondition).push({ book, row: r });
       }));
+      if (!invMatches.length && otherCondition.length) return out("unmatched", { why: otherConditionWhy(card, otherCondition.map((m) => m.row)) });
       if (!invMatches.length) return out("unmatched", { why: "this exact version isn't in the boxes" });
       const pick = userPicks[lineKey];
       let matched = null;
@@ -1333,6 +1356,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks, all, closed) {
           "Finish": invRow.finish, "Scryfall ID": invRow.scryfallId, "Qty": card.qty,
           "Price (USD)": card.price || "", "Location": "", "Inventory row": "",
           "Offered": new Date(), "Paid": "", "Closed": "", "Type": "Listing", "Source": "", "TCGMP order": "",
+          "Condition": card.condition,
         };
         addLines(invBook.owner, ordersSheet(invBook.owner), [ORDER_HEADERS.map((h) => vals[h] !== undefined ? vals[h] : "")]);
       }
@@ -1344,11 +1368,13 @@ function tcgmpSync(tcgmpOrders, apply, userPicks, all, closed) {
     const spareOf = (r) => (made ? r.free : r.left);
     const short = (why) => out("unmatched", { why, recorded: true });
     const found = [];
+    const otherFound = [];
     // Search all books: the physical copy may be in a different owner's box.
     books.forEach((book) => book.inv.rows.forEach((r) => {
       if (r.scryfallId === waiting.order.scryfallId && r.finish === waiting.order.finish && spareOf(r) > 0)
-        if (!card.language || (r.language || "en") === card.language) found.push({ book, row: r });
+        if (!card.language || (r.language || "en") === card.language) (conditionFits(r, card.condition) ? found : otherFound).push({ book, row: r });
     }));
+    if (!found.length && otherFound.length) return short(otherConditionWhy(card, otherFound.map((f) => f.row)));
     if (!found.length) return short("no copy in the boxes");
     // The seller's own copies before the other owner's.
     found.sort((a, b) => (b.book.owner === waiting.book.owner) - (a.book.owner === waiting.book.owner));
@@ -1366,7 +1392,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks, all, closed) {
     const orderBook = waiting.book;
     const where = pullsColumns(picks.map((p) => ({ row: p.row.row, location: p.row.location, qty: p.qty, pullOwner: p.book.owner })), orderBook.owner, card.qty);
     if (apply) {
-      const fields = Object.assign({ "Status": PAID, "Paid": new Date(), "TCGMP order": id }, where);
+      const fields = Object.assign({ "Status": PAID, "Paid": new Date(), "TCGMP order": id }, card.condition ? { "Condition": card.condition } : {}, where);
       findOrder(orderBook.owner, waiting.order.id).update(fields);
     }
     // So a later line can't claim the same copy.
@@ -1381,7 +1407,7 @@ function tcgmpSync(tcgmpOrders, apply, userPicks, all, closed) {
     // sell it. One recorded in the sheet holds its copies there.
     const kept = all ? [] : readHolds().filter((h) => ids.indexOf(h.order) < 0);
     const open = lines.filter((line, i) => results[i].action === "unmatched" && !results[i].recorded)
-      .map(({ id, card }) => ({ order: id, name: card.name, set: card.set, collector: card.collector, foil: card.foil, language: card.language, qty: card.qty }));
+      .map(({ id, card }) => ({ order: id, name: card.name, set: card.set, collector: card.collector, foil: card.foil, language: card.language, condition: card.condition, qty: card.qty }));
     PropertiesService.getScriptProperties().setProperty("HOLDS", JSON.stringify(kept.concat(open)));
   }
   // Waiting to be dropped off here, and not (or no longer) on the buyer's order.
@@ -1421,7 +1447,7 @@ function stockBooks(resolving, orderId) {
     });
     return qty;
   };
-  const rowsFor = (book, o) => book.inv.rows.filter((r) => r.scryfallId === o.scryfallId && r.finish === o.finish);
+  const rowsFor = (book, o) => book.inv.rows.filter((r) => r.scryfallId === o.scryfallId && r.finish === o.finish && conditionFits(r, o.condition));
   const each = (status, use) => books.forEach((book) => book.orders.filter((o) => o.status === status).forEach((o) => use(book, o)));
   books.forEach((book) => book.inv.rows.forEach((r) => (r.left = r.inBox)));
   each(PAID, (book, o) => {
@@ -1436,7 +1462,7 @@ function stockBooks(resolving, orderId) {
   // A copy still to be found for a placed order: either owner's can fill it.
   each(PAID, (book, o) => [book].concat(books.filter((b) => b !== book)).reduce((need, b) => take(rowsFor(b, o), need, "left"), o.id === orderId ? 0 : o.short));
   readHolds().filter((h) => (resolving || []).indexOf(h.order) < 0).forEach((h) => {
-    take([].concat(...books.map((b) => b.inv.rows.filter((r) => sameVersion(r, h)))), h.qty, "left");
+    take([].concat(...books.map((b) => b.inv.rows.filter((r) => sameVersion(r, h) && conditionFits(r, h.condition)))), h.qty, "left");
   });
   books.forEach((book) => book.inv.rows.forEach((r) => (r.free = r.left)));
   each(AWAITING, (book, o) => take(rowsFor(book, o), o.qty, "free"));
@@ -1478,7 +1504,8 @@ function checkFree(owner, card, qty) {
   if (keeps && free - qty < 1 && !readDecks(owner).lines.some((l) => cardKey(l.name) === cardKey(label))) {
     throw new Error(`That would sell ${owner}'s last ${label} — ${owner} keeps one of every printing`);
   }
-  if (free < qty) throw new Error(`Only ${free} of ${label} free — the rest are in orders or on hold`);
+  const fits = rows.filter((r) => conditionFits(r, card.condition)).reduce((n, r) => n + r.free, 0);
+  if (fits < qty) throw new Error(`Only ${fits} of ${label}${card.condition && fits < free ? ` in ${card.condition}` : ""} free — the rest are in orders or on hold`);
 }
 
 function playCopiesSheet(owner) {
@@ -1962,7 +1989,8 @@ function freshList() {
   const dropOffs = [];
   const missing = [];
   const cutoff = Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000;
-  for (const { owner, inv, orders: all } of stockBooks()) {
+  const books = stockBooks();
+  for (const { owner, inv, orders: all } of books) {
     missing.push(...readMissing(owner));
     everySold.push(...all.filter((o) => o.status === SOLD || o.status === PAID));
     dropOffs.push(...dropOffsOf(owner, all.filter((o) => o.status === SOLD)));
@@ -1972,10 +2000,14 @@ function freshList() {
     });
     // Where each waiting order's copies are, here rather than in a call per order.
     const waiting = mine.filter((o) => o.status === AWAITING);
-    waiting.forEach((o) => (o.locations = locationsOf(inv, o.scryfallId, o.finish, "left")));
+    waiting.forEach((o) => (o.locations = locationsOf(inv, o.scryfallId, o.finish, "left", o.condition)));
     mine.filter((o) => o.status === PAID || o.status === RETURNING).forEach((o) => {
       const r = inv.rows.find((row) => row.scryfallId === o.scryfallId);
       if (r) { o.setCode = r.setCode; o.collector = r.collector; }
+      o.pulls.forEach((p) => {
+        const from = rowOf(books.find((b) => b.owner === (p.pullOwner || owner)).inv.rows, o, p);
+        if (from) p.condition = conditionCode(from.condition);
+      });
     });
     orders.push(...mine);
   }
@@ -2061,11 +2093,13 @@ function salesSummary(orders) {
   return out;
 }
 
-// `count`: "left" or "free" (see stockBooks).
-function locationsOf(inv, scryfallId, finish, count) {
-  return inv.rows
-    .filter((r) => r.scryfallId === scryfallId && r.finish === finish && r[count] > 0)
-    .map((r) => ({ row: r.row, location: r.location, condition: r.condition, inBox: r[count] }));
+// `count`: "left" or "free" (see stockBooks). With a condition, only the copies
+// in it, unless there are none.
+function locationsOf(inv, scryfallId, finish, count, condition) {
+  const rows = inv.rows.filter((r) => r.scryfallId === scryfallId && r.finish === finish && r[count] > 0);
+  const fits = rows.filter((r) => conditionFits(r, condition));
+  return (fits.length ? fits : rows)
+    .map((r) => ({ row: r.row, location: r.location, condition: conditionCode(r.condition), inBox: r[count] }));
 }
 
 // How a paid order records where its copies came from. One row keeps the
@@ -2290,6 +2324,7 @@ function readOrders(owner) {
     source: String(r[col["Source"]]),
     tcgmp: String(r[col["TCGMP order"]] || ""),
     pulledOn: iso(r[col["Pulled on"]]),
+    condition: conditionCode(r[col["Condition"]], ""),
     pulls: parsePulls(r[col["Location"]], r[col["Inventory row"]], Number(r[col["Qty"]]) || 0),
   }));
   // Copies the order needs that no slot has been picked for.

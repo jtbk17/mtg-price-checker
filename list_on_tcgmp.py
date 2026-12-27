@@ -91,10 +91,18 @@ def lookup_finish(item):
     return "etched" if printing == "Etched Foil" else printing
 
 
+def ck_prices(item):
+    """Card Kingdom's (retail, buylist) for a copy in this card's condition.
+    Theirs are for near mint. (None, None) for a condition nobody knows."""
+    share = tcgmarketplace.CONDITION_SHARE.get(tcgmarketplace.condition_code(item.get("condition")))
+    return tuple(None if share is None or p is None else p * share
+                 for p in (item.get("latest_price"), item.get("cardkingdom_buylist_price")))
+
+
 def price_floor(item):
     """The least a listing may ask: above GOG Cash and Card Kingdom's buylist
     after TCGMP's fee, and no lower than a buyer's standing offer."""
-    ck_bl = item.get("cardkingdom_buylist_price")
+    _, ck_bl = ck_prices(item)
     wtb = item.get("tcgmarketplace_wtb_price")
     return max(
         ck_bl * _GOG_MULT * (1 + _RULES["floorOverGog"]) / (1 - _RULES["tcgmpFee"]) if ck_bl is not None else 0.0,
@@ -104,7 +112,7 @@ def price_floor(item):
 
 def below_gog(item, price):
     """Whether selling at `price` nets less than GOG Cash pays."""
-    ck_bl = item.get("cardkingdom_buylist_price")
+    _, ck_bl = ck_prices(item)
     return ck_bl is not None and price * (1 - _RULES["tcgmpFee"]) < ck_bl * _GOG_MULT
 
 
@@ -117,8 +125,7 @@ def _sell_route(item, fx=None):
     """
     cheapest = item.get("tcgmarketplace_price")       # SGD
     wtb      = item.get("tcgmarketplace_wtb_price")   # SGD
-    ck_bl    = item.get("cardkingdom_buylist_price")   # USD used as SGD (1:1)
-    ck       = item.get("latest_price")                # USD used as SGD (1:1)
+    ck, ck_bl = ck_prices(item)                        # USD used as SGD (1:1)
     # GoG Cash: CK buylist USD × bonus, treated as SGD (same 1:1 convention).
     gog = ck_bl * _GOG_MULT if ck_bl is not None else None
 
@@ -277,6 +284,11 @@ def main():
 
         price_source = "TCGMP"
 
+        condition = tcgmarketplace.condition_code(item.get("condition"))
+        if not condition:
+            print(f"  SKIP  {name} ({set_name}, {finish}) — unknown condition {item['condition']!r}: fix it in the sheet")
+            continue
+
         if lang not in LISTABLE_LANGS:
             print(f"  SKIP  {name} ({set_name}, {finish}) — language {lang}: list by hand")
             continue
@@ -294,7 +306,7 @@ def main():
             continue
 
         key = tcgmarketplace.listing_key(
-            product_id, foil, lang, tcgmarketplace.CONDITION_CODES.get(item.get("condition") or "Near Mint", "NM"))
+            product_id, foil, lang, condition)
         if on_hand.mixed_versions(key):
             print(f"  SKIP  {name} ({set_name}, {finish}) — two versions are tied to TCGMP product {product_id}")
             continue
@@ -306,13 +318,13 @@ def main():
             continue
         queued[key] = queued.get(key, 0) + qty
 
-        print(f"  LIST×{qty}  {name} ({set_name}, {finish}) @ ${price:.2f}  [{price_source}, id={product_id}]")
+        print(f"  LIST×{qty}  {name} ({set_name}, {finish}, {condition}) @ ${price:.2f}  [{price_source}, id={product_id}]")
         payload.append({
             "product_id": product_id,
             "quantity":   qty,
             "price":      price,
             "language":   lang,
-            "condition":  item.get("condition", "NM"),
+            "condition":  condition,
             "foil":       foil,
         })
 

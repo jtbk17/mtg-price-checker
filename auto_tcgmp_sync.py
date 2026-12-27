@@ -97,6 +97,8 @@ def as_order(o, collectors=None):
              "price": round(float(i.get("price") or 0), 2) or None}
         if i.get("crd_language"):
             d["language"] = str(i["crd_language"]).lower()
+        if i.get("crd_condition"):
+            d["condition"] = tcgmarketplace.condition_code(i["crd_condition"]) or str(i["crd_condition"])
         product_id = i.get("product_id")
         if product_id:
             d["product_id"] = product_id

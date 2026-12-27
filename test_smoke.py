@@ -3175,6 +3175,66 @@ class RepriceTests(unittest.TestCase):
         self.assertEqual(shop.summary(), {self.KEY: (5, 4.0)})
 
 
+class ConditionTests(unittest.TestCase):
+    """Played copies: priced lower, sold as what they are."""
+
+    CARD = {"name": "X", "latest_price": 10.0, "cardkingdom_buylist_price": 4.0, "condition": "Lightly Played"}
+
+    def _get_price(self, condition, **asks):
+        import tcgmarketplace as t
+        listings = [{"price": p, "crd_foil": "0", "crd_language": "EN", "crd_condition": c} for c, p in asks.items()]
+        with patch.object(t, "_get_listings", return_value=listings):
+            return t.get_price(1, lang="en", condition=condition)
+
+    def test_better_copies_count_for_what_they_would_ask_played(self):
+        self.assertEqual(self._get_price("Lightly Played", NM=10.0), 8.5)
+        self.assertEqual(self._get_price("Lightly Played", NM=10.0, SP=7.0), 7.0)
+        self.assertEqual(self._get_price("Heavily Played", NM=10.0, SP=8.0), 4.71)
+        self.assertEqual(self._get_price("Near Mint", NM=10.0, SP=7.0), 10.0)
+        self.assertEqual(self._get_price(None, NM=10.0, SP=7.0), 7.0)
+
+    def test_played_copies_never_ask_the_near_mint_price(self):
+        import list_on_tcgmp as l
+        for name, price in (("Near Mint", 10.0), ("Lightly Played", 8.5), ("Moderately Played", 7.0), ("Heavily Played", 5.0), ("Damaged", 3.0)):
+            self.assertEqual(l._sell_route(dict(self.CARD, condition=name)), ("list", price))
+        self.assertAlmostEqual(l.price_floor(self.CARD), l.price_floor(dict(self.CARD, condition="Near Mint")) * 0.85)
+        self.assertEqual(l._sell_route(dict(self.CARD, condition="Sorta Ok")), ("review", None))
+
+    def test_unknown_condition_is_never_sent_or_taken_for_near_mint(self):
+        import tcgmarketplace as t
+        with patch.object(t._session, "post") as post, self.assertRaises(ValueError):
+            t.bulk_list([{"product_id": 1, "quantity": 1, "price": 1, "condition": c} for c in ("NM", "Sorta Ok")], "token")
+        post.assert_not_called()
+        self.assertEqual(t.card_listing_key(1, "normal", "en", "Sorta Ok"), "1|0|en|?")
+        self.assertEqual([t.condition_code(c) for c in (None, "", "sp", "Slightly Played", "near mint")], ["NM", "NM", "SP", "SP", "NM"])
+
+    def test_a_sale_holds_copies_in_its_own_condition(self):
+        import stock
+        nm = {"owner": "Shared", "card_id": "c", "printing": "Normal", "quantity": 2, "set_code": "x", "collector_number": "1", "condition": "Near Mint"}
+        sp = dict(nm, condition="Lightly Played")
+        free = lambda **k: [stock.Stock([nm, sp], **k).free(i) for i in (nm, sp)]
+        order = {"owner": "Shared", "scryfallId": "c", "finish": "normal", "status": "Awaiting payment", "qty": 1}
+        self.assertEqual(free(sheet_orders=[dict(order, condition="NM")]), [1, 2])
+        self.assertEqual(free(sheet_orders=[order]), [1, 1])  # not said: held from both
+        paid = dict(order, status="Paid", condition="SP", pulls=[{"qty": 1, "condition": "SP"}])
+        self.assertEqual(free(sheet_orders=[paid]), [2, 1])
+        line = {"name": "[X] C", "collector": "1", "foil": "0", "quantity": 1, "condition": "SP"}
+        self.assertEqual(free(pending=[{"order_id": "A", "items": [line]}]), [2, 1])
+        self.assertEqual(free(holds=[{"order": "B", "set": "x", "collector": "1", "qty": 1, "condition": "NM"}]), [1, 2])
+
+    def test_the_script_and_dashboard_agree(self):
+        import re
+        import tcgmarketplace as t
+        root = Path(__file__).parent
+        script = (root / "google_apps_script.js").read_text()
+        words = dict(re.findall(r'(\w+): "(\w+)"', re.search(r"const CONDITION_CODES = \{(.*?)\};", script, re.S)[1]))
+        self.assertGreater(len(words), 15)
+        for word, code in words.items():
+            self.assertEqual(t.condition_code(manabox_import._normalize_condition(word)), code, word)
+        shares = re.search(r"const CONDITION_SHARE = (\{.*?\});", (root / "docs" / "index.html").read_text())[1]
+        self.assertEqual({t.condition_code(k): v for k, v in json.loads(shares).items()}, t.CONDITION_SHARE)
+
+
 class StockTests(unittest.TestCase):
     ITEM = {"owner": "Shared", "name": "X", "set_code": "MH3", "collector_number": "5", "card_id": "a", "printing": "Foil", "quantity": 3}
 

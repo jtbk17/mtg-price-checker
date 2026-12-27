@@ -317,6 +317,9 @@ APP_CONDITION_RANKS = {
     "Heavily Played": 3,
     "Damaged": 4,
 }
+# What a played copy is worth next to a near mint one. The owner's call; the
+# sell plan in docs/index.html has the same numbers.
+CONDITION_SHARE = {"NM": 1.0, "SP": 0.85, "MP": 0.70, "HP": 0.50, "DMG": 0.30}
 
 
 def get_price(product_id, foil=False, lang=None, condition=None):
@@ -325,14 +328,26 @@ def get_price(product_id, foil=False, lang=None, condition=None):
     "en" or "ja"; any language if None) and condition or better (one of
     db.CONDITIONS; any condition if None). None if nothing matching is
     listed right now — deliberately not falling back to recent sale
-    prices, which mix every language, finish and condition together."""
-    prices = [price for price, _ in matching_listings(product_id, foil, lang, condition)]
+    prices, which mix every language, finish and condition together.
+    A better copy counts for what it would ask in this condition: nobody buys a
+    played copy for a cent less than a near mint one."""
+    code = condition_code(condition) if condition else None
+    prices = []
+    for price, _, grade in _matching(product_id, foil, lang, condition):
+        if code and grade in CONDITION_SHARE and grade != code:
+            price = round(price * CONDITION_SHARE[code] / CONDITION_SHARE[grade], 2)
+        prices.append(price)
     return min(prices) if prices else None
 
 
 def matching_listings(product_id, foil=False, lang=None, condition=None):
     """[(price, quantity)] for this product id's live listings in the given
-    finish, language and condition or better (see get_price())."""
+    finish, language and condition or better."""
+    return [(price, quantity) for price, quantity, _ in _matching(product_id, foil, lang, condition)]
+
+
+def _matching(product_id, foil, lang, condition):
+    """matching_listings(), with each listing's grade code."""
     if product_id is None:
         return []
     worst_rank = APP_CONDITION_RANKS.get(condition) if condition else None
@@ -357,7 +372,7 @@ def matching_listings(product_id, foil=False, lang=None, condition=None):
             quantity = max(int(listing.get("quantity") or 1), 1)
         except (TypeError, ValueError):
             quantity = 1
-        matches.append((price, quantity))
+        matches.append((price, quantity, (listing.get("crd_condition") or "").upper()))
     return matches
 
 
@@ -410,13 +425,21 @@ def get_my_listings(user_id=None):
 
 # The app's condition names -> TheTCGMarketplace's grade codes.
 CONDITION_CODES = {name: code for code, rank in CONDITION_RANKS.items() for name, r in APP_CONDITION_RANKS.items() if r == rank}
+CONDITION_CODES["Slightly Played"] = "SP"  # their own name for it
+
+
+def condition_code(condition):
+    """TCGMP's grade for a condition name or code (blank is near mint), or None
+    if it isn't one — never listed, and never taken for near mint."""
+    text = str(condition or "").strip() or "NM"
+    return text.upper() if text.upper() in CONDITION_RANKS else CONDITION_CODES.get(text.title())
 
 
 def card_listing_key(product_id, finish, lang, condition):
     """listing_key() for a watchlist card (app finish and condition names)."""
     if product_id is None:
         return None
-    return listing_key(product_id, _is_foil(finish), lang, CONDITION_CODES.get(condition or "Near Mint", "NM"))
+    return listing_key(product_id, _is_foil(finish), lang, condition_code(condition) or "?")
 
 
 def my_listing_for(my_listings, product_id, finish, lang, condition):
@@ -575,7 +598,11 @@ def bulk_list(items, token):
     token: TCGMP bearer token (TCGMP_TOKEN env var)
 
     Returns the parsed JSON response from TCGMP.
-    Raises requests.HTTPError on a non-2xx response."""
+    Raises requests.HTTPError on a non-2xx response, and ValueError, before
+    anything is sent, on a condition TCGMP doesn't have."""
+    for item in items:
+        if not condition_code(item.get("condition")):
+            raise ValueError(f"not a condition TCGMP has: {item.get('condition')!r}")
     payload = [
         {
             "product_id": item["product_id"],
@@ -583,7 +610,7 @@ def bulk_list(items, token):
             "price": round(float(item["price"]), 2),
             "language": item.get("language", "EN"),
             # Callers pass the app's names ("Near Mint"); TCGMP takes grade codes.
-            "condition": CONDITION_CODES.get(item.get("condition") or "NM", item.get("condition") or "NM"),
+            "condition": condition_code(item.get("condition")),
             "foil": item.get("foil", 0),
             "signed": 0,
             "first": 0,

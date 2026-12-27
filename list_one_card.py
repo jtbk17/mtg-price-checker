@@ -16,7 +16,7 @@ from pathlib import Path
 import stock
 import tcgmarketplace
 from list_on_tcgmp import (
-    FINISH_TO_FOIL, KEEP_ONE_OWNERS, LISTABLE_LANGS, _sell_route, card_language, get_fx_rate, lookup_finish)
+    FINISH_TO_FOIL, KEEP_ONE_OWNERS, LISTABLE_LANGS, _sell_route, card_language, ck_prices, get_fx_rate, lookup_finish)
 
 WATCHLIST_FILE = Path(__file__).parent / "docs" / "watchlist.json"
 
@@ -60,6 +60,11 @@ def main():
     else:
         listable = qty
 
+    condition = tcgmarketplace.condition_code(item.get("condition"))
+    if not condition:
+        print(f"{name} ({set_name}): unknown condition {item['condition']!r} — fix it in the sheet")
+        sys.exit(1)
+
     fx = get_fx_rate()
     route, price = _sell_route(item, fx)
     if route in ("wtb", "gog"):
@@ -67,7 +72,7 @@ def main():
         sys.exit(0)
 
     if price is None:
-        ck_price = item.get("latest_price")
+        ck_price, _ = ck_prices(item)
         if ck_price is None:
             print(f"{name} ({set_name}): no price available — cannot list")
             sys.exit(1)
@@ -90,7 +95,7 @@ def main():
         print("Error: couldn't read the shop's live listings, so nothing was listed")
         sys.exit(1)
     key = tcgmarketplace.listing_key(
-        product_id, foil, lang, tcgmarketplace.CONDITION_CODES.get(item.get("condition") or "Near Mint", "NM"))
+        product_id, foil, lang, condition)
     live = mine.get(key)
     listed = live["quantity"] if live else 0
     try:
@@ -120,7 +125,7 @@ def main():
     token = tcgmarketplace.get_token()
     tcgmarketplace.bulk_list(
         [{"product_id": product_id, "quantity": to_list, "price": price,
-          "language": lang, "condition": item.get("condition", "NM"), "foil": foil}],
+          "language": lang, "condition": condition, "foil": foil}],
         token,
     )
     print("Done.")

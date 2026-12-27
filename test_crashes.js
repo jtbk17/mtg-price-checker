@@ -151,6 +151,40 @@ for (const [name, [setup, request]] of Object.entries(CASES)) {
   expect("replaced from outside", sync([bulk(2), ring])[1].action, "done");
 }
 
+// A buyer gets the condition they bought, and nothing else is held for them.
+{
+  const c = world();
+  const inv = c.__books.S.Inventory;
+  const add = (condition, qty, location) => {
+    const r = inv.rows[7].slice();
+    Object.assign(r, { 0: location, 1: "Worn Card", 7: condition, 9: qty, 11: "worn" });
+    inv.rows.push(r);
+    inv.maxRows += 1;
+    return inv.rows.length;
+  };
+  const sp = add("light_played", 2, "B06-01");
+  const nm = add("near_mint", 2, "B06-02");
+  const expect = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) fail(`condition: ${name}`, 0, "", JSON.stringify(got), JSON.stringify(want)); };
+  const sync = (id, condition, quantity = 1) => c.ok({ action: "tcgmpSync", apply: true, orders: [{ order_id: id, created: "2026-11-20T00:00:00Z",
+    items: [{ name: "[X] Worn Card", quantity, collector: "1", foil: "0", condition }] }] }).tcgmp[0];
+  const order = (id) => c.ok({ action: "list" }).orders.find((o) => o.tcgmp === id);
+  const free = () => c.stockBooks()[0].inv.rows.filter((r) => r.scryfallId === "worn").map((r) => r.free);
+  sync("A", "NM");
+  expect("near mint sale takes near mint", [order("A").pulls[0].row, order("A").condition, order("A").pulls[0].condition], [nm, "NM", "NM"]);
+  expect("and holds only that", free(), [2, 1]);
+  sync("B", "SP");
+  expect("played sale takes the played one", [order("B").pulls[0].row, order("B").condition], [sp, "SP"]);
+  const none = sync("C", "SP", 1) && sync("D", "SP");
+  expect("never swapped for another", [none.action, none.why, !!order("D")], ["unmatched", "the buyer bought SP, but the boxes only have NM", false]);
+  expect("the hold is for that condition", free(), [0, 1]);
+  c.ok({ action: "offer", ...S, name: "Worn Card", scryfallId: "worn", finish: "normal", qty: 1, condition: "Near Mint" });
+  expect("a recorded sale holds its own", free(), [0, 0]);
+  expect("and says where", c.ok({ action: "list" }).orders.find((o) => o.scryfallId === "worn" && o.status === "Awaiting payment").locations.map((l) => l.row), [nm]);
+  expect("no more to sell", /in SP|Only 0/.test(c.api({ action: "offer", ...S, name: "Worn Card", scryfallId: "worn", finish: "normal", qty: 1, condition: "Lightly Played" }).error), true);
+  expect("already recorded stays as it is", sync("A", "NM").action, "linked");
+  expect("words", ["", "near_mint", "Lightly Played", "SP", "played", "heavily_played", "poor", "odd one"].map((w) => c.conditionCode(w)), ["NM", "NM", "SP", "SP", "MP", "HP", "DMG", "ODD_ONE"]);
+}
+
 // The nightly check's view, before and after a stray pull.
 {
   const c = world();

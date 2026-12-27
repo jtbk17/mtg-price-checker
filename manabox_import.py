@@ -63,11 +63,19 @@ _CONDITION_MAP = {
     "light_played": "Lightly Played",
     "played": "Moderately Played",
     "poor": "Damaged",
+    # TCGMP's grades and names, for a cell typed by hand.
+    "nm": "Near Mint",
+    "sp": "Lightly Played",
+    "lp": "Lightly Played",
+    "slightly_played": "Lightly Played",
+    "mp": "Moderately Played",
+    "hp": "Heavily Played",
+    "dmg": "Damaged",
 }
 
 
 def _normalize_condition(raw_value):
-    key = (raw_value or "").strip().lower().replace(" ", "_")
+    key = (raw_value or "").strip().lower().replace("-", " ").replace(" ", "_")
     if key in _CONDITION_MAP:
         return _CONDITION_MAP[key]
     # Unrecognized value (a ManaBox format change, or a hand-edited CSV) —

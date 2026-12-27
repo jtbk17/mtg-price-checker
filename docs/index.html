@@ -1008,7 +1008,15 @@
       return sellRecommendationFor(item);
     }
 
-    function sellRecommendationFor(item) {
+    // What a played copy is worth next to a near mint one (tcgmarketplace.CONDITION_SHARE).
+    // Card Kingdom's prices are for near mint.
+    const CONDITION_SHARE = { "Near Mint": 1, "Lightly Played": 0.85, "Moderately Played": 0.7, "Heavily Played": 0.5, "Damaged": 0.3 };
+
+    function sellRecommendationFor(nearMint) {
+      const share = CONDITION_SHARE[nearMint.condition || "Near Mint"];
+      if (share == null) return { route: "review", reason: `Unknown condition "${nearMint.condition}": fix it in the sheet` };
+      const worth = (p) => (p == null ? p : p * share);
+      const item = { ...nearMint, latest_price: worth(nearMint.latest_price), cardkingdom_buylist_price: worth(nearMint.cardkingdom_buylist_price) };
       const cheapest = item.tcgmarketplace_price;       // SGD
       const wtb = item.tcgmarketplace_wtb_price;        // SGD
       // GoG Cash: same numerical value as CK buylist but in SGD (1:1 parity) × bonus — no FX needed.
@@ -1737,7 +1745,7 @@
           : nameButton(order.name);
         const lineQty = pulls.reduce((s, p) => s + p.qty, 0);
         return `<li><label><input type="checkbox">
-            <span>${pulls.map((p) => `<strong>${escapeHtml(p.location || "Needs another copy")}</strong>${pulls.length > 1 ? ` ×${p.qty}` : ""}${p.row ? ` <span class="meta">(row ${p.row})</span>` : ""}`).join(", ")}
+            <span>${pulls.map((p) => `<strong>${escapeHtml(p.location || "Needs another copy")}</strong>${escapeHtml(gradeTag(p.condition))}${pulls.length > 1 ? ` ×${p.qty}` : ""}${p.row ? ` <span class="meta">(row ${p.row})</span>` : ""}`).join(", ")}
             · ${nameHtml}${lineQty > 1 ? ` ×${lineQty}` : ""} ${finishTag(order.finish)}${order.setCode ? ` <span class="meta">[${escapeHtml(order.setCode)}${order.collector ? ` #${escapeHtml(order.collector)}` : ""}]</span>` : ""}${order.type === "GOG" ? ' <span class="meta">· to GOG</span>' : ""}${tcgmpNote(order.tcgmp)}</span></label>
             ${(scriptVersion >= 19 ? pulls.map((p) => [p]) : [pulls]).map((some) => `<span class="missing-area"><button class="action-btn missing-btn meta" style="font-size:0.75em;padding:1px 6px;margin-left:6px;"
               data-owner="${escapeHtml(order.owner)}" data-id="${escapeHtml(order.id)}"
@@ -1802,7 +1810,7 @@
                   btn.className = "action-btn";
                   btn.style.cssText = "font-size:0.75em;padding:1px 6px;margin:0 2px;";
                   const ownerTag = altOwner !== owner ? ` [${altOwner}]` : "";
-                  btn.textContent = `${loc.location} row ${loc.row}${ownerTag}`;
+                  btn.textContent = `${loc.location}${gradeTag(loc.condition)} row ${loc.row}${ownerTag}`;
                   btn.onclick = async () => {
                     btn.disabled = true;
                     btn.textContent = "…";
@@ -1814,7 +1822,7 @@
                       });
                     } catch (e) {
                       btn.disabled = false;
-                      btn.textContent = `${loc.location} row ${loc.row}${ownerTag}`;
+                      btn.textContent = `${loc.location}${gradeTag(loc.condition)} row ${loc.row}${ownerTag}`;
                       altEl.insertAdjacentHTML("beforeend", `<span style="color:red"> ${escapeHtml(e.message)}</span>`);
                     }
                   };
@@ -1967,8 +1975,11 @@
     // know which box and slot to go to before the buyer has even paid.
     async function locationsFor(order) {
       if (order.locations) return order.locations;
-      return (await sheetsApi("locations", { owner: order.owner, scryfallId: order.scryfallId, finish: order.finish })).locations;
+      return (await sheetsApi("locations", { owner: order.owner, scryfallId: order.scryfallId, finish: order.finish, condition: order.condition })).locations;
     }
+
+    // " SP": which copies to take, said only when they aren't near mint.
+    const gradeTag = (condition) => (condition && condition !== "NM" ? ` ${condition}` : "");
 
     async function showWhereToTake(order, before) {
       const where = document.createElement("div");
@@ -1977,7 +1988,7 @@
       before.before(where);
       try {
         const locations = await locationsFor(order);
-        const spots = byLocation(locations).map((l) => `<strong>${escapeHtml(l.location)}</strong> ×${l.inBox} (row ${l.row})`);
+        const spots = byLocation(locations).map((l) => `<strong>${escapeHtml(l.location)}</strong>${escapeHtml(gradeTag(l.condition))} ×${l.inBox} (row ${l.row})`);
         where.innerHTML = !spots.length
           ? "None left in the box — check the Inventory tab"
           : spots.length === 1
@@ -1992,7 +2003,7 @@
     function pulledFrom(order) {
       const pulls = order.pulls || [];
       if (!pulls.length) return `${order.location}${order.inventoryRow ? ` (row ${order.inventoryRow})` : ""}`;
-      return pulls.map((p) => `${p.location}${pulls.length > 1 ? ` ×${p.qty}` : ""} (row ${p.row})`).join(", ");
+      return pulls.map((p) => `${p.location}${gradeTag(p.condition)}${pulls.length > 1 ? ` ×${p.qty}` : ""} (row ${p.row})`).join(", ");
     }
 
     // Once an order takes the last copy out of the box, the card drops off the
@@ -2036,7 +2047,7 @@
         ${cardImageHtml(item || orderImage(order))}
         <div class="name">${nameButton(order.name)}${order.qty > 1 ? ` <span class="meta">×${order.qty}</span>` : ""}</div>
         <div class="meta">${escapeHtml(order.set)}</div>
-        <div class="meta">${escapeHtml(SHEET_FINISH_LABELS[order.finish] || order.finish)} · ${escapeHtml(order.type || "WTB")} · ${escapeHtml(order.owner)}</div>
+        <div class="meta">${escapeHtml(SHEET_FINISH_LABELS[order.finish] || order.finish)}${escapeHtml(gradeTag(order.condition))} · ${escapeHtml(order.type || "WTB")} · ${escapeHtml(order.owner)}</div>
         <div class="price">${formatPrice(order.price)}${order.qty > 1 && order.price != null ? ` <span class="meta">×${order.qty} = ${formatPrice(order.price * order.qty)}</span>` : ""}</div>
         ${order.price != null && order.status !== "Cancelled" ? `<div class="meta">${saleFeeNote(order.type, order.price * order.qty)}</div>` : ""}
         <div class="${ORDER_STATUS_CLASS[order.status] || "meta"}"><strong>${escapeHtml(returning ? `Cancelled after pulling · put it back in ${pulledFrom(order)}` : status)}</strong></div>
@@ -2080,7 +2091,7 @@
           actions.innerHTML = spots
             .map((l, i) => `
               <div class="pick">
-                <label><input type="checkbox"${start[i] ? " checked" : ""}> ${escapeHtml(l.location)} <span class="meta">row ${l.row} · ${l.inBox} in box</span></label>
+                <label><input type="checkbox"${start[i] ? " checked" : ""}> ${escapeHtml(l.location + gradeTag(l.condition))} <span class="meta">row ${l.row} · ${l.inBox} in box</span></label>
                 <input type="number" min="1" max="${l.inBox}" value="${start[i] || 1}" inputmode="numeric" aria-label="Copies from ${escapeHtml(l.location)}"${start[i] ? "" : " disabled"}>
               </div>`)
             .join("") + '<div class="meta pick-total"></div>';
@@ -2220,7 +2231,7 @@
           const failed = busy(actions, error);
           try {
             const data = await sheetsApi("offer", {
-              owner: item.owner, scryfallId: item.card_id, finish, name: item.name, set: item.set_name,
+              owner: item.owner, scryfallId: item.card_id, finish, name: item.name, set: item.set_name, condition: item.condition,
               qty, price: price(), type: sale.type,
             });
             saleOrders = (data.orders ? data : await sheetsApi("list")).orders;

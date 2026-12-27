@@ -165,7 +165,7 @@ with sync_playwright() as p:
     # ---- old "WTB orders" tab upgraded in place ----
     o = orders("S")
     check("legacy tab renamed to Orders, columns added, old row kept",
-          "WTB orders" not in tabs("S") and "Orders" in tabs("S") and o[0][-4:] == ["Type", "Source", "TCGMP order", "Pulled on"] and o[1][0] == "legacy01", (tabs("S"), o[:2]))
+          "WTB orders" not in tabs("S") and "Orders" in tabs("S") and o[0][-5:] == ["Type", "Source", "TCGMP order", "Pulled on", "Condition"] and o[1][0] == "legacy01", (tabs("S"), o[:2]))
     check("legacy order shows as WTB", "WTB · Shared" in order_card("Old Card").inner_text())
 
     # ---- buttons per card ----
@@ -315,6 +315,8 @@ with sync_playwright() as p:
     # Card Kingdom's USD price is used 1:1 as SGD, as on TCGMP.
     check("list price is capped at Card Kingdom's price, not a lone high listing", rec()["route"] == "list" and rec()["price"] == 57.99, rec())
     check("...a cheaper listing is still undercut", rec(tcgmarketplace_price=50.0)["price"] == 49.9, rec(tcgmarketplace_price=50.0))
+    check("a played copy is capped at its share of Card Kingdom's price", rec(condition="Lightly Played")["price"] == 49.29, rec(condition="Lightly Played"))
+    check("...and an unknown condition is never priced", rec(condition="Sorta Ok")["route"] == "review")
     pg.reload(); pg.wait_for_timeout(1000)
 
     # ---- fewer round trips (Apps Script v4) ----

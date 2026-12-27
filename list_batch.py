@@ -22,16 +22,19 @@ def main():
         pid = tcgmarketplace.find_id(
             c["name"], c["set_name"], set_code=c.get("set_code"),
             collector_number=c.get("collector_number"), finish=c["printing"], lang=c.get("lang"))
+        condition = tcgmarketplace.condition_code(c.get("condition"))
+        if not condition:
+            sys.exit(f"{c['name']}: unknown condition {c['condition']!r}, so nothing was listed")
         if not pid:
             missing.append(f"{c['name']} ({c['set_name']}, {c['printing']})")
             continue
         # printing is "Foil"/"Normal" here, which card_listing_key() doesn't read.
         key = tcgmarketplace.listing_key(
             pid, FINISH_TO_FOIL.get(c["printing"], 0), c.get("lang"),
-            tcgmarketplace.CONDITION_CODES.get(c.get("condition") or "Near Mint", "NM"))
+            condition)
         entry = wanted.setdefault(key, {
             "product_id": pid, "quantity": 0, "price": c["price"], "language": (c.get("lang") or "en").upper(),
-            "condition": c.get("condition") or "NM", "foil": FINISH_TO_FOIL.get(c["printing"], 0)})
+            "condition": condition, "foil": FINISH_TO_FOIL.get(c["printing"], 0)})
         entry["quantity"] += c["quantity"]
     items = []
     for key, entry in wanted.items():

@@ -11,6 +11,8 @@ import re
 from collections import defaultdict
 from datetime import datetime, timedelta
 
+import tcgmarketplace
+
 FINISHES = {"Normal": "normal", "Foil": "foil", "Etched Foil": "etched"}
 # Pulls confirmed this close to the watchlist snapshot may not be in it yet.
 SNAPSHOT_LAG = timedelta(minutes=10)
@@ -35,6 +37,12 @@ def order_line(item):
             str(item.get("foil") or "0") != "0", _front(m[2] if m else item.get("name")))
 
 
+def _condition(text):
+    """A condition as TCGMP's grade; "" if it isn't said, which holds a copy in
+    every condition until it is."""
+    return (tcgmarketplace.condition_code(text) or str(text)) if text else ""
+
+
 class Stock:
     def __init__(self, items, sheet_orders=(), pending=(), generated_at=None, holds=()):
         self.items = items
@@ -42,9 +50,9 @@ class Stock:
         for i in items:
             if i.get("tcgmarketplace_listing_key"):
                 self.by_key[i["tcgmarketplace_listing_key"]].append(i)
-        self.reserved = defaultdict(int)  # (owner, card id, finish) -> copies
-        self.reserved_any = defaultdict(int)  # (card id, finish) -> copies
-        self.reserved_unlinked = defaultdict(int)  # (set, number, foil) -> copies
+        self.reserved = defaultdict(int)  # (owner, card id, finish, condition) -> copies
+        self.reserved_any = defaultdict(int)  # (card id, finish, condition) -> copies
+        self.reserved_unlinked = defaultdict(int)  # (set, number, foil, condition) -> copies
         snapshot = _when(generated_at)
         for o in sheet_orders:
             if o.get("status") == "Cancelled":
@@ -54,12 +62,13 @@ class Stock:
                 continue
             if pulled and snapshot and pulled < snapshot - SNAPSHOT_LAG:
                 continue  # already out of the snapshot's quantity
+            sold_as = _condition(o.get("condition"))
             if o.get("status") == "Paid" and o.get("short"):  # a copy still to find: either owner's can fill it
-                self.reserved_any[(o["scryfallId"], o["finish"])] += o["short"]
+                self.reserved_any[(o["scryfallId"], o["finish"], sold_as)] += o["short"]
             if o.get("status") == "Awaiting payment":
-                self.reserved[(o["owner"], o["scryfallId"], o["finish"])] += o.get("qty") or 0
+                self.reserved[(o["owner"], o["scryfallId"], o["finish"], sold_as)] += o.get("qty") or 0
             for p in o.get("pulls") or []:
-                self.reserved[(p.get("pullOwner") or o["owner"], o["scryfallId"], o["finish"])] += p["qty"]
+                self.reserved[(p.get("pullOwner") or o["owner"], o["scryfallId"], o["finish"], _condition(p.get("condition")) or sold_as)] += p["qty"]
         # Orders TCGMP has but the sheets don't yet.
         linked = defaultdict(list)
         for o in sheet_orders:
@@ -73,23 +82,29 @@ class Stock:
                 if (name, foil, qty) in left:
                     left.remove((name, foil, qty))
                 else:
-                    self.reserved_unlinked[(set_code, number, foil)] += qty
+                    self.reserved_unlinked[(set_code, number, foil, _condition(line.get("condition")))] += qty
 
         # Versions the Apps Script holds for orders with no copy yet, including
         # ones already handed over, which `pending` no longer has.
         counted = {order["order_id"] for order in pending}
         for h in holds:
             if h["order"] not in counted:
-                self.reserved_unlinked[(h["set"], h["collector"], bool(h.get("foil")))] += h["qty"]
+                self.reserved_unlinked[(h["set"], h["collector"], bool(h.get("foil")), _condition(h.get("condition")))] += h["qty"]
 
     def _unlinked(self, item):
-        return self.reserved_unlinked[(str(item.get("set_code") or "").lower(),
-                                       str(item.get("collector_number") or "").lower(),
-                                       item.get("printing", "Normal") != "Normal")] + self.reserved_any[
-            (item.get("card_id"), FINISHES.get(item.get("printing", "Normal")))]
+        version = (str(item.get("set_code") or "").lower(), str(item.get("collector_number") or "").lower(),
+                   item.get("printing", "Normal") != "Normal")
+        card = (item.get("card_id"), FINISHES.get(item.get("printing", "Normal")))
+        return sum(self.reserved_unlinked[version + (c,)] + self.reserved_any[card + (c,)] for c in self._conditions(item))
 
     def _reserved(self, item):
-        return self.reserved[(item.get("owner"), item.get("card_id"), FINISHES.get(item.get("printing", "Normal")))]
+        card = (item.get("owner"), item.get("card_id"), FINISHES.get(item.get("printing", "Normal")))
+        return sum(self.reserved[card + (c,)] for c in self._conditions(item))
+
+    @staticmethod
+    def _conditions(item):
+        """The sales that take from this card's copies: its condition's, and those that don't say."""
+        return _condition(item.get("condition") or "Near Mint"), ""
 
     def free(self, item, keep=0):
         """Copies of this owner's card that aren't promised to anyone."""
