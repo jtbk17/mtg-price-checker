@@ -1,6 +1,30 @@
 {
-  "generated_at": "2026-12-28T14:08:52.510787+00:00",
+  "generated_at": "2026-12-28T23:41:39.045564+00:00",
   "daily_gainers": [
+    {
+      "name": "Underground Sea",
+      "set": "3ED",
+      "set_full_name": "Revised Edition",
+      "scryfall_id": "1f35877c-e66c-4ef0-842a-f68cd233ae4b",
+      "collector_number": "290",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/1f35877c-e66c-4ef0-842a-f68cd233ae4b?format=image&version=normal",
+      "price_now": 1599.99,
+      "price_before": 1499.99,
+      "pct_change": 6.7
+    },
+    {
+      "name": "Aggravated Assault",
+      "set": "WOT",
+      "set_full_name": "Wilds of Eldraine: Enchanting Tales",
+      "scryfall_id": "a5e5ec5c-c50d-4c26-a7ad-f28124c35f9b",
+      "collector_number": "76",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/a5e5ec5c-c50d-4c26-a7ad-f28124c35f9b?format=image&version=normal",
+      "price_now": 109.99,
+      "price_before": 44.99,
+      "pct_change": 144.5
+    },
     {
       "name": "Disrupting Shoal",
       "set": "BOK",
@@ -48,6 +72,30 @@
       "price_now": 649.99,
       "price_before": 599.99,
       "pct_change": 8.3
+    },
+    {
+      "name": "Fire Lord Zuko",
+      "set": "TLA",
+      "set_full_name": "Avatar: The Last Airbender",
+      "scryfall_id": "0c457a8b-8d56-474d-b788-c058a9882fdd",
+      "collector_number": "360",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/0c457a8b-8d56-474d-b788-c058a9882fdd?format=image&version=normal",
+      "price_now": 949.99,
+      "price_before": 899.99,
+      "pct_change": 5.6
+    },
+    {
+      "name": "Counterspell",
+      "set": "SLD",
+      "set_full_name": "Secret Lair Drop",
+      "scryfall_id": "d6a1907c-59c4-4c72-b0f0-9e2402c05719",
+      "collector_number": "7117",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/d6a1907c-59c4-4c72-b0f0-9e2402c05719?format=image&version=normal",
+      "price_now": 279.99,
+      "price_before": 249.99,
+      "pct_change": 12.0
     },
     {
       "name": "Mental Misstep",
@@ -122,67 +170,31 @@
       "pct_change": 15.0
     },
     {
-      "name": "Ancient Copper Dragon",
-      "set": "CLB",
-      "set_full_name": "Commander Legends: Battle for Baldur's Gate",
-      "scryfall_id": "e12d32a7-60b4-4e49-b279-970b170c1a9c",
-      "collector_number": "396",
+      "name": "Ancient Tomb",
+      "set": "EOS",
+      "set_full_name": "Edge of Eternities: Stellar Sights",
+      "scryfall_id": "3afebe8a-9f21-4260-8e93-1ab1dff13c09",
+      "collector_number": "1",
       "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/e12d32a7-60b4-4e49-b279-970b170c1a9c?format=image&version=normal",
-      "price_now": 179.99,
-      "price_before": 159.99,
-      "pct_change": 12.5
-    },
-    {
-      "name": "Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel",
-      "set": "FIN",
-      "set_full_name": "Final Fantasy",
-      "scryfall_id": "7cb5acb6-14af-4e17-8e6c-b44122bd81e4",
-      "collector_number": "451",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/7cb5acb6-14af-4e17-8e6c-b44122bd81e4?format=image&version=normal",
-      "price_now": 199.99,
-      "price_before": 179.99,
-      "pct_change": 11.1
-    },
-    {
-      "name": "Ophidian Eye",
-      "set": "TSP",
-      "set_full_name": "Time Spiral",
-      "scryfall_id": "26836ff5-b3c3-4b10-af1e-df3658781cb2",
-      "collector_number": "70",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/26836ff5-b3c3-4b10-af1e-df3658781cb2?format=image&version=normal",
-      "price_now": 249.99,
-      "price_before": 229.99,
-      "pct_change": 8.7
-    },
-    {
-      "name": "Princess Twilight Sparkle",
-      "set": "PTG",
-      "set_full_name": "Ponies: The Galloping",
-      "scryfall_id": "9a4e07b3-b095-4335-b636-2d1c34c7db9b",
-      "collector_number": "2",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/9a4e07b3-b095-4335-b636-2d1c34c7db9b?format=image&version=normal",
-      "price_now": 249.99,
-      "price_before": 229.99,
-      "pct_change": 8.7
-    },
-    {
-      "name": "Crop Rotation",
-      "set": "SOA",
-      "set_full_name": "Secrets of Strixhaven Mystical Archive",
-      "scryfall_id": "00f97ece-f7c5-4ae9-b680-40f2cbbed22c",
-      "collector_number": "181",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/00f97ece-f7c5-4ae9-b680-40f2cbbed22c?format=image&version=normal",
+      "image_url": "https://api.scryfall.com/cards/3afebe8a-9f21-4260-8e93-1ab1dff13c09?format=image&version=normal",
       "price_now": 179.99,
       "price_before": 159.99,
       "pct_change": 12.5
     }
   ],
   "daily_losers": [
+    {
+      "name": "Gaea's Cradle",
+      "set": "USG",
+      "set_full_name": "Urza's Saga",
+      "scryfall_id": "25b0b816-0583-44aa-9dc5-f3ff48993a51",
+      "collector_number": "321",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/25b0b816-0583-44aa-9dc5-f3ff48993a51?format=image&version=normal",
+      "price_now": 2199.99,
+      "price_before": 2299.99,
+      "pct_change": -4.3
+    },
     {
       "name": "Forest",
       "set": "PGRU",
@@ -268,6 +280,18 @@
       "pct_change": -10.7
     },
     {
+      "name": "Ancient Copper Dragon",
+      "set": "CLB",
+      "set_full_name": "Commander Legends: Battle for Baldur's Gate",
+      "scryfall_id": "0c9ac08c-11ce-4e8a-8ea8-c18cfc745ac7",
+      "collector_number": "368",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/0c9ac08c-11ce-4e8a-8ea8-c18cfc745ac7?format=image&version=normal",
+      "price_now": 199.99,
+      "price_before": 229.99,
+      "pct_change": -13.0
+    },
+    {
       "name": "Hickory Woodlot",
       "set": "MMQ",
       "set_full_name": "Mercadian Masques",
@@ -304,6 +328,18 @@
       "pct_change": -7.9
     },
     {
+      "name": "Winged Boots",
+      "set": "PMEI",
+      "set_full_name": "Media and Collaboration Promos",
+      "scryfall_id": "48809443-27e0-4885-9d14-345a0ce8ed77",
+      "collector_number": "2023-7",
+      "finish": "Foil",
+      "image_url": "https://api.scryfall.com/cards/48809443-27e0-4885-9d14-345a0ce8ed77?format=image&version=normal",
+      "price_now": 199.99,
+      "price_before": 229.99,
+      "pct_change": -13.0
+    },
+    {
       "name": "Grimlock, Dinobot Leader // Grimlock, Ferocious King",
       "set": "H17",
       "set_full_name": "HasCon 2017",
@@ -316,52 +352,16 @@
       "pct_change": -10.7
     },
     {
-      "name": "Ancient Tomb",
-      "set": "UMA",
-      "set_full_name": "Ultimate Masters",
-      "scryfall_id": "bd3d4b4b-cf31-4f89-8140-9650edb03c7b",
-      "collector_number": "236",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/bd3d4b4b-cf31-4f89-8140-9650edb03c7b?format=image&version=normal",
-      "price_now": 159.99,
-      "price_before": 179.99,
-      "pct_change": -11.1
-    },
-    {
-      "name": "Terror of the Peaks",
-      "set": "PSPL",
-      "set_full_name": "Spotlight Series",
-      "scryfall_id": "4311bea6-a65c-4c1b-9596-797cc3410eb7",
-      "collector_number": "1",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/4311bea6-a65c-4c1b-9596-797cc3410eb7?format=image&version=normal",
-      "price_now": 159.99,
-      "price_before": 179.99,
-      "pct_change": -11.1
-    },
-    {
-      "name": "Replenish",
-      "set": "UDS",
-      "set_full_name": "Urza's Destiny",
-      "scryfall_id": "7fd2fe13-bbc0-42b7-bc42-3b51910ce118",
-      "collector_number": "15",
-      "finish": "Normal",
-      "image_url": "https://api.scryfall.com/cards/7fd2fe13-bbc0-42b7-bc42-3b51910ce118?format=image&version=normal",
-      "price_now": 179.99,
-      "price_before": 199.99,
-      "pct_change": -10.0
-    },
-    {
-      "name": "Urborg, Tomb of Yawgmoth",
-      "set": "LTC",
-      "set_full_name": "Tales of Middle-earth Commander",
-      "scryfall_id": "4116f1c7-9191-4d92-81ca-54d9ae3c8166",
-      "collector_number": "375",
+      "name": "Verdant Catacombs",
+      "set": "EXP",
+      "set_full_name": "Zendikar Expeditions",
+      "scryfall_id": "2e37ee29-7e51-4577-8354-499cbb772af0",
+      "collector_number": "23",
       "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/4116f1c7-9191-4d92-81ca-54d9ae3c8166?format=image&version=normal",
-      "price_now": 159.99,
-      "price_before": 179.99,
-      "pct_change": -11.1
+      "image_url": "https://api.scryfall.com/cards/2e37ee29-7e51-4577-8354-499cbb772af0?format=image&version=normal",
+      "price_now": 249.99,
+      "price_before": 279.99,
+      "pct_change": -10.7
     }
   ],
   "weekly_gainers": [
@@ -376,6 +376,18 @@
       "price_now": 149.99,
       "price_before": 5.99,
       "pct_change": 2404.0
+    },
+    {
+      "name": "Underground Sea",
+      "set": "3ED",
+      "set_full_name": "Revised Edition",
+      "scryfall_id": "1f35877c-e66c-4ef0-842a-f68cd233ae4b",
+      "collector_number": "290",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/1f35877c-e66c-4ef0-842a-f68cd233ae4b?format=image&version=normal",
+      "price_now": 1599.99,
+      "price_before": 1499.99,
+      "pct_change": 6.7
     },
     {
       "name": "Plains",
@@ -532,21 +544,21 @@
       "price_now": 499.99,
       "price_before": 449.99,
       "pct_change": 11.1
-    },
-    {
-      "name": "Ancient Copper Dragon",
-      "set": "FCA",
-      "set_full_name": "Final Fantasy: Through the Ages",
-      "scryfall_id": "f6cbc754-8aed-4c32-857c-ea639943b5d2",
-      "collector_number": "12",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/f6cbc754-8aed-4c32-857c-ea639943b5d2?format=image&version=normal",
-      "price_now": 549.99,
-      "price_before": 499.99,
-      "pct_change": 10.0
     }
   ],
   "weekly_losers": [
+    {
+      "name": "Gaea's Cradle",
+      "set": "USG",
+      "set_full_name": "Urza's Saga",
+      "scryfall_id": "25b0b816-0583-44aa-9dc5-f3ff48993a51",
+      "collector_number": "321",
+      "finish": "Normal",
+      "image_url": "https://api.scryfall.com/cards/25b0b816-0583-44aa-9dc5-f3ff48993a51?format=image&version=normal",
+      "price_now": 2199.99,
+      "price_before": 2299.99,
+      "pct_change": -4.3
+    },
     {
       "name": "Mox Diamond",
       "set": "STH",
@@ -642,18 +654,6 @@
       "price_now": 1199.99,
       "price_before": 1299.99,
       "pct_change": -7.7
-    },
-    {
-      "name": "Aggravated Assault",
-      "set": "WOT",
-      "set_full_name": "Wilds of Eldraine: Enchanting Tales",
-      "scryfall_id": "a5e5ec5c-c50d-4c26-a7ad-f28124c35f9b",
-      "collector_number": "76",
-      "finish": "Foil",
-      "image_url": "https://api.scryfall.com/cards/a5e5ec5c-c50d-4c26-a7ad-f28124c35f9b?format=image&version=normal",
-      "price_now": 39.99,
-      "price_before": 109.99,
-      "pct_change": -63.6
     },
     {
       "name": "Savannah",

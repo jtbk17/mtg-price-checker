@@ -1,50 +1,23 @@
 {
-  "generated_at": "2026-12-28T14:08:38.047260+00:00",
+  "generated_at": "2026-12-28T23:41:23.297644+00:00",
   "alerts": [
     {
-      "name": "Underground Mortuary",
-      "set_name": "Murders at Karlov Manor",
-      "printing": "Normal",
-      "owner": "Shared",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    },
-    {
-      "name": "Reanimate",
-      "set_name": "Marvel Universe",
-      "printing": "Normal",
-      "owner": "Shared",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    },
-    {
-      "name": "Wrathful Raptors",
-      "set_name": "The Lost Caverns of Ixalan Commander",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 13.99,
-      "price_now": 15.99,
-      "pct_change": 14.3
-    },
-    {
-      "name": "Sheoldred, Whispering One",
-      "set_name": "The List",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    },
-    {
-      "name": "Thorin, Company's Leader",
-      "set_name": "The Hobbit Eternal",
+      "name": "Sol Ring",
+      "set_name": "Secret Lair Drop",
       "printing": "Normal",
       "owner": "Joel",
       "price_before": 29.99,
       "price_now": 32.99,
       "pct_change": 10.0
+    },
+    {
+      "name": "Ghostly Prison",
+      "set_name": "Special Guests",
+      "printing": "Normal",
+      "owner": "Joel",
+      "price_before": 24.99,
+      "price_now": 27.99,
+      "pct_change": 12.0
     }
   ]
 }
