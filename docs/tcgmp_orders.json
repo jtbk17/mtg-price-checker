@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-28T15:45:51.232354+08:00",
+  "exported_at": "2026-12-28T15:50:52.301123+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -610,6 +610,30 @@
       "region": "SG"
     },
     {
+      "order_id": "SG0000618901",
+      "created_at": "2026-12-28T15:38:00+08:00",
+      "created_display": "28/12/2026 15:38",
+      "item_name": "[PMEI] Doctor Doom, King of Latveria",
+      "items": [
+        {
+          "name": "[PMEI] Doctor Doom, King of Latveria",
+          "quantity": 1,
+          "foil": "1",
+          "price": 14.0,
+          "language": "en",
+          "condition": "NM",
+          "product_id": 2972730,
+          "collector": "2026-26"
+        }
+      ],
+      "qty": 1,
+      "grand_total": 14.0,
+      "amount_to_receive": 13.51,
+      "shipping_method": "Drop Off",
+      "pickup_branch": "China Town Games Haven",
+      "region": "SG"
+    },
+    {
       "order_id": "MY0000523522",
       "created_at": "2026-12-28T15:38:00+08:00",
       "created_display": "28/12/2026 15:38",
@@ -639,6 +663,7 @@
     "SG0000618129:0": "SG0000618129 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000618128:0": "SG0000618128 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000618127:0": "SG0000618127 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
+    "SG0000618901:0": "SG0000618901 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "MY0000523522:0": "MY0000523522 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
   },
@@ -660,6 +685,9 @@
     },
     "MY0000523522:0": {
       "why": "MY0000523522 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
+    },
+    "SG0000618901:0": {
+      "why": "SG0000618901 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
     }
   },
   "following": {
@@ -675,6 +703,7 @@
     "SG0000618129": "2026-12-27T22:38:00+08:00",
     "SG0000618128": "2026-12-27T22:38:00+08:00",
     "SG0000618127": "2026-12-27T22:38:00+08:00",
+    "SG0000618901": "2026-12-28T15:38:00+08:00",
     "MY0000523522": "2026-12-28T15:38:00+08:00"
   },
   "misses": {},
