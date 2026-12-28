@@ -1,148 +1,6 @@
 {
-  "exported_at": "2026-12-28T19:31:38.675714+08:00",
+  "exported_at": "2026-12-28T19:36:01.974703+08:00",
   "pending": [
-    {
-      "order_id": "SG0000613412",
-      "created_at": "2026-12-24T15:17:00+08:00",
-      "created_display": "24/12/2026 15:17",
-      "item_name": "[TLA] Redirect Lightning (V1 - Regular) (+1 more)",
-      "items": [
-        {
-          "name": "[TLA] Redirect Lightning (V1 - Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 19.99,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 935135,
-          "collector": "151"
-        },
-        {
-          "name": "[40K] Skycloud Expanse",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.49,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 192524,
-          "collector": "294"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 20.48,
-      "amount_to_receive": 19.76,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000613423",
-      "created_at": "2026-12-24T15:29:00+08:00",
-      "created_display": "24/12/2026 15:29",
-      "item_name": "[MH3] Envoy of the Ancestors (+4 more)",
-      "items": [
-        {
-          "name": "[MH3] Envoy of the Ancestors",
-          "quantity": 1,
-          "foil": "1",
-          "price": 1.18,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 744337,
-          "collector": "23"
-        },
-        {
-          "name": "[PLC] Mana Tithe",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.98,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 323209,
-          "collector": "25"
-        },
-        {
-          "name": "[SOA] Requisition Raid (V3 - Showcase)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.13,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 1028848,
-          "collector": "10"
-        },
-        {
-          "name": "[FDN] Divine Resilience",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.09,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 788134,
-          "collector": "10"
-        },
-        {
-          "name": "[MH3] Pearl Medallion (V1-Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 12.99,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 743211,
-          "collector": "294"
-        }
-      ],
-      "qty": 5,
-      "grand_total": 15.37,
-      "amount_to_receive": 14.83,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Jurong Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000614057",
-      "created_at": "2026-12-25T00:20:00+08:00",
-      "created_display": "25/12/2026 00:20",
-      "item_name": "[DFT] Stock Up (+2 more)",
-      "items": [
-        {
-          "name": "[DFT] Stock Up",
-          "quantity": 1,
-          "foil": "0",
-          "price": 1.29,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 892373,
-          "collector": "67"
-        },
-        {
-          "name": "[DSK] Vengeful Possession",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.19,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 768956,
-          "collector": "162"
-        },
-        {
-          "name": "[SOC] Scorched Geyser (V2 - Extended Art)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 1.79,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 1028602,
-          "collector": "102"
-        }
-      ],
-      "qty": 3,
-      "grand_total": 3.27,
-      "amount_to_receive": 3.16,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Ang Mo Kio Games Haven",
-      "region": "SG"
-    },
     {
       "order_id": "SG0000614160",
       "created_at": "2026-12-25T01:26:00+08:00",
@@ -378,30 +236,6 @@
       "region": "SG"
     },
     {
-      "order_id": "SG0000614228",
-      "created_at": "2026-12-25T02:55:00+08:00",
-      "created_display": "25/12/2026 02:55",
-      "item_name": "[MH3] Thraben Charm",
-      "items": [
-        {
-          "name": "[MH3] Thraben Charm",
-          "quantity": 2,
-          "foil": "0",
-          "price": 0.49,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 744186,
-          "collector": "45"
-        }
-      ],
-      "qty": 2,
-      "grand_total": 0.98,
-      "amount_to_receive": 0.95,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
       "order_id": "SG0000615454",
       "created_at": "2026-12-26T00:27:00+08:00",
       "created_display": "26/12/2026 00:27",
@@ -475,20 +309,27 @@
     }
   ],
   "problems": {
-    "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
     "SG0000618901:0": "SG0000618901 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "MY0000523522:0": "MY0000523522 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000618129:0": "SG0000618129 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000618128:0": "SG0000618128 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000618127:0": "SG0000618127 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000610193:ffb69da8": "SG0000610193 Blazing Firesinger // Seething Song: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000613412:8e3ff4c0": "SG0000613412 Skycloud Expanse: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-03, put it back",
+    "SG0000613423:8c7677a8": "SG0000613423 Envoy of the Ancestors: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-01, put it back",
+    "SG0000613423:326aa6fe": "SG0000613423 Divine Resilience: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B04-01, put it back",
+    "SG0000613423:99605028": "SG0000613423 Pearl Medallion: cancelled on TCGMP. Put it back in B03-07, then tap Back in slot",
+    "SG0000614057:db134d57": "SG0000614057 Stock Up: cancelled on TCGMP. Put it back in B03-07, then tap Back in slot",
+    "SG0000614057:cb77a6e6": "SG0000614057 Scorched Geyser: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-04, put it back",
+    "SG0000614228:6f3570b8": "SG0000614228 Thraben Charm: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B03-08, B03-05, put it back",
+    "SG0000613423:30b27735": "SG0000613423 Mana Tithe: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B02-04, put it back",
+    "SG0000613423:b1ae831d": "SG0000613423 Requisition Raid: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-06, put it back",
     "SG0000610193:dcd4e947": "SG0000610193 Pyre Rhymer // Molten Tide: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
+    "SG0000613412:2b1ecce3": "SG0000613412 Redirect Lightning: cancelled on TCGMP. Put it back in B02-07, then tap Back in slot",
+    "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000614057:35a8df31": "SG0000614057 Vengeful Possession: cancelled on TCGMP. Put it back in B05-09, then tap Back in slot"
   },
   "told": {
-    "SG0000613412:0": {
-      "why": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151"
-    },
     "SG0000618128:0": {
       "why": "SG0000618128 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
     },
@@ -512,14 +353,43 @@
     },
     "SG0000610193:dcd4e947": {
       "why": "SG0000610193 Pyre Rhymer // Molten Tide: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000613412:8e3ff4c0": {
+      "why": "SG0000613412 Skycloud Expanse: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-03, put it back"
+    },
+    "SG0000613423:8c7677a8": {
+      "why": "SG0000613423 Envoy of the Ancestors: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-01, put it back"
+    },
+    "SG0000613423:326aa6fe": {
+      "why": "SG0000613423 Divine Resilience: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B04-01, put it back"
+    },
+    "SG0000613423:99605028": {
+      "why": "SG0000613423 Pearl Medallion: cancelled on TCGMP. Put it back in B03-07, then tap Back in slot"
+    },
+    "SG0000614057:db134d57": {
+      "why": "SG0000614057 Stock Up: cancelled on TCGMP. Put it back in B03-07, then tap Back in slot"
+    },
+    "SG0000614057:cb77a6e6": {
+      "why": "SG0000614057 Scorched Geyser: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-04, put it back"
+    },
+    "SG0000614228:6f3570b8": {
+      "why": "SG0000614228 Thraben Charm: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B03-08, B03-05, put it back"
+    },
+    "SG0000613423:30b27735": {
+      "why": "SG0000613423 Mana Tithe: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B02-04, put it back"
+    },
+    "SG0000613423:b1ae831d": {
+      "why": "SG0000613423 Requisition Raid: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-06, put it back"
+    },
+    "SG0000613412:2b1ecce3": {
+      "why": "SG0000613412 Redirect Lightning: cancelled on TCGMP. Put it back in B02-07, then tap Back in slot"
+    },
+    "SG0000614057:35a8df31": {
+      "why": "SG0000614057 Vengeful Possession: cancelled on TCGMP. Put it back in B05-09, then tap Back in slot"
     }
   },
   "following": {
-    "SG0000613412": "2026-12-24T15:17:00+08:00",
-    "SG0000613423": "2026-12-24T15:29:00+08:00",
-    "SG0000614057": "2026-12-25T00:20:00+08:00",
     "SG0000614160": "2026-12-25T01:26:00+08:00",
-    "SG0000614228": "2026-12-25T02:55:00+08:00",
     "SG0000615454": "2026-12-26T00:27:00+08:00",
     "SG0000615461": "2026-12-26T00:41:00+08:00",
     "SG0000615492": "2026-12-26T00:47:00+08:00",
@@ -579,10 +449,12 @@
     "SG0000614518",
     "SG0000614496",
     "SG0000614242",
+    "SG0000614228",
     "SG0000614202",
     "SG0000614167",
     "SG0000614130",
     "SG0000614119",
+    "SG0000614057",
     "SG0000614016",
     "SG0000613949",
     "SG0000613904",
