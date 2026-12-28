@@ -1,70 +1,6 @@
 {
-  "exported_at": "2026-12-28T17:41:09.032625+08:00",
+  "exported_at": "2026-12-28T17:45:54.462644+08:00",
   "pending": [
-    {
-      "order_id": "SG0000610193",
-      "created_at": "2026-12-21T22:44:00+08:00",
-      "created_display": "21/12/2026 22:44",
-      "item_name": "[FRA] Pyre Rhymer // Molten Tide (V2) (+4 more)",
-      "items": [
-        {
-          "name": "[FRA] Pyre Rhymer // Molten Tide (V2)",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.41,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 1159667,
-          "collector": "429"
-        },
-        {
-          "name": "[SOS] Blazing Firesinger // Seething Song",
-          "quantity": 1,
-          "foil": "0",
-          "price": 0.18,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 1029005,
-          "collector": "109"
-        },
-        {
-          "name": "[TLA] Redirect Lightning (V1 - Regular)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 19.99,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 935135,
-          "collector": "151"
-        },
-        {
-          "name": "[TLE] Avatar Roku, Firebender (V2 - Extended Art)",
-          "quantity": 1,
-          "foil": "1",
-          "price": 16.99,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 974419,
-          "collector": "191"
-        },
-        {
-          "name": "[SPG] Flesh Duplicate",
-          "quantity": 1,
-          "foil": "0",
-          "price": 13.99,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 1160589,
-          "collector": "161"
-        }
-      ],
-      "qty": 5,
-      "grand_total": 51.56,
-      "amount_to_receive": 49.76,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
     {
       "order_id": "SG0000613412",
       "created_at": "2026-12-24T15:17:00+08:00",
@@ -538,54 +474,6 @@
       "region": "SG"
     },
     {
-      "order_id": "SG0000618129",
-      "created_at": "2026-12-27T22:38:00+08:00",
-      "created_display": "27/12/2026 22:38",
-      "item_name": "[PMEI] Doctor Doom, King of Latveria",
-      "items": [
-        {
-          "name": "[PMEI] Doctor Doom, King of Latveria",
-          "quantity": 1,
-          "foil": "1",
-          "price": 18.0,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 2972730,
-          "collector": "2026-26"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 18.0,
-      "amount_to_receive": 17.37,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Paya Lebar Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "SG0000618128",
-      "created_at": "2026-12-27T22:38:00+08:00",
-      "created_display": "27/12/2026 22:38",
-      "item_name": "[PMEI] Doctor Doom, King of Latveria",
-      "items": [
-        {
-          "name": "[PMEI] Doctor Doom, King of Latveria",
-          "quantity": 1,
-          "foil": "1",
-          "price": 17.0,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 2972730,
-          "collector": "2026-26"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 17.0,
-      "amount_to_receive": 16.4,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Beauty World Games Haven",
-      "region": "SG"
-    },
-    {
       "order_id": "SG0000618127",
       "created_at": "2026-12-27T22:38:00+08:00",
       "created_display": "27/12/2026 22:38",
@@ -608,63 +496,17 @@
       "shipping_method": "Drop Off",
       "pickup_branch": "Paya Lebar Games Haven",
       "region": "SG"
-    },
-    {
-      "order_id": "SG0000618901",
-      "created_at": "2026-12-28T15:38:00+08:00",
-      "created_display": "28/12/2026 15:38",
-      "item_name": "[PMEI] Doctor Doom, King of Latveria",
-      "items": [
-        {
-          "name": "[PMEI] Doctor Doom, King of Latveria",
-          "quantity": 1,
-          "foil": "1",
-          "price": 14.0,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 2972730,
-          "collector": "2026-26"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 14.0,
-      "amount_to_receive": 13.51,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "China Town Games Haven",
-      "region": "SG"
-    },
-    {
-      "order_id": "MY0000523522",
-      "created_at": "2026-12-28T15:38:00+08:00",
-      "created_display": "28/12/2026 15:38",
-      "item_name": "[PMEI] Doctor Doom, King of Latveria",
-      "items": [
-        {
-          "name": "[PMEI] Doctor Doom, King of Latveria",
-          "quantity": 1,
-          "foil": "1",
-          "price": 14.99,
-          "language": "en",
-          "condition": "NM",
-          "product_id": 2972730,
-          "collector": "2026-26"
-        }
-      ],
-      "qty": 1,
-      "grand_total": 14.99,
-      "amount_to_receive": 14.47,
-      "shipping_method": "Drop Off",
-      "pickup_branch": "Petaling Jaya Games Haven",
-      "region": "MY"
     }
   ],
   "problems": {
     "SG0000613412:0": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151",
-    "SG0000618129:0": "SG0000618129 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
-    "SG0000618128:0": "SG0000618128 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000618127:0": "SG0000618127 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000618901:0": "SG0000618901 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "MY0000523522:0": "MY0000523522 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
+    "SG0000618129:0": "SG0000618129 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
+    "SG0000618128:0": "SG0000618128 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
+    "SG0000610193:ffb69da8": "SG0000610193 Blazing Firesinger // Seething Song: handed over, but its pull was never confirmed. Tap Confirm pull",
+    "SG0000610193:dcd4e947": "SG0000610193 Pyre Rhymer // Molten Tide: handed over, but its pull was never confirmed. Tap Confirm pull",
     "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
   },
   "told": {
@@ -688,10 +530,15 @@
     },
     "SG0000618901:0": {
       "why": "SG0000618901 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
+    },
+    "SG0000610193:ffb69da8": {
+      "why": "SG0000610193 Blazing Firesinger // Seething Song: handed over, but its pull was never confirmed. Tap Confirm pull"
+    },
+    "SG0000610193:dcd4e947": {
+      "why": "SG0000610193 Pyre Rhymer // Molten Tide: handed over, but its pull was never confirmed. Tap Confirm pull"
     }
   },
   "following": {
-    "SG0000610193": "2026-12-26T09:29:40.498982+08:00",
     "SG0000613412": "2026-12-24T15:17:00+08:00",
     "SG0000613423": "2026-12-24T15:29:00+08:00",
     "SG0000614057": "2026-12-25T00:20:00+08:00",
@@ -700,11 +547,11 @@
     "SG0000615454": "2026-12-26T00:27:00+08:00",
     "SG0000615461": "2026-12-26T00:41:00+08:00",
     "SG0000615492": "2026-12-26T00:47:00+08:00",
-    "SG0000618129": "2026-12-27T22:38:00+08:00",
-    "SG0000618128": "2026-12-27T22:38:00+08:00",
     "SG0000618127": "2026-12-27T22:38:00+08:00",
     "SG0000618901": "2026-12-28T15:38:00+08:00",
-    "MY0000523522": "2026-12-28T15:38:00+08:00"
+    "MY0000523522": "2026-12-28T15:38:00+08:00",
+    "SG0000618129": "2026-12-27T22:38:00+08:00",
+    "SG0000618128": "2026-12-27T22:38:00+08:00"
   },
   "misses": {},
   "daily": "2026-12-28",
