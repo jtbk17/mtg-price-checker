@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-28T19:36:01.974703+08:00",
+  "exported_at": "2026-12-28T19:40:52.664176+08:00",
   "pending": [
     {
       "order_id": "SG0000614160",
@@ -315,19 +315,8 @@
     "SG0000618128:0": "SG0000618128 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000618127:0": "SG0000618127 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
     "SG0000610193:ffb69da8": "SG0000610193 Blazing Firesinger // Seething Song: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000613412:8e3ff4c0": "SG0000613412 Skycloud Expanse: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-03, put it back",
-    "SG0000613423:8c7677a8": "SG0000613423 Envoy of the Ancestors: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-01, put it back",
-    "SG0000613423:326aa6fe": "SG0000613423 Divine Resilience: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B04-01, put it back",
-    "SG0000613423:99605028": "SG0000613423 Pearl Medallion: cancelled on TCGMP. Put it back in B03-07, then tap Back in slot",
-    "SG0000614057:db134d57": "SG0000614057 Stock Up: cancelled on TCGMP. Put it back in B03-07, then tap Back in slot",
-    "SG0000614057:cb77a6e6": "SG0000614057 Scorched Geyser: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-04, put it back",
-    "SG0000614228:6f3570b8": "SG0000614228 Thraben Charm: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B03-08, B03-05, put it back",
-    "SG0000613423:30b27735": "SG0000613423 Mana Tithe: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B02-04, put it back",
-    "SG0000613423:b1ae831d": "SG0000613423 Requisition Raid: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-06, put it back",
     "SG0000610193:dcd4e947": "SG0000610193 Pyre Rhymer // Molten Tide: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000613412:2b1ecce3": "SG0000613412 Redirect Lightning: cancelled on TCGMP. Put it back in B02-07, then tap Back in slot",
-    "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000614057:35a8df31": "SG0000614057 Vengeful Possession: cancelled on TCGMP. Put it back in B05-09, then tap Back in slot"
+    "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
   },
   "told": {
     "SG0000618128:0": {
@@ -353,39 +342,6 @@
     },
     "SG0000610193:dcd4e947": {
       "why": "SG0000610193 Pyre Rhymer // Molten Tide: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000613412:8e3ff4c0": {
-      "why": "SG0000613412 Skycloud Expanse: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-03, put it back"
-    },
-    "SG0000613423:8c7677a8": {
-      "why": "SG0000613423 Envoy of the Ancestors: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-01, put it back"
-    },
-    "SG0000613423:326aa6fe": {
-      "why": "SG0000613423 Divine Resilience: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B04-01, put it back"
-    },
-    "SG0000613423:99605028": {
-      "why": "SG0000613423 Pearl Medallion: cancelled on TCGMP. Put it back in B03-07, then tap Back in slot"
-    },
-    "SG0000614057:db134d57": {
-      "why": "SG0000614057 Stock Up: cancelled on TCGMP. Put it back in B03-07, then tap Back in slot"
-    },
-    "SG0000614057:cb77a6e6": {
-      "why": "SG0000614057 Scorched Geyser: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-04, put it back"
-    },
-    "SG0000614228:6f3570b8": {
-      "why": "SG0000614228 Thraben Charm: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B03-08, B03-05, put it back"
-    },
-    "SG0000613423:30b27735": {
-      "why": "SG0000613423 Mana Tithe: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B02-04, put it back"
-    },
-    "SG0000613423:b1ae831d": {
-      "why": "SG0000613423 Requisition Raid: cancelled on TCGMP, so it's cancelled in the sheet too. If you already took it out of B01-06, put it back"
-    },
-    "SG0000613412:2b1ecce3": {
-      "why": "SG0000613412 Redirect Lightning: cancelled on TCGMP. Put it back in B02-07, then tap Back in slot"
-    },
-    "SG0000614057:35a8df31": {
-      "why": "SG0000614057 Vengeful Possession: cancelled on TCGMP. Put it back in B05-09, then tap Back in slot"
     }
   },
   "following": {
