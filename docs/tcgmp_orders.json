@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-28T08:56:07.537172+08:00",
+  "exported_at": "2026-12-28T09:00:53.319088+08:00",
   "pending": [
     {
       "order_id": "SG0000610193",
@@ -596,14 +596,14 @@
     "SG0000613412:0": {
       "why": "SG0000613412 [TLA] Redirect Lightning (V1 - Regular): the sheet has [TLA] #343, the buyer ordered [TLA] #151"
     },
-    "SG0000614072:d5dc1c83": {
-      "why": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
+    "SG0000618128:0": {
+      "why": "SG0000618128 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
     },
     "SG0000618127:0": {
       "why": "SG0000618127 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
     },
-    "SG0000618128:0": {
-      "why": "SG0000618128 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
+    "SG0000614072:d5dc1c83": {
+      "why": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
     }
   },
   "following": {
@@ -620,7 +620,7 @@
     "SG0000618127": "2026-12-27T22:38:00+08:00"
   },
   "misses": {},
-  "daily": "2026-12-27",
+  "daily": "2026-12-28",
   "finished": [
     "SG0000608045",
     "SG0000607224",
