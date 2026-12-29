@@ -1,23 +1,4 @@
 {
-  "generated_at": "2026-12-28T23:41:23.297644+00:00",
-  "alerts": [
-    {
-      "name": "Sol Ring",
-      "set_name": "Secret Lair Drop",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 29.99,
-      "price_now": 32.99,
-      "pct_change": 10.0
-    },
-    {
-      "name": "Ghostly Prison",
-      "set_name": "Special Guests",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    }
-  ]
+  "generated_at": "2026-12-29T14:25:46.045423+00:00",
+  "alerts": []
 }
