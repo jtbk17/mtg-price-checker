@@ -1,32 +1,23 @@
 {
-  "generated_at": "2026-12-30T14:08:27.904625+00:00",
+  "generated_at": "2026-12-31T14:08:12.169857+00:00",
   "alerts": [
     {
-      "name": "Gamble",
-      "set_name": "Avatar: The Last Airbender Eternal",
+      "name": "Opposition Agent",
+      "set_name": "Marvel Universe",
       "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 29.99,
-      "price_now": 32.99,
-      "pct_change": 10.0
-    },
-    {
-      "name": "Whtz, the Bibliophile",
-      "set_name": "Mystery Booster Commander Edition",
-      "printing": "Normal",
-      "owner": "Joel",
-      "price_before": 23.99,
-      "price_now": 27.99,
-      "pct_change": 16.7
-    },
-    {
-      "name": "The Weaver King",
-      "set_name": "Mystery Booster Commander Edition",
-      "printing": "Normal",
-      "owner": "Joel",
+      "owner": "Shared",
       "price_before": 24.99,
-      "price_now": 29.99,
-      "pct_change": 20.0
+      "price_now": 27.99,
+      "pct_change": 12.0
+    },
+    {
+      "name": "Grandmother Goby",
+      "set_name": "Mystery Booster Commander Edition",
+      "printing": "Normal",
+      "owner": "Joel",
+      "price_before": 3.49,
+      "price_now": 6.99,
+      "pct_change": 100.3
     }
   ]
 }
