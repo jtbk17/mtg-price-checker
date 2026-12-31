@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-31T08:55:50.297381+08:00",
+  "exported_at": "2026-12-31T09:00:49.678156+08:00",
   "pending": [
     {
       "order_id": "SG0000614160",
@@ -369,8 +369,17 @@
     "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
   },
   "told": {
+    "SG0000619768:0": {
+      "why": "SG0000619768 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
+    },
+    "SG0000619861:0": {
+      "why": "SG0000619861 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
+    },
     "SG0000618901:0": {
       "why": "SG0000618901 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
+    },
+    "MY0000523522:0": {
+      "why": "MY0000523522 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
     },
     "SG0000618129:0": {
       "why": "SG0000618129 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
@@ -389,15 +398,6 @@
     },
     "SG0000614072:d5dc1c83": {
       "why": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000619768:0": {
-      "why": "SG0000619768 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
-    },
-    "SG0000619861:0": {
-      "why": "SG0000619861 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
-    },
-    "MY0000523522:0": {
-      "why": "MY0000523522 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
     }
   },
   "following": {
@@ -414,7 +414,7 @@
     "SG0000618127": "2026-12-27T22:38:00+08:00"
   },
   "misses": {},
-  "daily": "2026-12-30",
+  "daily": "2026-12-31",
   "finished": [
     "SG0000609529",
     "SG0000610620",
