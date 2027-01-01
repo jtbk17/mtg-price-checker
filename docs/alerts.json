@@ -1,23 +1,14 @@
 {
-  "generated_at": "2026-12-31T14:08:12.169857+00:00",
+  "generated_at": "2027-01-01T14:07:24.890277+00:00",
   "alerts": [
     {
-      "name": "Opposition Agent",
-      "set_name": "Marvel Universe",
-      "printing": "Normal",
-      "owner": "Shared",
-      "price_before": 24.99,
-      "price_now": 27.99,
-      "pct_change": 12.0
-    },
-    {
-      "name": "Grandmother Goby",
-      "set_name": "Mystery Booster Commander Edition",
-      "printing": "Normal",
+      "name": "Mr. Spock, Science Officer",
+      "set_name": "Star Trek",
+      "printing": "Foil",
       "owner": "Joel",
-      "price_before": 3.49,
-      "price_now": 6.99,
-      "pct_change": 100.3
+      "price_before": 17.99,
+      "price_now": 22.99,
+      "pct_change": 27.8
     }
   ]
 }
