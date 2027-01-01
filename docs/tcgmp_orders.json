@@ -1,5 +1,5 @@
 {
-  "exported_at": "2027-01-02T00:50:47.766358+08:00",
+  "exported_at": "2027-01-02T00:55:46.800318+08:00",
   "pending": [
     {
       "order_id": "SG0000614160",
@@ -356,50 +356,8 @@
       "region": "SG"
     }
   ],
-  "problems": {
-    "SG0000619768:0": "SG0000619768 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
-    "SG0000619861:0": "SG0000619861 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
-    "SG0000618901:0": "SG0000618901 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
-    "MY0000523522:0": "MY0000523522 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
-    "SG0000618129:0": "SG0000618129 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
-    "SG0000618128:0": "SG0000618128 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
-    "SG0000618127:0": "SG0000618127 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes",
-    "SG0000610193:ffb69da8": "SG0000610193 Blazing Firesinger // Seething Song: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000610193:dcd4e947": "SG0000610193 Pyre Rhymer // Molten Tide: handed over, but its pull was never confirmed. Tap Confirm pull",
-    "SG0000614072:d5dc1c83": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
-  },
-  "told": {
-    "SG0000619768:0": {
-      "why": "SG0000619768 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
-    },
-    "SG0000619861:0": {
-      "why": "SG0000619861 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
-    },
-    "SG0000618901:0": {
-      "why": "SG0000618901 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
-    },
-    "MY0000523522:0": {
-      "why": "MY0000523522 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
-    },
-    "SG0000618129:0": {
-      "why": "SG0000618129 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
-    },
-    "SG0000618128:0": {
-      "why": "SG0000618128 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
-    },
-    "SG0000618127:0": {
-      "why": "SG0000618127 [PMEI] Doctor Doom, King of Latveria: this exact version isn't in the boxes"
-    },
-    "SG0000610193:ffb69da8": {
-      "why": "SG0000610193 Blazing Firesinger // Seething Song: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000610193:dcd4e947": {
-      "why": "SG0000610193 Pyre Rhymer // Molten Tide: handed over, but its pull was never confirmed. Tap Confirm pull"
-    },
-    "SG0000614072:d5dc1c83": {
-      "why": "SG0000614072 Molten Gatekeeper: handed over, but its pull was never confirmed. Tap Confirm pull"
-    }
-  },
+  "problems": {},
+  "told": {},
   "following": {
     "SG0000614160": "2026-12-25T01:26:00+08:00",
     "SG0000615454": "2026-12-26T00:27:00+08:00",
